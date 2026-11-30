@@ -14,9 +14,9 @@ const INBOX_SELECTED_KEY = 'inbox:selectedConvId';
 const inboxMessagesKey = (convId) => `inbox:messages:${convId}`;
 
 /**
- * Trang Hộp Thư Điểm Kí Gửi ReHome
+ * Trang Hộp Thư Điểm Ký Gửi ReHome
  * Chuẩn hóa 100% theo các wireframe:
- * - MC-01: Hộp thư điểm kí gửi — danh sách hội thoại chung, phân loại chưa trả lời / tất cả / đã xong
+ * - MC-01: Hộp thư điểm ký gửi — danh sách hội thoại chung, phân loại chưa trả lời / tất cả / đã xong
  * - MC-02: Phòng chat với Member — 3 cột (danh sách | hội thoại chat | thông tin member & SKU liên quan)
  */
 export default function WarehouseInboxPage() {
@@ -526,7 +526,7 @@ export default function WarehouseInboxPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral pb-4">
           <div>
             <h1 className="text-2xl font-bold font-heading text-text">
-              Hộp thư điểm kí gửi
+              Hộp thư điểm ký gửi
             </h1>
           </div>
         </div>

@@ -64,23 +64,32 @@ function EndTermDetail({ sku, onClose, onChanged }) {
         </div>
       )}
 
-      {model.data && (
+      {model.data && (() => {
+        const resolvedMember = model.data.member || (
+          (model.data.memberFullName || model.data.memberName || model.data.memberCode)
+            ? {
+                fullName: model.data.memberFullName || model.data.memberName || null,
+                memberCode: model.data.memberCode || null,
+              }
+            : null
+        );
+        return (
         <div className="space-y-4">
-          {model.data.member && <MemberSummary member={model.data.member} />}
+          {resolvedMember && <MemberSummary member={resolvedMember} />}
 
           <EndTermProductSummary data={model.data} />
 
           {/* Trường hợp sản phẩm đã chuyển giao từ thiện */}
           {model.isDonated && (
             <div className="rounded-xl border border-neutral bg-background p-4 text-text text-sm">
-              <p className="font-semibold">Sản phẩm đã được chuyển giao từ thiện (DONATED)</p>
+              <p className="font-semibold">Sản phẩm đã được chuyển giao từ thiện</p>
               <p className="mt-1 text-xs text-textSecondary">
-                Sản phẩm này đã hoàn tất thủ tục bàn giao tổ chức đối tác và ghi nhận vào Audit Log. Không còn thao tác khả dụng.
+                Sản phẩm này đã hoàn tất thủ tục bàn giao tổ chức đối tác và ghi nhận vào nhật ký hệ thống. Không còn thao tác khả dụng.
               </p>
             </div>
           )}
 
-          {/* Form chuyển giao cho tổ chức từ thiện (API 36) */}
+          {/* Form chuyển giao cho tổ chức từ thiện */}
           {model.showTransfer && (
             <EndTermTransferPanel {...model.sections.EndTermTransferPanel} />
           )}
@@ -88,7 +97,7 @@ function EndTermDetail({ sku, onClose, onChanged }) {
           {/* Bàn giao nhận lại cuối kỳ */}
           {model.data.allowedActions?.includes('HANDOVER') && !model.isDonated && (
             <div className="space-y-3 rounded-xl border border-neutral p-4 bg-background">
-              <h3 className="font-semibold text-text">Bàn giao nhận lại cuối kỳ tại quầy (API 72)</h3>
+              <h3 className="font-semibold text-text">Bàn giao nhận lại cuối kỳ tại quầy</h3>
               {!model.identified && (
                 <div className="text-sm">
                   <p className="text-textSecondary">
@@ -97,8 +106,8 @@ function EndTermDetail({ sku, onClose, onChanged }) {
                   <Link
                     className="text-primary font-medium underline inline-block mt-1"
                     to={
-                      model.data.member?.memberCode
-                        ? `/moderator/counter?memberCode=${encodeURIComponent(model.data.member.memberCode)}&refId=${encodeURIComponent(sku)}`
+                      resolvedMember?.memberCode
+                        ? `/moderator/counter?memberCode=${encodeURIComponent(resolvedMember.memberCode)}&refId=${encodeURIComponent(sku)}`
                         : '/moderator/counter'
                     }
                   >
@@ -125,7 +134,8 @@ function EndTermDetail({ sku, onClose, onChanged }) {
               <p className="text-textSecondary text-sm">Không có thao tác khả dụng ở trạng thái hiện tại.</p>
             )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Modal xác nhận */}
       <EndTermConfirmDialog
@@ -211,10 +221,10 @@ export default function EndOfTermPage() {
         </h3>
         <ul className="text-xs text-textSecondary space-y-1 list-disc list-inside">
           <li>
-            <span className="font-medium">Chuyển giao từ thiện (API 36):</span> Dành cho sản phẩm đã ở trạng thái vô thừa nhận (<span className="font-mono">UNCLAIMED</span>) sau khi quá hạn xử lý. Moderator nhập tên tổ chức từ thiện để đổi trạng thái sang <span className="font-semibold">DONATED</span>.
+            <span className="font-medium">Chuyển giao từ thiện:</span> Dành cho sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Moderator nhập tên tổ chức từ thiện để đổi trạng thái sang <span className="font-semibold">Đã quyên góp</span>.
           </li>
           <li>
-            <span className="font-medium">Khách đến quầy nhận lại hàng cuối kỳ (API 72):</span> Khách hàng cần đối chiếu danh tính trực tiếp tại <Link to="/moderator/counter" className="underline font-semibold text-primary">Quầy tiếp nhận</Link> trước khi Moderator thực hiện bàn giao.
+            <span className="font-medium">Khách đến quầy nhận lại hàng cuối kỳ:</span> Khách hàng cần đối chiếu danh tính trực tiếp tại <Link to="/moderator/counter" className="underline font-semibold text-primary">Quầy tiếp nhận</Link> trước khi Moderator thực hiện bàn giao.
           </li>
         </ul>
       </div>

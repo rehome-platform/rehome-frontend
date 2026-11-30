@@ -244,21 +244,5 @@ describe('P3: Moderator Domain MockAPI Services', () => {
       expect(res).toBeDefined();
       expect(res.content || res.lastMessage).toBe('Kho đã nhận thông tin, đang xử lý cho bạn');
     });
-
-    it('marks conversation as completed', async () => {
-      server.use(
-        http.post(`${API_BASE_URL}/conversations/CONV-01/done`, () => {
-          return HttpResponse.json({
-            result: { id: 'CONV-01', status: 'DONE' },
-            isSuccess: true,
-            statusCode: 200,
-          });
-        })
-      );
-
-      const res = await warehouseInboxService.markAsDone('CONV-01');
-      expect(res).toBeDefined();
-      expect(res.status).toBe('DONE');
-    });
   });
 });

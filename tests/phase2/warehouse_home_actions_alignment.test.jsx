@@ -85,14 +85,14 @@ describe('WarehouseHomePage action column alignment', () => {
 
     fireEvent.click(viewBtns[0]);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/mọi số liệu chỉ tính trong Điểm kí gửi ReHome TP\.HCM/i)).toBeInTheDocument();
+    expect(screen.getByText(/mọi số liệu chỉ tính trong Điểm ký gửi ReHome TP\.HCM/i)).toBeInTheDocument();
     expect(screen.queryByText(/Kho ReHome TP\.HCM/i)).not.toBeInTheDocument();
   });
 
-  it('formatWarehouseDisplayName normalizes leading Kho to Điểm kí gửi safely for Vietnamese words', () => {
-    expect(formatWarehouseDisplayName('Kho ReHome TP.HCM')).toBe('Điểm kí gửi ReHome TP.HCM');
-    expect(formatWarehouseDisplayName('Kho Quận 7')).toBe('Điểm kí gửi Quận 7');
-    expect(formatWarehouseDisplayName('Điểm kí gửi Q7')).toBe('Điểm kí gửi Q7');
+  it('formatWarehouseDisplayName normalizes leading Kho to Điểm ký gửi safely for Vietnamese words', () => {
+    expect(formatWarehouseDisplayName('Kho ReHome TP.HCM')).toBe('Điểm ký gửi ReHome TP.HCM');
+    expect(formatWarehouseDisplayName('Kho Quận 7')).toBe('Điểm ký gửi Quận 7');
+    expect(formatWarehouseDisplayName('Điểm kí gửi Q7')).toBe('Điểm ký gửi Q7');
     expect(formatWarehouseDisplayName('Không gian xanh')).toBe('Không gian xanh');
   });
 });

@@ -144,7 +144,7 @@ export const adminApi = {
     return unwrap(res);
   },
 
-  // 3. Quản lý Điểm kí gửi (Kho)
+  // 3. Quản lý Điểm ký gửi (Kho)
   async getWarehouses(status) {
     const params = {};
     if (status && status !== 'ALL') params.status = status;
@@ -197,11 +197,6 @@ export const adminApi = {
 
   async createModerator(data) {
     const res = await baseApi.post(API_ENDPOINTS.ADMIN.CREATE_MODERATOR, data);
-    return unwrap(res);
-  },
-
-  async updateModerator(id, data) {
-    const res = await baseApi.put(API_ENDPOINTS.ADMIN.UPDATE_MODERATOR(id), data);
     return unwrap(res);
   },
 

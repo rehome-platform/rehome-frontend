@@ -142,7 +142,7 @@ export default function AdminOverviewView({ onNavigateToAudit }) {
       iconBox: DASHBOARD_TONES.accent.iconBox,
     },
     {
-      title: 'Nhân viên điểm kí gửi',
+      title: 'Nhân viên điểm ký gửi',
       value: stats.moderatorCount.toLocaleString('vi-VN'),
       icon: 'badge',
       iconBox: DASHBOARD_TONES.warning.iconBox,

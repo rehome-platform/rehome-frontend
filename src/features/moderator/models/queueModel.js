@@ -26,7 +26,7 @@ export const QUEUE_TYPE_LABELS = {
 
 export function taskTypeLabel(item, typeParam) {
   const type = item?.type || typeParam;
-  return QUEUE_TYPE_LABELS[type] || 'Công việc điểm kí gửi';
+  return QUEUE_TYPE_LABELS[type] || 'Công việc điểm ký gửi';
 }
 
 export function withdrawalCounterLink(item) {

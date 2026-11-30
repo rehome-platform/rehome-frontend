@@ -1,5 +1,5 @@
 import React from "react";
-import { needsItemAction } from "../../services/returnApi.js";
+import { getReturnPrimaryLabel, needsItemAction } from "../../services/returnApi.js";
 import Button from "../../../../components/common/Button.jsx";
 import TableActionButton from "../../../../components/common/TableActionButton.jsx";
 
@@ -22,6 +22,7 @@ export function ReturnQueueRow({
         isOverdueItem ? 'border-l-4 border-l-secondary bg-[#FFFDF5]' : ''
       }`}
     >
+      <td className="py-3 px-3.5 font-mono font-bold text-text whitespace-nowrap">{getReturnPrimaryLabel(r)}</td>
       <td className="py-3 px-3.5 font-medium text-text whitespace-nowrap">{r.buyerName || '—'}</td>
       <td className="py-3 px-3.5 text-textSecondary whitespace-nowrap">{r.itemCount ?? 1} món</td>
       <td className="py-3 px-3.5 text-textSecondary whitespace-nowrap">{r.submittedAt || '—'}</td>
@@ -32,7 +33,7 @@ export function ReturnQueueRow({
         <div className="flex items-center gap-1.5">
           {r.status === 'PENDING_APPROVAL' && <span className="font-semibold text-text">Chờ duyệt</span>}
           {r.status === 'WAITING_BUYER_DISPATCH' && <span className="font-semibold text-text">Chờ người mua gửi</span>}
-          {r.status === 'RETURNING' && <span className="font-semibold text-text">Đang về điểm kí gửi</span>}
+          {r.status === 'RETURNING' && <span className="font-semibold text-text">Đang về điểm ký gửi</span>}
           {r.status === 'RECEIVED_INSPECT' && <span className="font-semibold text-text">Hàng đã về, chờ kiểm</span>}
           {r.status === 'RESOLVED' && (
             pendingItemAction ? (

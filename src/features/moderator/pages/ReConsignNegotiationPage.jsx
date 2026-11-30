@@ -186,6 +186,7 @@ function Negotiation({ sku }) {
   const reproposeFloorError = counterAction === 'REPROPOSE' && validMoney(reproposePrice) && reproposeFloorPrice !== '' && !isReproposeFloorValid
     ? 'Giá sàn phải lớn hơn 0 và không vượt quá giá thỏa thuận.'
     : null;
+  const isKeepNoteMissing = counterAction === 'KEEP' && !counterNote.trim();
 
   const send = async (event) => {
     event.preventDefault();
@@ -252,11 +253,17 @@ function Negotiation({ sku }) {
       }
     }
 
+    const trimmedCounterNote = counterNote.trim();
+    if (counterAction === 'KEEP' && !trimmedCounterNote) {
+      setActionError('Vui lòng nhập lý do gửi Member khi chọn giữ nguyên giá.');
+      return;
+    }
+
     await resource.mutate(async (options) => {
       const result = await endTermService.respondToCounterOffer(decisionId, {
         action: counterAction,
         ...(agreedPrice != null ? { agreedPrice, floorPrice } : {}),
-        moderatorNote: counterNote.trim() || undefined,
+        note: trimmedCounterNote || undefined,
       }, options);
       const nextReceipt = result?.newReceiptId || result?.receiptId || receiptId || null;
       if (nextReceipt) {
@@ -310,7 +317,7 @@ function Negotiation({ sku }) {
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-5">
-              <Card title="Món đang ở điểm kí gửi">
+              <Card title="Món đang ở điểm ký gửi">
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div>
                     <h2 className="text-lg font-bold">{product.name}</h2>
@@ -324,7 +331,7 @@ function Negotiation({ sku }) {
                   )}
                 </div>
                 <Status>{product.status}</Status>
-                <p className="text-sm">Người ký gửi: {product.memberFullName || product.member?.fullName || '—'} · {product.memberCode || product.member?.memberCode || '—'}</p>
+                <p className="text-sm">Người ký gửi: {product.memberFullName || product.member?.fullName || product.memberName || '—'} · {product.memberCode || product.member?.memberCode || '—'}</p>
               </Card>
 
               <Card title="Tham khảo khi định giá lại">
@@ -508,6 +515,7 @@ function Negotiation({ sku }) {
                     <div>
                       <label htmlFor="reconsign-counter-note" className="block font-semibold mb-1.5">
                         Ghi chú phản hồi gửi Member
+                        {counterAction === 'KEEP' && <span aria-hidden="true" className="text-[#C62828] ml-1">*</span>}
                       </label>
                       <textarea
                         id="reconsign-counter-note"
@@ -515,15 +523,24 @@ function Negotiation({ sku }) {
                         value={counterNote}
                         disabled={resource.busy}
                         onChange={(e) => setCounterNote(e.target.value)}
-                        placeholder="Giải thích lý do chấp nhận / đề xuất giá khác / giữ nguyên giá..."
+                        placeholder={
+                          counterAction === 'KEEP'
+                            ? 'Bắt buộc nhập lý do giữ nguyên giá để gửi Member...'
+                            : 'Giải thích lý do chấp nhận / đề xuất giá khác / giữ nguyên giá...'
+                        }
                         className="w-full p-3 rounded-xl border border-neutral"
                       />
+                      {isKeepNoteMissing && (
+                        <p className="mt-1 text-xs font-medium text-[#C62828]">
+                          Bắt buộc nhập lý do gửi Member khi giữ nguyên giá.
+                        </p>
+                      )}
                     </div>
 
                     <Button
                       type="submit"
                       loading={resource.busy}
-                      disabled={resource.busy || !isReproposePriceValid || !isReproposeFloorValid}
+                      disabled={resource.busy || !isReproposePriceValid || !isReproposeFloorValid || isKeepNoteMissing}
                     >
                       Gửi phản hồi cho Member
                     </Button>

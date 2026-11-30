@@ -35,7 +35,7 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
       accountId: 'mod-cache-1',
       role: 'moderator',
       warehouseId: 'wh-cache-1',
-      warehouseName: 'Điểm kí gửi Cache Test',
+      warehouseName: 'Điểm ký gửi Cache Test',
       fullName: 'Nhân viên Kiểm thử',
     },
   }),

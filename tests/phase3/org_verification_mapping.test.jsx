@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, renderHook, act, within } from '@testing-library/react';
+import { render, screen, fireEvent, renderHook, act, within, waitFor } from '@testing-library/react';
 import {
   VerificationQueueTabs,
   VerificationQueueTable,
@@ -584,5 +584,41 @@ describe('Organization Verification Data Mapping & Design Tokens', () => {
     expect(screen.getByText('Bị từ chối')).toBeInTheDocument();
     expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
     expect(screen.queryByText('Duyệt đổi pháp lý')).not.toBeInTheDocument();
+  });
+
+  it('VerificationLegalChanges shows "Không có thay đổi hợp lệ" and disables Approve when fieldChanged is empty, while showing empty attachment state from getLegalChangeDetail', async () => {
+    const detailSpy = vi.spyOn(orgVerificationService, 'getLegalChangeDetail').mockResolvedValue({
+      id: 'req-empty',
+      status: 'PENDING',
+      proposedChanges: { legalName: 'Quỹ Mới' },
+    });
+
+    render(
+      <VerificationLegalChanges
+        legalChanges={[
+          {
+            id: 'req-empty',
+            requestId: 'req-empty',
+            orgName: 'Quỹ Rỗng',
+            fieldChanged: '',
+            oldValue: '',
+            newValue: '',
+            status: 'PENDING',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Không có thay đổi hợp lệ')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Duyệt đổi pháp lý' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Từ chối' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
+    await waitFor(() => expect(detailSpy).toHaveBeenCalledWith('req-empty'));
+
+    expect(await screen.findByText('Yêu cầu này không có tài liệu đính kèm.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xem tài liệu' })).not.toBeInTheDocument();
+    const approveButtons = screen.getAllByRole('button', { name: 'Duyệt đổi pháp lý' });
+    approveButtons.forEach((btn) => expect(btn).toBeDisabled());
   });
 });

@@ -10,6 +10,7 @@ export const DEFAULT_SYSTEM_CONFIGS = {
     maxRenewals: 2, // Số lần gia hạn tối đa (tổng tối đa 90 ngày trên sàn)
     freeWithdrawalDays: 7, // Cửa sổ rút hàng miễn phí (ngày đầu mỗi kỳ)
     unclaimedDeadlineDays: 30, // Hạn chọn cách xử lý cuối kỳ (ngày) - quá hạn thành vô thừa nhận
+    degradedItemDecisionDays: 30, // Hạn chọn phương án xử lý hàng xuống cấp (ngày)
     reConsignConfirmDays: 7, // Hạn Member xác nhận giá ký gửi lại (ngày)
     reConsignMaxCounterRounds: 2, // Số lượt Member trả giá tối đa khi ký gửi lại
     reConsignModeratorResponseDays: 2, // Hạn Moderator phản hồi trả giá ký gửi lại (ngày)
@@ -63,13 +64,14 @@ export const DEFAULT_SYSTEM_CONFIGS = {
   },
 };
 
-// All 28 UI fields mapped to keys in Backend SystemConfigCatalog.
+// All 34 UI fields mapped to keys in Backend SystemConfigCatalog.
 // Ratios are displayed as percentages but stored as fractions by the API.
 export const SYSTEM_CONFIG_FIELDS = [
   { key: 'term_length_days', group: 'consignment', field: 'termDays' },
   { key: 'max_renewals', group: 'consignment', field: 'maxRenewals' },
   { key: 'free_withdrawal_window_days', group: 'consignment', field: 'freeWithdrawalDays' },
   { key: 'end_of_term_decision_days', group: 'consignment', field: 'unclaimedDeadlineDays' },
+  { key: 'degraded_item_decision_days', group: 'consignment', field: 'degradedItemDecisionDays' },
   { key: 're_consign_confirm_days', group: 'consignment', field: 'reConsignConfirmDays' },
   { key: 're_consign_max_counter_rounds', group: 'consignment', field: 'reConsignMaxCounterRounds' },
   { key: 're_consign_moderator_response_days', group: 'consignment', field: 'reConsignModeratorResponseDays' },

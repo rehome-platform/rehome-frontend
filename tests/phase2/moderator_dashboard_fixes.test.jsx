@@ -175,7 +175,7 @@ describe('TASK-02: Role Verification & Member Profile Guarding', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Địa điểm ký gửi - TPHCM').length).toBeGreaterThan(0);
     });
-    expect(screen.queryByText('Chưa có thông tin điểm kí gửi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có thông tin điểm ký gửi')).not.toBeInTheDocument();
   });
 
   it('Moderator login falls back to GET /warehouses/moderator and login response id when /api/account/me omits warehouse', async () => {

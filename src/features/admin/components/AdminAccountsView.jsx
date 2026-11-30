@@ -282,10 +282,10 @@ function AccountRow({
       className="hover:bg-[#F6F9F4]/70 transition-colors"
     >
       {/* Name */}
-      <td className="py-3.5 px-6 whitespace-nowrap">
-        <div className="flex items-center gap-3">
+      <td className="py-3.5 px-3">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+            className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
               acc.role === 'Member'
                 ? 'bg-[#E8F5E9] text-[#006B2C]'
                 : acc.role === 'Organizer'
@@ -295,22 +295,22 @@ function AccountRow({
           >
             {acc.initials}
           </div>
-          <p className="font-bold text-[#1F2A37]">{acc.name}</p>
+          <p className="font-bold text-[#1F2A37] truncate" title={acc.name}>{acc.name}</p>
         </div>
       </td>
 
       {/* Email */}
-      <td className="py-3.5 px-6 font-mono text-[#5B6776] whitespace-nowrap">
-        {acc.email}
+      <td className="py-3.5 px-3 font-mono text-[#5B6776]">
+        <span className="block truncate" title={acc.email}>{acc.email}</span>
       </td>
 
       {/* Phone */}
-      <td className="py-3.5 px-6 font-mono text-[#5B6776] whitespace-nowrap">
+      <td className="py-3.5 px-3 font-mono text-[#5B6776] whitespace-nowrap">
         {acc.phone}
       </td>
 
       {/* Role */}
-      <td className="py-3.5 px-6 whitespace-nowrap">
+      <td className="py-3.5 px-3 whitespace-nowrap">
         <span
           className={`inline-block px-2.5 py-1 rounded-xl text-[10px] font-bold ${
             acc.role === 'Member'
@@ -325,12 +325,12 @@ function AccountRow({
       </td>
 
       {/* Created Date */}
-      <td className="py-3.5 px-6 text-[#5B6776] whitespace-nowrap font-mono">
+      <td className="py-3.5 px-3 text-[#5B6776] whitespace-nowrap font-mono">
         {acc.createdAt}
       </td>
 
       {/* Status */}
-      <td className="py-3.5 px-6 whitespace-nowrap">
+      <td className="py-3.5 px-3 whitespace-nowrap">
         {acc.status === 'ACTIVE' ? (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#E8F5E9] text-[#006B2C]">
             <span className="w-1.5 h-1.5 rounded-full bg-[#006B2C]"></span>
@@ -345,7 +345,7 @@ function AccountRow({
       </td>
 
       {/* Actions */}
-      <td className="py-3.5 px-6 text-right align-middle whitespace-nowrap">
+      <td className="py-3.5 px-3 text-right align-middle whitespace-nowrap">
         <AccountActions
           acc={acc}
           setDrawerAccount={setDrawerAccount} setLockModalAccount={setLockModalAccount}
@@ -423,16 +423,16 @@ function AccountsTable({
   return (
     <div className="bg-white rounded-2xl border border-[#DDE5D9] shadow-[0_2px_8px_rgba(0,0,0,0.02)] overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[980px] table-fixed text-left text-xs">
           <thead className="bg-[#F6F9F4] text-[#5B6776] tracking-wider font-semibold border-b border-[#DDE5D9]">
             <tr>
-              <th className="py-3 px-6 whitespace-nowrap">Họ tên</th>
-              <th className="py-3 px-6 whitespace-nowrap">Email</th>
-              <th className="py-3 px-6 whitespace-nowrap">Số điện thoại</th>
-              <th className="py-3 px-6 whitespace-nowrap">Vai trò</th>
-              <th className="py-3 px-6 whitespace-nowrap">Ngày tạo</th>
-              <th className="py-3 px-6 whitespace-nowrap">Trạng thái</th>
-              <th className="py-3 px-6 text-right whitespace-nowrap">Thao tác</th>
+              <th className="py-3 px-3 w-[20%] whitespace-nowrap">Họ tên</th>
+              <th className="py-3 px-3 w-[18%] whitespace-nowrap">Email</th>
+              <th className="py-3 px-3 w-[104px] whitespace-nowrap">Số điện thoại</th>
+              <th className="py-3 px-3 w-[92px] whitespace-nowrap">Vai trò</th>
+              <th className="py-3 px-3 w-[92px] whitespace-nowrap">Ngày tạo</th>
+              <th className="py-3 px-3 w-[100px] whitespace-nowrap">Trạng thái</th>
+              <th className="py-3 px-3 w-[276px] text-right whitespace-nowrap">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DDE5D9]">
@@ -500,7 +500,7 @@ function AccountsFilters({
           <option value="ALL">Vai trò: Tất cả</option>
           <option value="member">Thành viên</option>
           <option value="organizer">Tổ chức từ thiện</option>
-          <option value="moderator">Nhân viên điểm kí gửi</option>
+          <option value="moderator">Nhân viên điểm ký gửi</option>
         </select>
 
         <select
@@ -628,7 +628,7 @@ function AccountDetailsDrawer({
   setLockReason, setLockError, handleUnlockAccount, unlockingId,
 }) {
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div className="fixed inset-0 !mt-0 z-50 overflow-hidden">
       <div
         onClick={() => setDrawerAccount(null)}
         className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
@@ -753,7 +753,7 @@ function LockAccountModal({
   }, [lockModalAccount?.id, isOrgAccount]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
       <div className="w-full max-w-lg bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 sm:p-7 space-y-4">
         {/* Modal Header */}
         <div className="flex items-start gap-3">
@@ -771,7 +771,7 @@ function LockAccountModal({
               <span className="font-semibold text-[#1F2A37]">
                 {lockModalAccount.name}
               </span>{' '}
-              sẽ không thể đăng nhập vào hệ thống quầy và cổng quyên góp cho
+              sẽ không thể đăng nhập và sử dụng hệ thống ReHome cho
               đến khi được ban quản trị mở khóa thủ công.
             </p>
           </div>
@@ -828,7 +828,7 @@ function LockAccountModal({
               setLockReason(e.target.value);
               if (lockError) setLockError('');
             }}
-            placeholder="Nhập lý do chi tiết (ví dụ: Vi phạm quy chuẩn tiếp nhận hiện vật quyên góp nhiều lần)..."
+            placeholder="Nhập lý do khóa tài khoản chi tiết..."
             className={`w-full p-3 text-xs rounded-xl border outline-none transition-all ${
               lockError
                 ? 'border-[#DC2626] bg-[#FFF5F5] focus:ring-2 focus:ring-[#DC2626]/20'

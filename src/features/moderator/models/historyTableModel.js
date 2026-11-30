@@ -209,15 +209,14 @@ export function mapReturnHistoryRow(r, { onViewDetail } = {}) {
         ? item.submittedAt
         : HISTORY_EMPTY_FALLBACK;
 
-  const target = item.code || item.orderNo || item.buyerName || HISTORY_EMPTY_FALLBACK;
-  const targetSubtext =
-    (item.code || item.orderNo) && item.buyerName
-      ? item.buyerName
-      : item.code && item.orderNo
-        ? item.orderNo
-        : '';
+  const orderNo = item.orderNo && !UUID_PATTERN.test(String(item.orderNo).trim()) ? String(item.orderNo).trim() : '';
+  const safeCode = item.code && !/^YC-[0-9A-F]{8}$/i.test(String(item.code).trim()) && !UUID_PATTERN.test(String(item.code).trim())
+    ? String(item.code).trim()
+    : '';
+  const primaryCode = orderNo || safeCode || '';
+  const target = primaryCode || item.buyerName || HISTORY_EMPTY_FALLBACK;
+  const targetSubtext = primaryCode && item.buyerName ? item.buyerName : '';
   const targetTitle = [
-    item.code || null,
     item.orderNo ? `Đơn ${item.orderNo}` : null,
     item.buyerName || null,
     item.sku || null,

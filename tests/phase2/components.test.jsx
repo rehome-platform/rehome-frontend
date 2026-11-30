@@ -142,8 +142,9 @@ describe('Member selection', () => {
     await user.click(handoverButtons[0]);
 
     expect(await screen.findByText('Xác nhận bàn giao hiện vật tại quầy')).toBeInTheDocument();
-    const quickMatch = screen.queryByText('Khớp nhanh');
-    if (quickMatch) await user.click(quickMatch);
+    expect(screen.queryByRole('button', { name: 'Khớp nhanh' })).not.toBeInTheDocument();
+    const skuInput = document.getElementById('counter-sku-verify');
+    if (skuInput) await user.type(skuInput, 'Q7-AK-001');
     const idCheckbox = screen.queryByLabelText(/Tôi đã hỏi và xác nhận đúng người nhận/i);
     if (idCheckbox) await user.click(idCheckbox);
     const feeCheckbox = screen.queryByLabelText(/Xác nhận đã thu phí rút hàng/i);
@@ -874,6 +875,34 @@ describe('ConsignmentDetailPage component behaviors', () => {
       expect(screen.getByText('Kỳ 1 · ngày 4 / 30 · hoa hồng 5%')).toBeInTheDocument();
     });
 
+    it('InventoryDetailPage: reads consignor name from backend memberFullName field', async () => {
+      vi.spyOn(inventoryService, 'read').mockResolvedValue({
+        id: 'Q7-AO-000999',
+        sku: 'Q7-AO-000999',
+        name: 'Áo sơ mi linen',
+        agreedPrice: 420000,
+        status: 'ON_SALE',
+        memberCode: 'MB-001',
+        memberFullName: 'Nguyễn Thị Mai',
+      });
+
+      render(
+        <StrictMode>
+          <MemoryRouter initialEntries={['/moderator/inventory/Q7-AO-000999']}>
+            <Phase2Provider>
+              <Routes>
+                <Route path="/moderator/inventory/:sku" element={<InventoryDetailPage />} />
+              </Routes>
+            </Phase2Provider>
+          </MemoryRouter>
+        </StrictMode>,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Áo sơ mi linen' })).toBeInTheDocument();
+      expect(screen.getByText(/Nguyễn Thị Mai/)).toBeInTheDocument();
+      expect(screen.getByText('MB-001')).toBeInTheDocument();
+    });
+
     it('InventoryDetailPage: handles 403 PRODUCT_NOT_IN_YOUR_WAREHOUSE gracefully', async () => {
       vi.spyOn(inventoryService, 'read').mockRejectedValue(
         new Phase2Error('Forbidden', 403, 'PRODUCT_NOT_IN_YOUR_WAREHOUSE'),
@@ -892,7 +921,7 @@ describe('ConsignmentDetailPage component behaviors', () => {
       );
 
       expect(
-        await screen.findByText('Sản phẩm không thuộc điểm kí gửi bạn quản lý'),
+        await screen.findByText('Sản phẩm không thuộc điểm ký gửi bạn quản lý'),
       ).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: 'Quay lại Quản lý sản phẩm' })).toHaveLength(1);
     });
@@ -1081,8 +1110,9 @@ describe('ConsignmentDetailPage component behaviors', () => {
       const openBtn = screen.getByRole('button', { name: 'Mở xử lý' });
       await user.click(openBtn);
 
-      // Verify detail section rendered
-      expect(await screen.findByText(/Chuyển giao cho tổ chức từ thiện \(API 36\)/)).toBeInTheDocument();
+      // Verify detail section rendered without raw API numbers or enum codes
+      expect(await screen.findByText(/Chuyển giao cho tổ chức từ thiện/)).toBeInTheDocument();
+      expect(screen.queryByText(/API 36|API 72|\bUNCLAIMED\b|\bDONATED\b/)).not.toBeInTheDocument();
       const transferBtn = screen.getByRole('button', { name: 'Chuyển giao hàng vô thừa nhận' });
       expect(transferBtn).toBeDisabled();
 

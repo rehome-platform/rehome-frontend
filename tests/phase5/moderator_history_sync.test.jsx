@@ -236,7 +236,7 @@ describe('/moderator/returns History Tab synchronization', () => {
 
     expect(screen.queryByRole('button', { name: /Tải lại lịch sử/i })).not.toBeInTheDocument();
 
-    expect(screen.getByText('YC-RET0001')).toBeInTheDocument();
+    expect(screen.getByText('OD-1001')).toBeInTheDocument();
     expect(screen.getByText('Nguyễn Văn An')).toBeInTheDocument();
     expect(screen.queryByText('Yêu cầu trả hàng YC-RET0001')).not.toBeInTheDocument();
     expect(screen.getByText('Xử lý món hoàn trả')).toBeInTheDocument();
@@ -318,7 +318,7 @@ describe('/moderator/returns History Tab synchronization', () => {
     });
     expect(await screen.findByText('Trang 2/2')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Xem chi tiết' })).toHaveLength(5);
-    expect(screen.getByText('YC-PAGE25')).toBeInTheDocument();
+    expect(screen.getByText('OD-P25')).toBeInTheDocument();
 
     expect(screen.queryByRole('button', { name: 'Tải lại lịch sử' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));

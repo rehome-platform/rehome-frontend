@@ -179,6 +179,15 @@ it('shows PACKED label and allows confirming handover to GHN, transitioning to S
   expect(handoverBtn).toBeEnabled();
   fireEvent.click(handoverBtn);
 
+  // Opens confirmation dialog before calling API
+  expect(handover).not.toHaveBeenCalled();
+  expect(screen.getByText('Xác nhận bàn giao đơn cho GHN')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  expect(handover).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận bàn giao GHN' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận bàn giao' }));
+
   await waitFor(() => expect(handover).toHaveBeenCalledTimes(1));
   await screen.findByText('Đã bàn giao cho GHN');
   expect(screen.getByText('Đang vận chuyển')).toBeInTheDocument();

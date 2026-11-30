@@ -19,7 +19,7 @@ export function WarehouseHistoryTabs({
   tabBarExtra,
   tabListLabel = 'Công việc và lịch sử',
   emptyText = 'Chưa có lịch sử thao tác.',
-  sectionLabel = 'Lịch sử thao tác điểm kí gửi',
+  sectionLabel = 'Lịch sử thao tác điểm ký gửi',
 }) {
   const [search, setSearch] = useSearchParams();
   const history = search.get('view') === 'history';

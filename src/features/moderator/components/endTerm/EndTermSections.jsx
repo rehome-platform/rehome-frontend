@@ -9,6 +9,14 @@ import { Field, Status, ResourceState, date, money } from "../WarehouseUi.jsx";
 
 import { CHARITY_PARTNER_SUGGESTIONS } from '../../pages/EndOfTermPage.config.js';
 
+const END_OF_TERM_DECISION_LABELS = {
+  TAKE_BACK: 'Nhận lại tại điểm ký gửi',
+  RE_CONSIGN: 'Ký gửi lại kỳ mới',
+  UNCLAIMED: 'Quá hạn nhận lại (vô thừa nhận)',
+  DONATE: 'Quyên góp từ thiện',
+  DONATED: 'Đã quyên góp từ thiện',
+};
+
 export function EndTermConfirmDialog({ confirm, resource, setConfirm, sku, price, data, partner, run }) {
   return (
     <Modal
@@ -30,7 +38,7 @@ export function EndTermConfirmDialog({ confirm, resource, setConfirm, sku, price
             ? `Xác nhận đã bàn giao đúng sản phẩm ${sku} cho Member đã đối chiếu danh tính?`
             : confirm === 'RE_CONSIGN'
               ? `Tạo biên nhận mới cho Mã hàng hóa ${sku} với giá ${money(Number(price))}?`
-              : `Xác nhận chuyển giao sản phẩm Mã hàng hóa ${sku} (${data?.name}) cho tổ chức từ thiện "${partner.trim()}"? Thao tác này sẽ đổi trạng thái sản phẩm sang ĐÃ CHUYỂN GIAO (DONATED) và lưu vào Audit Log.`}
+              : `Xác nhận chuyển giao sản phẩm Mã hàng hóa ${sku} (${data?.name}) cho tổ chức từ thiện "${partner.trim()}"? Thao tác này sẽ đổi trạng thái sản phẩm sang Đã quyên góp và lưu vào nhật ký hệ thống.`}
         </p>
         <ResourceState resource={resource} />
         <div className="flex justify-end gap-2 pt-2">
@@ -82,7 +90,7 @@ export function EndTermTransferPanel({ partner, setPartner, partnerValidation, r
     <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
       <h3 className="font-semibold text-amber-900">Chuyển giao cho tổ chức từ thiện</h3>
       <p className="text-xs text-textSecondary">
-        Sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Vui lòng nhập tên đối tác từ thiện tiếp nhận để chuyển trạng thái sang <span className="font-semibold text-text">DONATED</span>.
+        Sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Vui lòng nhập tên đối tác từ thiện tiếp nhận để chuyển trạng thái sang <span className="font-semibold text-text">Đã quyên góp</span>.
       </p>
     
       <Field
@@ -129,7 +137,7 @@ export function EndTermProductSummary({ data }) {
         <p className="font-semibold text-text">{data.name}</p>
       </div>
       <div>
-        <p className="text-xs text-textSecondary uppercase font-medium">Trạng thái điểm kí gửi</p>
+        <p className="text-xs text-textSecondary uppercase font-medium">Trạng thái điểm ký gửi</p>
         <div className="mt-1">
           <Status>{data.status}</Status>
         </div>
@@ -147,7 +155,9 @@ export function EndTermProductSummary({ data }) {
       {data.decision && (
         <div>
           <p className="text-xs text-textSecondary uppercase font-medium">Quyết định ban đầu</p>
-          <p className="text-sm text-text">{data.decision}</p>
+          <p className="text-sm text-text">
+            {END_OF_TERM_DECISION_LABELS[String(data.decision).trim().toUpperCase()] || data.decision}
+          </p>
         </div>
       )}
     </div>

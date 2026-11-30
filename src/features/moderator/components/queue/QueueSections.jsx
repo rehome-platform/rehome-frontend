@@ -193,7 +193,7 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
         <div className="rounded-xl border border-neutral bg-[#F6F9F4] p-3.5 space-y-2">
           <div className="flex justify-between gap-4">
             <span className="font-semibold text-textSecondary shrink-0">Loại công việc:</span>
-            <span className="font-bold text-text text-right">{target.typeLabel || target.kindLabel || 'Công việc điểm kí gửi'}</span>
+            <span className="font-bold text-text text-right">{target.typeLabel || target.kindLabel || 'Công việc điểm ký gửi'}</span>
           </div>
           {target.orderNo && (
             <div className="flex justify-between gap-4">
@@ -915,7 +915,7 @@ function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) 
         <>
           <div className="rounded-xl border border-neutral bg-white p-3 space-y-1 leading-relaxed">
             <p className="font-bold text-text">Lưu ý nghiệp vụ trước khi ra Quầy:</p>
-            <p>• Moderator kiểm tra hiện vật trong điểm kí gửi theo Mã hàng hóa, chuẩn bị sẵn để chờ giao.</p>
+            <p>• Moderator kiểm tra hiện vật trong điểm ký gửi theo Mã hàng hóa, chuẩn bị sẵn để chờ giao.</p>
             <p>• Khi Member tới, vào <strong>Quầy tiếp nhận</strong> đối chiếu danh tính và quét Mã hàng hóa để bàn giao.</p>
           </div>
 

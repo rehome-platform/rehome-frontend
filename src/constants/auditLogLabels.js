@@ -44,7 +44,7 @@ export const AUDIT_ACTION_LABELS = {
   UPDATE_MODERATOR: 'Cập nhật nhân viên',
   CHANGE_WAREHOUSE: 'Phân công địa điểm ký gửi',
   ASSIGN_WAREHOUSE: 'Phân công địa điểm ký gửi',
-  CHANGE_MODERATOR_WAREHOUSE: 'Chuyển điểm kí gửi công tác',
+  CHANGE_MODERATOR_WAREHOUSE: 'Chuyển điểm ký gửi công tác',
 
   // Điểm ký gửi (Kho)
   CREATE_WAREHOUSE: 'Tạo địa điểm ký gửi',

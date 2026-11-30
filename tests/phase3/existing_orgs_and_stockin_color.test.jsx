@@ -263,6 +263,7 @@ describe('ExistingOrganizationsSection - Existing Organizations Tab', () => {
     expect(screen.getByText('Nguyễn Văn Đại Diện')).toBeInTheDocument();
     expect(screen.getByText('0912345678')).toBeInTheDocument();
     expect(screen.getByText('contact@abc.org')).toBeInTheDocument();
+    expect(screen.queryByText(/ORG-ALT/)).not.toBeInTheDocument();
   });
 });
 

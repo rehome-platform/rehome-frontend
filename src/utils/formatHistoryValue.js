@@ -64,16 +64,19 @@ export function parseHistoryTarget(row) {
   return { targetType, targetLabel };
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function formatHistoryTarget(row) {
   const { targetType, targetLabel } = parseHistoryTarget(row);
-  if (!targetType && !targetLabel) {
+  const cleanLabel = targetLabel && !UUID_PATTERN.test(targetLabel) ? targetLabel : '';
+  if (!targetType && !cleanLabel) {
     return HISTORY_EMPTY_FALLBACK;
   }
   if (!targetType) {
-    return targetLabel;
+    return cleanLabel;
   }
   const typeLabel = formatHistoryObjectType(targetType);
-  return targetLabel ? `${typeLabel} ${targetLabel}` : typeLabel;
+  return cleanLabel ? `${typeLabel} ${cleanLabel}` : typeLabel;
 }
 
 export function formatHistoryAction(row) {

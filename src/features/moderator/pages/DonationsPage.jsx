@@ -477,7 +477,7 @@ export default function DonationsPage() {
   const subtitleText = formattedWarehouseName
     ? (/^(?:địa\s+)?điểm\s+k[iíý]\s+gửi/iu.test(formattedWarehouseName)
         ? formattedWarehouseName
-        : `Điểm kí gửi: ${formattedWarehouseName}`)
+        : `Điểm ký gửi: ${formattedWarehouseName}`)
     : 'Ghi nhận lượt quyên góp trực tiếp và bàn giao cho tổ chức từ thiện';
 
   return (

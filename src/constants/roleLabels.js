@@ -13,7 +13,7 @@ const ROLE_CANONICAL_MAP = {
 
 export const ROLE_DISPLAY_LABELS = {
   ADMIN: 'Quản trị viên',
-  MODERATOR: 'Nhân viên điểm kí gửi',
+  MODERATOR: 'Nhân viên điểm ký gửi',
   MEMBER: 'Thành viên',
   ORGANIZATION: 'Tổ chức',
   SYSTEM: 'Hệ thống',

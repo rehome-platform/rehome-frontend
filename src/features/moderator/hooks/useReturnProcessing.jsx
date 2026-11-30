@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { formatCurrencyVND } from "../../../utils/formatters.js";
 import { formatDeadlineWithCountdown } from "../components/WarehouseUi.jsx";
-import { returnService, needsItemAction } from "../services/returnApi.js";
+import { getReturnPrimaryLabel, returnService, needsItemAction } from "../services/returnApi.js";
 import { inventoryService } from "../services/inventoryApi.js";
 import { useToast } from "../../../context/ToastContext.jsx";
 import { DEFAULT_STALE_TIME_MS, useModeratorCache } from "./warehouseHooks.jsx";
@@ -79,9 +79,6 @@ export function useReturnProcessing() {
 
   // Compare side-by-side modal
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
-
-  // 2-Moderator Counterfeit Modal (F-134, F-135)
-  const [isCounterfeitModalOpen, setIsCounterfeitModalOpen] = useState(false);
 
   // Degraded Item Modal (TH-04-XuongCap, KG-16) & View TH-07
   const [isDegradedModalOpen, setIsDegradedModalOpen] = useState(false);
@@ -194,7 +191,10 @@ export function useReturnProcessing() {
 
     if (!loading && paramId) {
       const found = returnRequests.find(
-        (r) => String(r.id) === String(paramId) || String(r.code) === String(paramId)
+        (r) =>
+          String(r.id) === String(paramId) ||
+          String(r.orderNo || '') === String(paramId) ||
+          String(r.code || '') === String(paramId)
       );
       if (found) {
         if (paramTab) {
@@ -271,6 +271,7 @@ export function useReturnProcessing() {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return (
+      (r.orderNo && r.orderNo.toLowerCase().includes(q)) ||
       (r.code && r.code.toLowerCase().includes(q)) ||
       (r.orderId && r.orderId.toLowerCase().includes(q)) ||
       (r.sku && r.sku.toLowerCase().includes(q)) ||
@@ -344,14 +345,15 @@ export function useReturnProcessing() {
         ? ` Hạn người mua bàn giao cho GHN: ${formatDeadlineWithCountdown(approved.handoverDeadline)}.`
         : '';
       const trackingCode = approved?.ghnReturnTrackingCode || approved?.waybillCode || '';
+      const returnLabel = getReturnPrimaryLabel(selectedItem);
       if (approved?.ghnFallbackUsed) {
         notify(
           'warn',
-          `Đã duyệt yêu cầu trả hàng ${selectedItem.code} với mã thu hồi nội bộ ${trackingCode} (GHN Sandbox tạm lỗi).${handoverNotice}`
+          `Đã duyệt yêu cầu trả hàng ${returnLabel} với mã thu hồi nội bộ ${trackingCode} (GHN Sandbox tạm lỗi).${handoverNotice}`
         );
       } else {
         const codeNotice = trackingCode ? ` Mã vận đơn: ${trackingCode}.` : '';
-        notify('success', `Đã duyệt yêu cầu trả hàng ${selectedItem.code}! Vận đơn thu hồi GHN đã được tự động tạo và gửi tới người mua.${codeNotice}${handoverNotice}`);
+        notify('success', `Đã duyệt yêu cầu trả hàng ${returnLabel}! Vận đơn thu hồi GHN đã được tự động tạo và gửi tới người mua.${codeNotice}${handoverNotice}`);
       }
       setViewMode('QUEUE');
       setSelectedItem(null);
@@ -378,7 +380,7 @@ export function useReturnProcessing() {
       setRejectReason('');
       setViewMode('QUEUE');
       setSelectedItem(null);
-      notify('success', `Đã từ chối yêu cầu trả hàng ${selectedItem.code}. Thông báo kèm lý do đã gửi tới người mua.`);
+      notify('success', `Đã từ chối yêu cầu trả hàng ${getReturnPrimaryLabel(selectedItem)}. Thông báo kèm lý do đã gửi tới người mua.`);
     } catch (err) {
       notify('error', 'Có lỗi xảy ra khi từ chối yêu cầu: ' + (err.message || ''));
     } finally {
@@ -407,7 +409,7 @@ export function useReturnProcessing() {
         const resolved = await returnService.resolveInvalid(selectedItem.id, invalidReason);
         await refreshAfterMutation();
         const pickupNotice = resolved?.pickupDeadline
-          ? `Hạn người mua chọn phương thức hoặc đến điểm kí gửi nhận lại: ${formatDeadlineWithCountdown(resolved.pickupDeadline)}.`
+          ? `Hạn người mua chọn phương thức hoặc đến điểm ký gửi nhận lại: ${formatDeadlineWithCountdown(resolved.pickupDeadline)}.`
           : 'Hàng được lưu kho theo thời hạn cấu hình để người mua tự đến nhận lại hoặc thanh toán phí ship.';
         notify('success', `Đã lưu kết luận: TRẢ HÀNG KHÔNG HỢP LỆ. ${pickupNotice}`);
         setViewMode('QUEUE');
@@ -420,7 +422,7 @@ export function useReturnProcessing() {
             matchesOriginal: true,
             degraded: false,
             counterfeitSuspected: false,
-            conditionNote: 'Đã kiểm tra hàng về điểm kí gửi hợp lệ',
+            conditionNote: 'Đã kiểm tra hàng về điểm ký gửi hợp lệ',
           });
           const resolved = await returnService.resolveValid(selectedItem.id);
           const refundedAmount =
@@ -514,40 +516,6 @@ export function useReturnProcessing() {
     }
     setViewMode('QUEUE');
     setSelectedItem(null);
-  };
-
-  // 2-Moderator Counterfeit Verdict Handlers (F-134, F-135)
-  const handleFlagCounterfeit = async () => {
-    if (!selectedItem || resolvingRef.current || !requireEvidence()) return;
-    resolvingRef.current = true;
-    try {
-      await returnService.inspect(selectedItem.id, { matchesOriginal: true, degraded: false, counterfeitSuspected: true, conditionNote: 'Nghi ngờ hàng giả, chờ thẩm định', evidenceImageUrls });
-      await returnService.flagCounterfeit(selectedItem.id);
-      setIsCounterfeitModalOpen(true);
-    } catch (err) {
-      notify('error', 'Có lỗi khi báo nghi hàng giả: ' + (err.message || ''));
-    } finally {
-      resolvingRef.current = false;
-    }
-  };
-
-  const handleConfirmCounterfeitVerdict = async (verdictPayload) => {
-    if (!selectedItem || resolvingRef.current) return false;
-    resolvingRef.current = true;
-    try {
-      await returnService.counterfeitConclusion(selectedItem.id, verdictPayload);
-      await refreshAfterMutation();
-      setIsCounterfeitModalOpen(false);
-      setViewMode('QUEUE');
-      setSelectedItem(null);
-      notify('success', 'Đã lưu kết luận thẩm định hàng nghi giả thành công!');
-      return true;
-    } catch (err) {
-      notify('error', 'Có lỗi khi lưu kết luận hội chẩn: ' + (err.message || ''));
-      return false;
-    } finally {
-      resolvingRef.current = false;
-    }
   };
 
   // Return resolution owns case creation and refund in one backend transaction.
@@ -651,7 +619,7 @@ export function useReturnProcessing() {
         setViewMode('QUEUE');
         setSelectedItem(null);
       }
-      notify('success', `Đã ghi nhận bưu kiện ${target.code} thất lạc. Người mua đã được tự động hoàn tiền.`);
+      notify('success', `Đã ghi nhận bưu kiện ${getReturnPrimaryLabel(target)} thất lạc. Người mua đã được tự động hoàn tiền.`);
     } catch (err) {
       notify('error', 'Có lỗi khi báo thất lạc: ' + (err.message || ''));
     } finally {
@@ -717,11 +685,6 @@ export function useReturnProcessing() {
     setIsOutcomeModalOpen,
     handleConfirmOutcome,
     isCompareModalOpen,
-    // 2-Moderator counterfeit
-    isCounterfeitModalOpen,
-    setIsCounterfeitModalOpen,
-    handleFlagCounterfeit,
-    handleConfirmCounterfeitVerdict,
     // Degraded (TH-04, TH-07)
     isDegradedModalOpen,
     setIsDegradedModalOpen,
@@ -774,7 +737,6 @@ export function useReturnProcessing() {
         invalidReason,
         setInvalidReason,
         handleSaveInspection,
-        handleFlagCounterfeit,
         handleOpenDegradedCase,
         handleReleaseReturn,
         releasingReturn,
@@ -805,12 +767,6 @@ export function useReturnProcessing() {
         isCompareModalOpen,
         setIsCompareModalOpen,
         selectedItem,
-      },
-      SuspiciousCounterfeitModal: {
-        isOpen: isCounterfeitModalOpen,
-        onClose: () => setIsCounterfeitModalOpen(false),
-        returnItem: selectedItem,
-        onConfirmVerdict: handleConfirmCounterfeitVerdict,
       },
       DegradedCaseModal: {
         ...evidenceProps,

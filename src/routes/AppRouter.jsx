@@ -112,7 +112,7 @@ export default function AppRouter() {
         }
       />
 
-      {/* 2. Moderator Routes (Điểm kí gửi & Kiểm duyệt) */}
+      {/* 2. Moderator Routes (Điểm ký gửi & Kiểm duyệt) */}
       <Route
         path="/moderator"
         element={

@@ -152,7 +152,7 @@ export default function ReturnShipBackDetailPage() {
         {item && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 space-y-5">
-              <Card title="Món hàng cần lấy trong điểm kí gửi">
+              <Card title="Món hàng cần lấy trong điểm ký gửi">
                 <div className="flex items-start gap-4">
                   {mainPhoto ? (
                     <ZoomableImage
@@ -177,9 +177,6 @@ export default function ReturnShipBackDetailPage() {
                     </p>
                     <p className="text-textSecondary">
                       Mã đơn: <strong className="font-mono text-text">{item.orderNo || item.orderId || '—'}</strong>
-                    </p>
-                    <p className="text-textSecondary">
-                      Mã yêu cầu trả: <strong className="font-mono text-text">{item.code || item.id}</strong>
                     </p>
                   </div>
                 </div>

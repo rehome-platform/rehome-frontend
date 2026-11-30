@@ -63,7 +63,7 @@ describe('AdminRevenueReportView', () => {
   it('renders term summary cards and sold items table with null term fallback', async () => {
     render(<AdminRevenueReportView from="2026-11-01" to="2026-11-11" dashboardData={dashboardData} />);
 
-    expect(screen.getByText('Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Kí Gửi')).toBeInTheDocument();
+    expect(screen.getByText('Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Ký Gửi')).toBeInTheDocument();
     expect(screen.getByText(/13\.13%|13,13%/)).toBeInTheDocument();
     expect(await screen.findByText('Ghế gỗ sồi')).toBeInTheDocument();
     const firstRow = screen.getByText('Ghế gỗ sồi').closest('tr');
@@ -94,7 +94,7 @@ describe('AdminRevenueReportView', () => {
 
     expect(await screen.findByText('Ghế gỗ sồi')).toBeInTheDocument();
     expect(screen.getByText('Danh Sách Món Đã Bán Theo Kỳ')).toBeInTheDocument();
-    expect(screen.queryByText('Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Kí Gửi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Ký Gửi')).not.toBeInTheDocument();
     expect(screen.queryByText('Hoa hồng thu được')).not.toBeInTheDocument();
     expect(screen.queryByText(/13\.13%|13,13%/)).not.toBeInTheDocument();
     // Ô lọc kỳ không còn gắn cứng tỷ lệ hoa hồng 10/15/20%

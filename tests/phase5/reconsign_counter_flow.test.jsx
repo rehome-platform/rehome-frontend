@@ -170,19 +170,25 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     await waitFor(() => {
       expect(counterPayloads[2]).toEqual({
         action: 'ACCEPT',
-        moderatorNote: 'Chốt 980k hợp lý hơn',
+        note: 'Chốt 980k hợp lý hơn',
       });
       expect(screen.getByText(/Đã chấp nhận mức giá Member đề xuất/i)).toBeInTheDocument();
     });
 
-    // Test KEEP success
+    // Test KEEP requires note: clearing note disables submit and shows hint
     fireEvent.click(screen.getByLabelText(/Giữ nguyên giá đã đề xuất/i));
+    fireEvent.change(screen.getByLabelText(/Ghi chú phản hồi gửi Member/i), { target: { value: '   ' } });
+    expect(screen.getByText(/Bắt buộc nhập lý do gửi Member khi giữ nguyên giá/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gửi phản hồi cho Member' })).toBeDisabled();
+
+    // Test KEEP success once note is provided
+    fireEvent.change(screen.getByLabelText(/Ghi chú phản hồi gửi Member/i), { target: { value: 'Chốt 980k hợp lý hơn' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi phản hồi cho Member' }));
 
     await waitFor(() => {
       expect(counterPayloads[3]).toEqual({
         action: 'KEEP',
-        moderatorNote: 'Chốt 980k hợp lý hơn',
+        note: 'Chốt 980k hợp lý hơn',
       });
       expect(screen.getByText(/Đã giữ nguyên giá cũ/i)).toBeInTheDocument();
     });

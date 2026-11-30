@@ -56,7 +56,7 @@ export function formatDate(dateStr) {
 }
 
 /**
- * Chuẩn hóa tên cơ sở hiển thị trên UI ("Kho ..." -> "Điểm kí gửi ...")
+ * Chuẩn hóa tên cơ sở hiển thị trên UI ("Kho ..." -> "Điểm ký gửi ...")
  * mà không làm thay đổi dữ liệu/payload gửi API.
  * @param {string} name
  * @returns {string}
@@ -66,7 +66,10 @@ export function formatWarehouseDisplayName(name) {
   const trimmed = name.trim();
   if (!trimmed) return '';
   if (/^(?:địa\s+)?điểm\s+k[iíý]\s+gửi(?=\s|$|[-–—·:,./()])/iu.test(trimmed)) {
-    return trimmed;
+    return trimmed.replace(/(k)([ií])(\s+)(gửi)/giu, (_, k, i, sp, g) => {
+      const y = i === 'Í' ? 'Ý' : 'ý';
+      return `${k}${y}${sp}${g}`;
+    });
   }
-  return trimmed.replace(/^kho(?=\s|$|[-–—·:,./()])/iu, 'Điểm kí gửi');
+  return trimmed.replace(/^kho(?=\s|$|[-–—·:,./()])/iu, 'Điểm ký gửi');
 }

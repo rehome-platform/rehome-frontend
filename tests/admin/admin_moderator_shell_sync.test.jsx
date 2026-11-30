@@ -44,7 +44,7 @@ describe('UserAccountDropdown & Moderator/Admin Shell Sync', () => {
           <UserAccountDropdown
             user={mockAuthUser}
             logout={mockLogout}
-            roleLabel="Nhân viên điểm kí gửi"
+            roleLabel="Nhân viên điểm ký gửi"
             subtitle="MOD000001"
             dropdownId="test-account-dropdown"
           />
@@ -59,7 +59,7 @@ describe('UserAccountDropdown & Moderator/Admin Shell Sync', () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(document.getElementById('test-account-dropdown')).toBeInTheDocument();
-    expect(screen.getByText('Nhân viên điểm kí gửi')).toBeInTheDocument();
+    expect(screen.getByText('Nhân viên điểm ký gửi')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Hồ sơ cá nhân & Đổi mật khẩu/i })).toHaveAttribute('href', '/profile');
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -92,13 +92,13 @@ describe('UserAccountDropdown & Moderator/Admin Shell Sync', () => {
 
     const trigger = screen.getByRole('button', { name: /Phạm Thị Thu Hà/i });
     expect(trigger).toHaveAttribute('aria-controls', 'moderator-account-dropdown');
-    expect(screen.getByText('Điểm kí gửi ReHome TP.HCM')).toBeInTheDocument();
+    expect(screen.getByText('Điểm ký gửi ReHome TP.HCM')).toBeInTheDocument();
     expect(screen.queryByText('Kho ReHome TP.HCM')).not.toBeInTheDocument();
-    expect(screen.getByText('Vận hành điểm kí gửi')).toBeInTheDocument();
+    expect(screen.getByText('Vận hành điểm ký gửi')).toBeInTheDocument();
 
     fireEvent.click(trigger);
     expect(document.getElementById('moderator-account-dropdown')).toBeInTheDocument();
-    expect(screen.getByText('Nhân viên điểm kí gửi')).toBeInTheDocument();
+    expect(screen.getByText('Nhân viên điểm ký gửi')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Hồ sơ cá nhân & Đổi mật khẩu/i })).toHaveAttribute('href', '/profile');
   });
 

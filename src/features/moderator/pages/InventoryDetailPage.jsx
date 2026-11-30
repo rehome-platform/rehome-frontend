@@ -193,10 +193,10 @@ export default function InventoryDetailPage() {
       {isForbidden && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <h3 className="font-bold text-amber-900 text-base">Sản phẩm không thuộc điểm kí gửi bạn quản lý</h3>
+            <h3 className="font-bold text-amber-900 text-base">Sản phẩm không thuộc điểm ký gửi bạn quản lý</h3>
           </div>
           <p className="text-xs text-amber-800 leading-relaxed">
-            Sản phẩm với Mã hàng hóa <strong>{sku}</strong> đang được lưu trữ tại điểm kí gửi khác. Bạn chỉ có quyền kiểm kê và in tem đối với các sản phẩm thuộc điểm kí gửi bạn được phân công.
+            Sản phẩm với Mã hàng hóa <strong>{sku}</strong> đang được lưu trữ tại điểm ký gửi khác. Bạn chỉ có quyền kiểm kê và in tem đối với các sản phẩm thuộc điểm ký gửi bạn được phân công.
           </p>
         </div>
       )}
@@ -290,7 +290,7 @@ export default function InventoryDetailPage() {
                 <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
                   <span className="w-28 text-[#5f5f5f] flex-shrink-0">Người ký gửi:</span>
                   <span className="text-[#191C19]">
-                    <strong className="font-mono">{data.member?.memberCode || data.memberCode || data.memberId || '—'}</strong> · {data.member?.fullName || data.memberName || 'Chưa có thông tin'}
+                    <strong className="font-mono">{data.member?.memberCode || data.memberCode || data.memberId || '—'}</strong> · {data.memberFullName || data.member?.fullName || data.memberName || 'Chưa có thông tin'}
                   </span>
                 </div>
                 <div className="flex items-center p-3 gap-3">
@@ -356,7 +356,7 @@ export default function InventoryDetailPage() {
               <div className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 text-xs space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-[#B54708]">
-                    Hàng đã bàn giao về điểm kí gửi (chưa mở bán lại · không thuộc sở hữu nền tảng)
+                    Hàng đã bàn giao về điểm ký gửi (chưa mở bán lại · không thuộc sở hữu nền tảng)
                   </span>
                   {pendingReturn.data && (
                     <Link
@@ -370,7 +370,7 @@ export default function InventoryDetailPage() {
                 <p className="text-[#414942] leading-relaxed">
                   {pendingReturn.data
                     ? 'Người mua đã được hoàn tiền · Món hàng đang chờ chọn phương án xử lý (Đăng bán lại) hoặc báo hàng xuống cấp nếu phát hiện hư hỏng.'
-                    : 'Sản phẩm đang ở trạng thái Đã bàn giao tại điểm kí gửi. Nếu phát hiện hư hỏng thực tế, bạn có thể lập biên bản hàng xuống cấp.'}
+                    : 'Sản phẩm đang ở trạng thái Đã bàn giao tại điểm ký gửi. Nếu phát hiện hư hỏng thực tế, bạn có thể lập biên bản hàng xuống cấp.'}
                 </p>
               </div>
             )}
@@ -391,7 +391,7 @@ export default function InventoryDetailPage() {
                     <h3 className="text-sm font-bold text-[#B54708]">Người ký gửi đã tạo yêu cầu rút hàng</h3>
                   </div>
                   <p className="text-xs text-[#7A2E0E]">
-                    Sản phẩm đã tạm ngừng bán và đang lưu tại điểm kí gửi chờ Moderator duyệt yêu cầu rút hàng. Trạng thái chỉ chuyển sang &ldquo;Đã hoàn trả người bán&rdquo; sau khi bàn giao hoàn tất tại quầy.
+                    Sản phẩm đã tạm ngừng bán và đang lưu tại điểm ký gửi chờ Moderator duyệt yêu cầu rút hàng. Trạng thái chỉ chuyển sang &ldquo;Đã hoàn trả người bán&rdquo; sau khi bàn giao hoàn tất tại quầy.
                   </p>
                 </div>
                 <Link to="/moderator/queue?type=WITHDRAWAL">

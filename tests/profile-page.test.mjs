@@ -149,7 +149,7 @@ function fillPasswords(h, oldPassword = ' fixture-current ', password = ' fixtur
 }
 
 test('Profile displays context identity, immutable email and existing role-specific fallbacks', () => {
-  for (const [role, code, badge] of [['admin', 'ADM-OFFICIAL', 'Quản trị viên'], ['staff', 'MOD-OFFICIAL', 'Nhân viên điểm kí gửi'], ['moderator', 'MOD-OFFICIAL', 'Nhân viên điểm kí gửi']]) {
+  for (const [role, code, badge] of [['admin', 'ADM-OFFICIAL', 'Quản trị viên'], ['staff', 'MOD-OFFICIAL', 'Nhân viên điểm ký gửi'], ['moderator', 'MOD-OFFICIAL', 'Nhân viên điểm ký gửi']]) {
     const h = harness({}, { ...defaultUser, role, memberCode: '', authorities: '', rawRole: '', emailVerified: false });
     assert.equal(h.byId('user-name-input').props.value, 'Profile User');
     assert.equal(h.byId('user-phone-input').props.value, '0912345678');

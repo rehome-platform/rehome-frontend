@@ -232,9 +232,9 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     fireEvent.click(idCheckbox);
     expect(confirmBtn).toBeDisabled(); // Still disabled, SKU not matched
 
-    // Click "Khớp nhanh" for SKU or type SKU
-    const quickMatchBtn = screen.getByText(/Khớp nhanh/i);
-    fireEvent.click(quickMatchBtn);
+    // Enter SKU manually into #counter-sku-verify (no quick-match button)
+    expect(screen.queryByRole('button', { name: /Khớp nhanh/i })).not.toBeInTheDocument();
+    fireEvent.change(document.getElementById('counter-sku-verify'), { target: { value: 'RH-K9B47T' } });
 
     // Now both SKU and identity are satisfied -> button enabled!
     expect(confirmBtn).toBeEnabled();
@@ -284,7 +284,8 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     });
 
     // Match SKU and check identity
-    fireEvent.click(screen.getByText(/Khớp nhanh/i));
+    expect(screen.queryByRole('button', { name: /Khớp nhanh/i })).not.toBeInTheDocument();
+    fireEvent.change(document.getElementById('counter-sku-verify'), { target: { value: 'RH-CV882X' } });
     fireEvent.click(screen.getByLabelText(/Tôi đã hỏi và xác nhận đúng người nhận/i));
 
     const confirmBtn = screen.getByRole('button', { name: /Xác nhận đã bàn giao/i });
@@ -435,7 +436,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     const warningAlert = screen.getByRole('alert');
     expect(warningAlert).toHaveTextContent(unpaidRegex);
 
-    fireEvent.click(screen.getByText(/Khớp nhanh/i));
+    fireEvent.change(document.getElementById('counter-sku-verify'), { target: { value: 'HCM-AK-000018' } });
     fireEvent.click(screen.getByLabelText(/Tôi đã hỏi và xác nhận đúng người nhận/i));
 
     const confirmBtn = screen.getByRole('button', { name: /^Xác nhận bàn giao$/i });
@@ -570,7 +571,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
       expect(screen.getByText(/Xác nhận bàn giao hiện vật tại quầy/i)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText(/Khớp nhanh/i));
+    fireEvent.change(document.getElementById('counter-sku-verify'), { target: { value: 'HCM-AK-000018' } });
     fireEvent.click(screen.getByLabelText(/Tôi đã hỏi và xác nhận đúng người nhận/i));
     fireEvent.click(screen.getByRole('button', { name: /^Xác nhận bàn giao$/i }));
 

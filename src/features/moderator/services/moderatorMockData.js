@@ -317,42 +317,6 @@ returnService.inspect = async function(retId, inspectionData) {
   return returnRequestsData.find((r) => r.id === retId);
 };
 
-returnService.flagCounterfeit = async function(retId) {
-  await delay();
-  returnRequestsData = returnRequestsData.map((r) =>
-    r.id === retId
-      ? {
-          ...r,
-          counterfeitSuspected: true,
-          carrierStatus: 'Nghi vấn hàng giả · Chờ Moderator 2 kiểm định',
-        }
-      : r
-  );
-  return returnRequestsData.find((r) => r.id === retId);
-};
-
-returnService.counterfeitConclusion = async function(retId, { conclusion, note, secondModerator } = {}) {
-  await delay();
-  const isConfirmed = conclusion === 'CONFIRMED' || conclusion === 'COUNTERFEIT';
-  returnRequestsData = returnRequestsData.map((r) =>
-    r.id === retId
-      ? {
-          ...r,
-          counterfeitSuspected: isConfirmed,
-          counterfeitConclusion: isConfirmed ? 'CONFIRMED' : 'DISMISSED',
-          secondModerator: secondModerator || 'MOD-07-005',
-          secondModNote: note,
-          status: isConfirmed ? 'RESOLVED' : r.status,
-          outcome: isConfirmed ? 'DISCARD' : r.outcome,
-          carrierStatus: isConfirmed
-            ? `Xác nhận hàng giả · Tiêu hủy & Đã hoàn ${r.amount + r.shippingFee}đ vào ví người mua`
-            : 'Đã bác bỏ nghi vấn hàng giả',
-        }
-      : r
-  );
-  return returnRequestsData.find((r) => r.id === retId);
-};
-
 returnService.markLost = async function(retId, note) {
   await delay();
   returnRequestsData = returnRequestsData.map((r) =>
@@ -1066,14 +1030,6 @@ export const warehouseInboxService = {
     });
 
     return newMsg;
-  },
-
-  async markAsDone(convId) {
-    await delay();
-    inboxConversationsData = inboxConversationsData.map((conv) =>
-      conv.id === convId ? { ...conv, status: 'DONE', unread: false } : conv
-    );
-    return inboxConversationsData.find((conv) => conv.id === convId);
   },
 
   async getConversationDetail(convId) {

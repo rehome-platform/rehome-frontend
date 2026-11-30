@@ -159,7 +159,7 @@ export default function WarehouseHomePage() {
   return (
     <Page
       title="Tổng quan hôm nay"
-      subtitle={`${today} · mọi số liệu chỉ tính trong ${formatWarehouseDisplayName(warehouse?.name) || 'điểm kí gửi hiện tại'}`}
+      subtitle={`${today} · mọi số liệu chỉ tính trong ${formatWarehouseDisplayName(warehouse?.name) || 'điểm ký gửi hiện tại'}`}
       actions={
         <>
           <Button variant="outline" onClick={refresh} className="gap-1.5">

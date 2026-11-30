@@ -12,7 +12,7 @@ const ROLE_OPTIONS = [
   { value: 'ALL', label: 'Tất cả vai trò' },
   { value: 'MEMBER', label: 'Thành viên' },
   { value: 'ORGANIZATION', label: 'Tổ chức' },
-  { value: 'MODERATOR', label: 'Nhân viên điểm kí gửi' },
+  { value: 'MODERATOR', label: 'Nhân viên điểm ký gửi' },
   { value: 'ADMIN', label: 'Quản trị viên' },
 ];
 

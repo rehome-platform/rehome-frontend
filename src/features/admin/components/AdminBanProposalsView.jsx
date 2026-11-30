@@ -545,7 +545,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
       {/* ================= DRAWER / MODAL XEM CHI TIẾT & LỊCH SỬ VI PHẠM ================= */}
       {selectedProposal && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end"
+          className="fixed inset-0 !mt-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end"
           onClick={() => setSelectedProposal(null)}
         >
           <div
@@ -562,9 +562,6 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                   <h3 className="text-lg font-extrabold text-[#1F2A37] font-heading mt-0.5">
                     {selectedProposal.orgName}
                   </h3>
-                  <p className="text-xs text-[#5B6776] font-mono">
-                    ID: {selectedProposal.targetId}
-                  </p>
                   <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                     <div className="px-3 py-2 rounded-xl border border-[#DDE5D9] bg-[#F6F9F4]">
                       <div className="text-[10px] tracking-wide text-[#5B6776] font-semibold">Loại đối tượng</div>
@@ -707,7 +704,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
       {/* ================= MODAL XÁC NHẬN KHÓA TÀI KHOẢN ================= */}
       {banModalTarget && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 !mt-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setBanModalTarget(null)}
         >
           <div

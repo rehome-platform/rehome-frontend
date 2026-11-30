@@ -1,7 +1,7 @@
 import DegradedCaseDetails from '../DegradedCaseDetails.jsx';
 import { DEGRADED_DECISION_POLICY } from '../../models/degradedCaseModel.js';
 import { ReturnQueueRow } from './ReturnQueueRow.jsx';
-import { needsItemAction } from '../../services/returnApi.js';
+import { getReturnPrimaryLabel, needsItemAction } from '../../services/returnApi.js';
 import React from "react";
 import { Link } from "react-router-dom";
 import { Button, Modal, ImageLightbox, ZoomableImage } from "../../../../components/common/index.js";
@@ -103,7 +103,7 @@ export function ReturnOutcomeDialog({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral pb-3">
           <div>
             <div className="text-sm font-bold text-[#191C19]">
-              {selectedItem?.code || 'YC-00084'} · Quyết định xử lý món hàng
+              {getReturnPrimaryLabel(selectedItem)} · Quyết định xử lý món hàng
             </div>
             <p className="text-[11px] text-textSecondary mt-0.5">
               Người mua đã được hoàn tiền. Xác nhận phương án xử lý món hàng bên dưới.
@@ -323,15 +323,15 @@ export function DegradedCaseModal({
             Không phạt người ký gửi
           </div>
           <p className="text-xs text-[#3a3a3a]">
-            Không phải lỗi người mua, cũng không phải lỗi người ký gửi. Điểm kí gửi sắp xếp vận chuyển nên điểm kí gửi đền. Món hàng bị hư hỏng trong quá trình vận chuyển trả về.
+            Không phải lỗi người mua, cũng không phải lỗi người ký gửi. Điểm ký gửi sắp xếp vận chuyển nên điểm ký gửi đền. Món hàng bị hư hỏng trong quá trình vận chuyển trả về.
           </p>
         </div>
 
         {/* Thông tin món hàng */}
         <div className="rounded-xl border border-neutral bg-background p-3 space-y-1">
           <div className="flex justify-between">
-            <span className="text-[#5f5f5f]">Yêu cầu trả:</span>
-            <span className="font-bold text-[#191C19]">{selectedItem.code || selectedItem.returnCode}</span>
+            <span className="text-[#5f5f5f]">Đơn hàng trả:</span>
+            <span className="font-bold text-[#191C19]">{getReturnPrimaryLabel(selectedItem)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-[#5f5f5f]">Món hàng:</span>
@@ -539,7 +539,7 @@ export function DegradedCaseViewTH07({ selectedItem, onBackToQueue, onNavigateTo
   return (
     <div className="space-y-4 rounded-2xl border border-neutral bg-surface p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold">Biên bản hàng xuống cấp · {selectedItem.code || selectedItem.id}</h2>
+        <h2 className="text-base font-bold">Biên bản hàng xuống cấp · {getReturnPrimaryLabel(selectedItem)}</h2>
         <Button variant="outline" onClick={onBackToQueue}>Về hàng đợi trả hàng</Button>
       </div>
       <DegradedCaseDetails
@@ -608,7 +608,7 @@ export function ReturnMarkLostDialog({ markLostTarget, onClose, onConfirm, submi
     >
       <div className="space-y-4 text-xs font-sans">
         <p className="text-text leading-relaxed">
-          Xác nhận bưu kiện trả hàng <strong>{markLostTarget?.code}</strong> đã thất lạc bởi bên vận chuyển?
+          Xác nhận bưu kiện trả hàng đơn <strong>{getReturnPrimaryLabel(markLostTarget)}</strong> đã thất lạc bởi bên vận chuyển?
         </p>
         <p className="text-textSecondary leading-relaxed">
           Hệ thống sẽ hoàn tiền cho người mua và tạo khiếu nại bảo hiểm với đơn vị giao vận.
@@ -672,7 +672,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
       {inspectionVerdict === 'INVALID' && (
         <div className="pt-2 space-y-2">
           <label className="block text-[11px] font-semibold text-error">
-            Lý do không hợp lệ & ghi chú chụp ảnh điểm kí gửi (Bắt buộc):
+            Lý do không hợp lệ & ghi chú chụp ảnh điểm ký gửi (Bắt buộc):
           </label>
           <textarea
             rows="3"
@@ -684,7 +684,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
         </div>
       )}
       <p className="text-[10px] text-textSecondary">
-        Chọn Không hợp lệ thì bắt buộc nhập lý do và tải lên từ 2 đến 5 ảnh điểm kí gửi chụp để đối chất.
+        Chọn Không hợp lệ thì bắt buộc nhập lý do và tải lên từ 2 đến 5 ảnh điểm ký gửi chụp để đối chất.
       </p>
     </div>
   );
@@ -697,7 +697,6 @@ export function ReturnInspectionVerdict({
   invalidReason,
   setInvalidReason,
   handleSaveInspection,
-  handleFlagCounterfeit,
   handleOpenDegradedCase,
   handleReleaseReturn,
   releasingReturn = false,
@@ -728,21 +727,12 @@ export function ReturnInspectionVerdict({
         </div>
       )}
 
-      {/* Các trường hợp đặc biệt: Nghi hàng giả (F-134) & Hàng xuống cấp (KG-16) */}
+      {/* Trường hợp đặc biệt: Hàng xuống cấp (KG-16) */}
       <div className="rounded-2xl border border-neutral bg-background p-3.5 space-y-2">
         <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
           Quy trình phát hiện bất thường
         </div>
         <div className="flex flex-wrap gap-2">
-          {handleFlagCounterfeit && (
-            <button
-              type="button"
-              onClick={handleFlagCounterfeit}
-              className="px-3.5 py-2 rounded-xl border border-error bg-error-light text-error text-xs font-bold hover:bg-red-100 transition-colors"
-            >
-              Báo nghi hàng giả
-            </button>
-          )}
           {handleOpenDegradedCase && (
             <button
               type="button"
@@ -784,7 +774,7 @@ export function ReturnInspectionVerdict({
         )}
         <div className="flex justify-between">
           <span className="text-textSecondary">Phí trả hàng</span>
-          <span className="text-primary font-bold">điểm kí gửi chịu</span>
+          <span className="text-primary font-bold">điểm ký gửi chịu</span>
         </div>
         <div className="flex justify-between text-sm font-bold pt-2 border-t border-neutral text-text">
           <span>Hoàn vào ví người mua</span>
@@ -1093,7 +1083,7 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
               ) : isPaidDone && !isWarehousePickup ? (
                 <span className="inline-flex flex-wrap items-center gap-2 text-[#B54708]">
                   <span>
-                    Chờ điểm kí gửi tạo vận đơn GHN
+                    Chờ điểm ký gửi tạo vận đơn GHN
                     {shipDeadline ? ` · Hạn gửi: ${formatDeadlineWithCountdown(shipDeadline)}` : ''}
                   </span>
                   {selectedItem.id && (
@@ -1157,6 +1147,30 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
       )}
     </div>
   );
+}
+
+function getReturnWaybillHeading(item) {
+  const status = String(item?.status || '').trim().toUpperCase();
+  const rawStatus = String(item?.rawStatus || '').trim().toUpperCase();
+  if (status === 'PENDING_APPROVAL' || rawStatus === 'PENDING') {
+    return 'Vận đơn trả hàng sẽ tạo khi bấm duyệt';
+  }
+  if (rawStatus === 'CANCELLED' || rawStatus === 'REJECTED') {
+    return 'Thông tin thu hồi (yêu cầu đã bị từ chối / hủy)';
+  }
+  if (status === 'WAITING_BUYER_DISPATCH' || rawStatus === 'APPROVED') {
+    return 'Vận đơn trả hàng đã tạo · Chờ người mua bàn giao GHN';
+  }
+  if (status === 'RETURNING' || rawStatus === 'SHIPPED_BACK') {
+    return 'Vận đơn trả hàng · Đang chuyển về điểm ký gửi';
+  }
+  if (status === 'RECEIVED_INSPECT' || rawStatus === 'INSPECTING') {
+    return 'Vận đơn trả hàng · Hàng đã về điểm ký gửi';
+  }
+  if (rawStatus === 'LOST') {
+    return 'Vận đơn trả hàng · Thất lạc trong quá trình vận chuyển';
+  }
+  return 'Thông tin vận đơn trả hàng';
 }
 
 export function ReturnReviewDecision({
@@ -1234,16 +1248,12 @@ export function ReturnReviewDecision({
           <span className="text-textSecondary">Lượt bị trả trước đây</span>
           <span className="text-text">{selectedItem?.prevReturns}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-textSecondary">Tiền đã chia</span>
-          <span className="font-semibold text-primary">{selectedItem?.payoutStatus}</span>
-        </div>
       </div>
     
       {/* Box vận đơn trả */}
       <div className="border-2 border-neutral rounded-2xl p-4 bg-surface space-y-2 text-xs shadow-sm">
         <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
-          Vận đơn trả hàng sẽ tạo khi bấm duyệt
+          {getReturnWaybillHeading(selectedItem)}
         </div>
         <div className="text-xs text-text leading-relaxed">
           Lấy tại <strong className="font-semibold">{buyerLine}</strong>
@@ -1279,7 +1289,7 @@ export function ReturnReviewDecision({
             )}
             {selectedItem?.pickupDeadline && (
               <div className="flex justify-between gap-2">
-                <span className="text-textSecondary">Hạn nhận lại tại điểm kí gửi:</span>
+                <span className="text-textSecondary">Hạn nhận lại tại điểm ký gửi:</span>
                 <span className="font-semibold text-text">{formatDeadlineWithCountdown(selectedItem.pickupDeadline)}</span>
               </div>
             )}
@@ -1368,8 +1378,8 @@ export function ReturnRequestDetails({ selectedItem, setIsCompareModalOpen }) {
             <div className="text-xs font-bold text-text">Đối chiếu hình ảnh</div>
             <p className="text-[11px] text-textSecondary">
               {hasPackingPhotos
-                ? 'Ảnh đóng gói do điểm kí gửi chụp trước khi bàn giao GHN — dùng làm mốc chuẩn đối chiếu với ảnh người mua gửi.'
-                : 'Đơn hàng cũ chưa có ảnh đóng gói, dùng ảnh điểm kí gửi tự chụp lúc nhập làm mốc chuẩn đối chiếu.'}
+                ? 'Ảnh đóng gói do điểm ký gửi chụp trước khi bàn giao GHN — dùng làm mốc chuẩn đối chiếu với ảnh người mua gửi.'
+                : 'Đơn hàng cũ chưa có ảnh đóng gói, dùng ảnh điểm ký gửi tự chụp lúc nhập làm mốc chuẩn đối chiếu.'}
             </p>
           </div>
           {setIsCompareModalOpen && (
@@ -1402,7 +1412,7 @@ export function ReturnQuickDetailModal({ item, onClose, onOpenFullReview }) {
   const statusMap = {
     PENDING_APPROVAL: 'Chờ duyệt',
     WAITING_BUYER_DISPATCH: 'Chờ người mua gửi',
-    RETURNING: 'Đang về điểm kí gửi',
+    RETURNING: 'Đang về điểm ký gửi',
     RECEIVED_INSPECT: 'Hàng đã về, chờ kiểm',
     RESOLVED: needsItemAction(item) ? 'Đã hoàn tiền · Chờ xử lý món' : 'Đã xong',
   };
@@ -1416,15 +1426,9 @@ export function ReturnQuickDetailModal({ item, onClose, onOpenFullReview }) {
       <div className="space-y-4 text-xs text-textSecondary font-sans">
         <div className="rounded-xl border border-neutral bg-[#F6F9F4] p-3.5 space-y-2">
           <div className="flex justify-between gap-4">
-            <span className="font-semibold shrink-0">Mã yêu cầu:</span>
-            <span className="font-mono font-bold text-text text-right">{item.code || item.id}</span>
+            <span className="font-semibold shrink-0">Mã đơn hàng:</span>
+            <span className="font-mono font-bold text-text text-right">{getReturnPrimaryLabel(item)}</span>
           </div>
-          {(item.orderNo || item.orderId) && (
-            <div className="flex justify-between gap-4">
-              <span className="font-semibold shrink-0">Mã đơn hàng:</span>
-              <span className="font-mono font-bold text-text text-right">{item.orderNo || item.orderId}</span>
-            </div>
-          )}
           <div className="flex justify-between gap-4">
             <span className="font-semibold shrink-0">Người mua:</span>
             <span className="font-bold text-text text-right">{item.buyerName || '—'}</span>
@@ -1554,6 +1558,7 @@ export function ReturnQueueTable({
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-background border-b border-neutral text-[10px] uppercase font-bold text-textSecondary tracking-wider whitespace-nowrap">
+              <th className="py-3 px-3.5">Mã đơn</th>
               <th className="py-3 px-3.5">Tên người mua</th>
               <th className="py-3 px-3.5">Số món</th>
               <th className="py-3 px-3.5">Gửi lúc</th>
@@ -1565,14 +1570,14 @@ export function ReturnQueueTable({
           <tbody className="divide-y divide-neutral">
             {loading && (
               <tr>
-                <td colSpan="6" className="py-8 text-center text-textSecondary">
+                <td colSpan="7" className="py-8 text-center text-textSecondary">
                   Đang tải danh sách yêu cầu trả hàng...
                 </td>
               </tr>
             )}
             {!loading && filteredRequests.length === 0 && (
               <tr>
-                <td colSpan="6" className="py-8 text-center text-textSecondary">
+                <td colSpan="7" className="py-8 text-center text-textSecondary">
                   {emptyText}
                 </td>
               </tr>
@@ -1632,7 +1637,7 @@ export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
             : 'bg-surface text-textSecondary border border-neutral hover:bg-background'
         }`}
       >
-        Đang về điểm kí gửi · {tabCounts.RETURNING}
+        Đang về điểm ký gửi · {tabCounts.RETURNING}
       </button>
       <button
         onClick={() => setActiveTab('RECEIVED_INSPECT')}

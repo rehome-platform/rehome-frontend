@@ -319,6 +319,39 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
     expect(screen.getByText('GOLD-FREESHIP')).toBeInTheDocument();
     expect(screen.getByText(/ORD-101, ORD-102/)).toBeInTheDocument();
     expect(screen.getByText('MPAY-001')).toBeInTheDocument();
+    expect(screen.getByText('Thành công')).toBeInTheDocument();
+    expect(screen.getByText('Đã sử dụng')).toBeInTheDocument();
+  });
+
+  it('localizes payment statuses (PENDING, SUCCESS, FAILED) and voucher statuses in Vietnamese (W14)', async () => {
+    membershipAdminApi.getSubscriptionById.mockResolvedValue({
+      ...sampleDetail,
+      payments: [
+        { id: 'p-1', transactionNo: 'MPAY-P', method: 'VNPAY', amount: 99000, status: 'PENDING', paidAt: null },
+        { id: 'p-2', transactionNo: 'MPAY-S', method: 'WALLET', amount: 99000, status: 'SUCCESS', paidAt: '2026-11-01T00:05:00Z' },
+        { id: 'p-3', transactionNo: 'MPAY-F', method: 'VNPAY', amount: 99000, status: 'FAILED', paidAt: null },
+      ],
+      vouchers: [
+        { id: 'v-1', code: 'V-UNUSED', name: 'Voucher mới', status: 'UNUSED', usedOrderNos: [] },
+        { id: 'v-2', code: 'V-EXP', name: 'Voucher cũ', status: 'EXPIRED', usedOrderNos: [] },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/membership-subscriptions/sub-1']}>
+        <Routes>
+          <Route path="/admin/membership-subscriptions/:id" element={<MembershipSubscriptionDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Chờ thanh toán')).toBeInTheDocument();
+    expect(screen.getByText('Thành công')).toBeInTheDocument();
+    expect(screen.getByText('Thất bại')).toBeInTheDocument();
+    expect(screen.getByText('Chưa sử dụng')).toBeInTheDocument();
+    expect(screen.getByText('Đã hết hạn')).toBeInTheDocument();
+    expect(screen.queryByText('PENDING')).not.toBeInTheDocument();
+    expect(screen.queryByText('FAILED')).not.toBeInTheDocument();
   });
 
   it('shows clear fallback note when effectiveLimits is absent from backend response', async () => {

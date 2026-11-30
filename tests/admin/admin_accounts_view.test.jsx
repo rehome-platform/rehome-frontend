@@ -83,4 +83,22 @@ describe('AdminAccountsView action column alignment', () => {
       expect(onUnbanAccount).toHaveBeenCalledWith('acc-locked');
     });
   });
+
+  it('LockAccountModal uses !mt-0 overlay and avoids "hệ thống quầy" copy for Member accounts (W19)', () => {
+    render(
+      <AdminAccountsView
+        remoteAccounts={sampleAccounts}
+        onBanAccount={vi.fn()}
+        onUnbanAccount={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Khóa tài khoản/i }));
+    const heading = screen.getByText('Khóa tài khoản này?');
+    const overlay = heading.closest('.fixed');
+    expect(overlay).not.toBeNull();
+    expect(overlay.className).toContain('!mt-0');
+    expect(screen.queryByText(/hệ thống quầy/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/sử dụng hệ thống ReHome/i)).toBeInTheDocument();
+  });
 });

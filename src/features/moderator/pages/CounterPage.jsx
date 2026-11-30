@@ -245,7 +245,7 @@ export default function CounterPage() {
 
                 <div className="rounded-2xl border border-[#8a8a8a] bg-white p-4 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-[#191C19]">Danh sách hàng cuối kỳ điểm kí gửi</p>
+                    <p className="text-xs font-bold text-[#191C19]">Danh sách hàng cuối kỳ điểm ký gửi</p>
                     <p className="text-[11px] text-[#5B6776] mt-0.5">
                       Xem toàn bộ danh sách đồ quá hạn hoặc chuyển giao cho tổ chức từ thiện
                     </p>
@@ -261,7 +261,7 @@ export default function CounterPage() {
                   <div>
                     <p className="text-xs font-bold text-[#191C19]">Ghi nhận quyên góp tại quầy</p>
                     <p className="text-[11px] text-[#5B6776] mt-0.5">
-                      Tiếp nhận đồ quyên góp của {model.selected.fullName || model.selected.name || 'Member'} cho chiến dịch đang mở tại điểm kí gửi
+                      Tiếp nhận đồ quyên góp của {model.selected.fullName || model.selected.name || 'Member'} cho chiến dịch đang mở tại điểm ký gửi
                     </p>
                   </div>
                   <Link

@@ -124,6 +124,10 @@ export const endTermService = {
     if (!['ACCEPT', 'REPROPOSE', 'KEEP'].includes(action)) {
       throw new Phase2Error('Hành động phản hồi không hợp lệ (chỉ hỗ trợ ACCEPT, REPROPOSE, KEEP).', 422);
     }
+    const trimmedNote = String(data?.note ?? data?.moderatorNote ?? '').trim();
+    if (action === 'KEEP' && !trimmedNote) {
+      throw new Phase2Error('Vui lòng nhập lý do gửi Member khi giữ nguyên giá.', 422);
+    }
     if (isFixtureMode) {
       return {
         decisionId,
@@ -131,6 +135,7 @@ export const endTermService = {
         reConsignStatus: 'PROPOSED',
         agreedPrice: data.agreedPrice ?? null,
         floorPrice: data.floorPrice ?? null,
+        ...(trimmedNote ? { note: trimmedNote } : {}),
       };
     }
 
@@ -138,9 +143,7 @@ export const endTermService = {
       action,
       ...(data.agreedPrice != null && data.agreedPrice !== '' ? { agreedPrice: Number(data.agreedPrice) } : {}),
       ...(data.floorPrice != null && data.floorPrice !== '' ? { floorPrice: Number(data.floorPrice) } : {}),
-      ...(data.moderatorNote && String(data.moderatorNote).trim()
-        ? { moderatorNote: String(data.moderatorNote).trim() }
-        : {}),
+      ...(trimmedNote ? { note: trimmedNote } : {}),
     };
 
     try {

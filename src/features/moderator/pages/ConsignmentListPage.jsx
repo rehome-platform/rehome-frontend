@@ -84,7 +84,7 @@ export default function ConsignmentListPage() {
   return (
     <Page
       title="Form ký gửi"
-      subtitle="Kiểm định & nhập kho · Điểm kí gửi ReHome"
+      subtitle="Kiểm định & nhập kho · Điểm ký gửi ReHome"
       actions={
         <div className="flex gap-2">
           <Link to="/moderator/queue">

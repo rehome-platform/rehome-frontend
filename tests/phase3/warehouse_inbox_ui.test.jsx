@@ -11,7 +11,6 @@ vi.mock('../../src/features/moderator/services/warehouseInboxApi.js', () => ({
     getMessages: vi.fn(),
     sendMessage: vi.fn(),
     uploadImage: vi.fn(),
-    markAsDone: vi.fn(),
   },
 }));
 
@@ -66,7 +65,7 @@ describe('WarehouseInboxPage Crash Resistance & Design Tokens', () => {
 
     // Wait for data load
     await waitFor(() => {
-      expect(screen.getByText('Hộp thư điểm kí gửi')).toBeInTheDocument();
+      expect(screen.getByText('Hộp thư điểm ký gửi')).toBeInTheDocument();
       expect(screen.getAllByText('Trần Văn B').length).toBeGreaterThan(0);
     });
 

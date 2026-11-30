@@ -10,6 +10,9 @@ import {
   TIER_LABELS,
   SUBSCRIPTION_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+  PAYMENT_STATUS_VARIANTS,
+  VOUCHER_STATUS_LABELS,
 } from './membershipConstants.js';
 import {
   DEFAULT_STALE_TIME_MS,
@@ -26,6 +29,7 @@ const BILLING_CYCLE_LABELS = {
 const STATUS_VARIANTS = {
   ACTIVE: 'success',
   EXPIRED: 'default',
+  REPLACED: 'default',
   CANCELLED: 'danger',
   PENDING_PAYMENT: 'warning',
 };
@@ -300,7 +304,13 @@ export default function MembershipSubscriptionDetailPage() {
                       <td className="py-2 pr-3 font-mono text-xs">{p.transactionNo || p.paymentNo || '-'}</td>
                       <td className="py-2 pr-3">{PAYMENT_METHOD_LABELS[p.method] || p.method || '-'}</td>
                       <td className="py-2 pr-3 text-right font-medium">{formatCurrencyVND(p.amount)}</td>
-                      <td className="py-2 pr-3">{p.status || '-'}</td>
+                      <td className="py-2 pr-3">
+                        {p.status ? (
+                          <Badge variant={PAYMENT_STATUS_VARIANTS[p.status] || 'default'} size="sm">
+                            {PAYMENT_STATUS_LABELS[p.status] || p.status}
+                          </Badge>
+                        ) : '-'}
+                      </td>
                       <td className="py-2 whitespace-nowrap text-xs">{formatDateTime(p.paidAt || p.createdAt)}</td>
                     </tr>
                   ))}
@@ -337,8 +347,11 @@ export default function MembershipSubscriptionDetailPage() {
                       <td className="py-2 pr-3 font-mono text-xs font-semibold">{v.code}</td>
                       <td className="py-2 pr-3">{v.name || v.title || '-'}</td>
                       <td className="py-2 pr-3">
-                        <Badge variant={v.status === 'USED' ? 'success' : 'default'} size="sm">
-                          {v.status || '-'}
+                        <Badge
+                          variant={v.status === 'USED' ? 'success' : v.status === 'EXPIRED' ? 'danger' : 'default'}
+                          size="sm"
+                        >
+                          {VOUCHER_STATUS_LABELS[v.status] || v.status || '-'}
                         </Badge>
                       </td>
                       <td className="py-2 text-xs">{orderNos || '-'}</td>

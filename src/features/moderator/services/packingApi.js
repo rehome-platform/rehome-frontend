@@ -97,7 +97,7 @@ function normalizeOrderResult(result, orderId, scope) {
     recipientPhone,
     shippingPhone: recipientPhone,
     shippingAddress: fullAddress,
-    warehouseName: formatWarehouseDisplayName(result.warehouseName || scope?.warehouseName) || 'Điểm kí gửi Quận 7',
+    warehouseName: formatWarehouseDisplayName(result.warehouseName || scope?.warehouseName) || 'Điểm ký gửi Quận 7',
     ghnTrackingCode: result.ghnTrackingCode || '',
     packingPhotoUrls: Array.isArray(result.packingPhotoUrls) ? result.packingPhotoUrls : [],
     items,
@@ -214,12 +214,12 @@ function requireOrderId(config, orderId) {
 }
 
 function validateScope(scope) {
-  if (!scope?.warehouseId || !scope.userId) throw new Phase2Error('Chưa xác định phiên và điểm kí gửi.', 403);
+  if (!scope?.warehouseId || !scope.userId) throw new Phase2Error('Chưa xác định phiên và điểm ký gửi.', 403);
 }
 
 function validateOrder(result, orderId, scope) {
   if (scope?.warehouseId && result?.warehouseId && result.warehouseId !== scope.warehouseId) {
-    throw new Phase2Error('Dữ liệu không thuộc điểm kí gửi hiện tại.', 403);
+    throw new Phase2Error('Dữ liệu không thuộc điểm ký gửi hiện tại.', 403);
   }
   if ((result.orderId !== orderId && result.id !== orderId) || !Array.isArray(result.items)) {
     throw new Phase2Error('Dữ liệu đóng gói không đúng contract đã bàn giao.', 422, 'INVALID_CONTRACT');
