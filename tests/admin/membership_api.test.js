@@ -36,6 +36,7 @@ describe('membershipConstants', () => {
     expect(SUBSCRIPTION_STATUS_LABELS).toEqual({
       ACTIVE: 'Đang hoạt động',
       EXPIRED: 'Đã hết hạn',
+      REPLACED: 'Đã thay thế',
       CANCELLED: 'Đã hủy',
       PENDING_PAYMENT: 'Chờ thanh toán',
     });

@@ -173,6 +173,11 @@ describe('organization verification regression', () => {
   });
 
   it('allows approval for organizations without tax code while skipping optional and disabled checks', async () => {
+    orgVerificationService.getOrgDetail.mockImplementation(async (id) => ({
+      ...org,
+      id,
+      ...(id === 'org-no-tax' ? { taxCode: 'không có', verificationNote: null } : {}),
+    }));
     const { result } = renderHook(useOrgVerification);
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(async () => { await result.current.handleOpenDetail({ ...org, id: 'org-no-tax', taxCode: 'không có' }); });

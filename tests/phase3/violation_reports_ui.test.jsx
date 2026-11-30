@@ -114,7 +114,7 @@ describe('ViolationReportsPage UI & Design Tokens', () => {
     expect(normalPriorityBadge.className).toContain('border-neutral');
 
     // Detail action buttons rendered per FE-13
-    expect(screen.getAllByRole('button', { name: 'Chi tiết' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Xem chi tiết' })).toHaveLength(2);
 
     // Filter buttons rendered
     expect(screen.getByRole('button', { name: 'Chờ xử lý' })).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe('ViolationReportsPage UI & Design Tokens', () => {
       expect(screen.getByText('Mái ấm Tình Thương Q7')).toBeInTheDocument();
     });
     expect(screen.queryByText(/Bài viết quảng cáo đánh bạc trái phép/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     expect(await screen.findByText(/Bài viết quảng cáo đánh bạc trái phép/i)).toBeInTheDocument();
   });
 

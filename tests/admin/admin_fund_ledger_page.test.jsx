@@ -104,8 +104,8 @@ describe('AdminFundLedgerPage', () => {
   });
 });
 
-describe('Admin navigation for Tổng quan and Sổ quỹ & Đối soát', () => {
-  it('lists Tổng quan then Sổ quỹ & Đối soát at the top of the sidebar', () => {
+describe('Admin navigation for Tổng quan and Giao dịch', () => {
+  it('lists Tổng quan then Giao dịch at the top of the sidebar', () => {
     render(
       <MemoryRouter initialEntries={['/admin']}>
         <AdminSidebar />
@@ -115,7 +115,7 @@ describe('Admin navigation for Tổng quan and Sổ quỹ & Đối soát', () =>
     const links = screen.getAllByRole('link');
     const labels = links.map((a) => a.textContent.trim());
     const overviewIdx = labels.findIndex((t) => t.includes('Tổng quan'));
-    const ledgerIdx = labels.findIndex((t) => t.includes('Sổ quỹ & Đối soát'));
+    const ledgerIdx = labels.findIndex((t) => t.includes('Giao dịch'));
     expect(links[overviewIdx]).toHaveAttribute('href', '/admin');
     expect(links[ledgerIdx]).toHaveAttribute('href', '/admin/fund-ledger');
     expect(ledgerIdx).toBe(overviewIdx + 1);
@@ -129,7 +129,7 @@ describe('Admin navigation for Tổng quan and Sổ quỹ & Đối soát', () =>
         <AdminSidebar />
       </MemoryRouter>
     );
-    expect(screen.getByRole('link', { name: /Sổ quỹ & Đối soát/ }).className).toContain('bg-[#006B2C]');
+    expect(screen.getByRole('link', { name: /Giao dịch/ }).className).toContain('bg-[#006B2C]');
     expect(screen.getByRole('link', { name: /Tổng quan/ }).className).not.toContain('bg-[#006B2C]');
 
     rerender(
@@ -138,7 +138,7 @@ describe('Admin navigation for Tổng quan and Sổ quỹ & Đối soát', () =>
       </MemoryRouter>
     );
     expect(screen.getByRole('link', { name: /Tổng quan/ }).className).toContain('bg-[#006B2C]');
-    expect(screen.getByRole('link', { name: /Sổ quỹ & Đối soát/ }).className).not.toContain('bg-[#006B2C]');
+    expect(screen.getByRole('link', { name: /Giao dịch/ }).className).not.toContain('bg-[#006B2C]');
   });
 
   it.each([

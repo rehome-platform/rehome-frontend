@@ -15,6 +15,7 @@ import {
   catalogService,
   queueService,
   endTermService,
+  orgVerificationService,
 } from '../../src/features/moderator/services/warehouseApi.js';
 import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
 import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
@@ -117,7 +118,7 @@ describe('Member selection', () => {
     });
     vi.spyOn(counterService, 'tasks').mockResolvedValue({
       pendingForms: [{ id: 'form-1', productName: 'Áo khoác gió', desiredPrice: 250000, status: 'APPROVED' }],
-      pendingWithdrawals: [{ id: 'req-withdrawal-1', productId: 'Q7-AK-001', productName: 'Quần jeans', feeCharged: 50000, pickupDeadline: '2026-10-30T10:00:00Z' }],
+      pendingWithdrawals: [{ id: 'req-withdrawal-1', productId: 'Q7-AK-001', productName: 'Quần jeans', feeCharged: 50000, feePaid: true, pickupDeadline: '2026-10-30T10:00:00Z' }],
       pendingEndOfTerm: [{ id: 'req-endterm-1', productId: 'Q7-DM-002', productName: 'Đầm hoa', deadline: '2026-11-05T10:00:00Z' }],
     });
     const handoverSpy = vi.spyOn(counterService, 'handover').mockResolvedValue(null);
@@ -339,7 +340,7 @@ describe('ConsignmentQueuePage component behaviors', () => {
     expect(screen.getByText('Bạn đang nhận việc này')).toBeInTheDocument();
 
     const freeRow = screen.getByText('chưa ai nhận').closest('tr');
-    fireEvent.click(within(freeRow).getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(within(freeRow).getByRole('button', { name: 'Xem chi tiết' }));
     expect(within(screen.getByRole('dialog')).getByText('Áo khoác dạ')).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
 
@@ -575,7 +576,7 @@ describe('ConsignmentDetailPage component behaviors', () => {
     const noteInput = screen.getByPlaceholderText(/Mô tả độ mới/);
     await user.type(noteInput, 'Còn nguyên tag, mới 99%');
 
-    const priceInput = screen.getByPlaceholderText(/VD: 850000/);
+    const priceInput = screen.getByPlaceholderText(/VD: 850\.?000/);
     await user.type(priceInput, '850000');
 
     const termDisplay = screen.getByLabelText(/Độ dài kỳ ký gửi/);
@@ -1085,6 +1086,18 @@ describe('ConsignmentDetailPage component behaviors', () => {
 
       vi.spyOn(endTermService, 'read').mockResolvedValue(unclaimedItem);
 
+      vi.spyOn(orgVerificationService, 'getExistingOrganizations').mockResolvedValue({
+        data: [
+          {
+            id: 'org-charity-1',
+            name: 'Quỹ Tình Thương TP.HCM',
+            orgType: 'Tổ chức từ thiện',
+            verificationStatus: 'VERIFIED',
+            status: 'ACTIVE',
+          },
+        ],
+      });
+
       const transferSpy = vi.spyOn(endTermService, 'transfer').mockResolvedValue({
         id: 'Q7-AT-009',
         status: 'DONATED',
@@ -1116,9 +1129,10 @@ describe('ConsignmentDetailPage component behaviors', () => {
       const transferBtn = screen.getByRole('button', { name: 'Chuyển giao hàng vô thừa nhận' });
       expect(transferBtn).toBeDisabled();
 
-      // Click quick suggestion or type partner name
-      const suggestionBtn = screen.getByRole('button', { name: 'Quỹ Tình Thương TP.HCM' });
-      await user.click(suggestionBtn);
+      // Select verified partner organization (W32)
+      const orgSelect = screen.getByLabelText('Tổ chức từ thiện nhận chuyển giao');
+      await waitFor(() => expect(within(orgSelect).getByText(/Quỹ Tình Thương TP\.HCM/)).toBeInTheDocument());
+      await user.selectOptions(orgSelect, 'org-charity-1');
 
       // Now button is enabled
       expect(transferBtn).toBeEnabled();
@@ -1131,9 +1145,9 @@ describe('ConsignmentDetailPage component behaviors', () => {
       const confirmBtns = screen.getAllByRole('button', { name: 'Xác nhận' });
       await user.click(confirmBtns[confirmBtns.length - 1]);
 
-      // Verify transfer API called with exact trimmed partner name
+      // Verify transfer API called with organizationId
       await waitFor(() => {
-        expect(transferSpy).toHaveBeenCalledWith('Q7-AT-009', 'Quỹ Tình Thương TP.HCM', expect.anything());
+        expect(transferSpy).toHaveBeenCalledWith('Q7-AT-009', { organizationId: 'org-charity-1' }, expect.anything());
       });
 
       // Verify success feedback

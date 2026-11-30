@@ -133,13 +133,9 @@ describe('MembershipPlansPage (W-01)', () => {
     const rows = screen.getAllByRole('row').slice(1); // skip header row
     expect(rows).toHaveLength(4);
 
-    expect(rows[0]).toHaveTextContent('FREE');
     expect(rows[0]).toHaveTextContent('Thành viên thường');
-    expect(rows[1]).toHaveTextContent('SILVER');
     expect(rows[1]).toHaveTextContent('Thành viên Bạc');
-    expect(rows[2]).toHaveTextContent('GOLD');
     expect(rows[2]).toHaveTextContent('Thành viên Vàng');
-    expect(rows[3]).toHaveTextContent('DIAMOND');
     expect(rows[3]).toHaveTextContent('Thành viên Kim cương');
 
     expect(screen.queryByRole('button', { name: /thêm/i })).not.toBeInTheDocument();
@@ -150,7 +146,7 @@ describe('MembershipPlansPage (W-01)', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText('Kim Cương')).toBeInTheDocument();
+      expect(screen.getByText('Thành viên Kim cương')).toBeInTheDocument();
     });
 
     const rows = screen.getAllByRole('row').slice(1);
@@ -158,26 +154,31 @@ describe('MembershipPlansPage (W-01)', () => {
     const goldRow = rows[2];
     const diamondRow = rows[3];
 
-    // FREE row: liveTryonPerDay is 0, price & active are '—'
-    expect(within(freeRow).getByText('0')).toBeInTheDocument();
+    // FREE row in table: pricePerMonth, pricePerYear & active are '—'
     expect(within(freeRow).getAllByText('—').length).toBeGreaterThanOrEqual(3);
 
     // GOLD row: pricePerYear is null -> '—'
     expect(within(goldRow).getByText('—')).toBeInTheDocument();
 
-    // DIAMOND row: null quotas -> 'Không giới hạn'
-    expect(within(diamondRow).getAllByText('Không giới hạn').length).toBeGreaterThanOrEqual(2);
+    // Detail modal shows quotas: FREE has 0, DIAMOND has 'Không giới hạn'
+    fireEvent.click(within(freeRow).getByRole('button', { name: /Xem chi tiết gói FREE/i }));
+    const freeDialog = screen.getByRole('dialog');
+    expect(within(freeDialog).getByText('Miễn phí')).toBeInTheDocument();
+    expect(within(freeDialog).getByText('0')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    fireEvent.click(within(diamondRow).getByRole('button', { name: /Xem chi tiết gói DIAMOND/i }));
+    const diamondDialog = screen.getByRole('dialog');
+    expect(within(diamondDialog).getByText('Kim Cương')).toBeInTheDocument();
+    expect(within(diamondDialog).getAllByText('Không giới hạn').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('navigates to /admin/membership-subscriptions?tier=<TIER> when clicking activeSubscriberCount and links to voucher templates', async () => {
+  it('navigates to /admin/membership-subscriptions?tier=<TIER> when clicking activeSubscriberCount', async () => {
     renderPage();
 
     await waitFor(() => {
       expect(screen.getByText('45')).toBeInTheDocument();
     });
-
-    const voucherLink = screen.getByRole('link', { name: /Cấu hình voucher của các hạng/i });
-    expect(voucherLink).toHaveAttribute('href', '/admin/voucher-templates');
 
     const goldSubscribersLink = screen.getByRole('link', { name: '45' });
     expect(goldSubscribersLink).toHaveAttribute('href', '/admin/membership-subscriptions?tier=GOLD');
@@ -190,18 +191,23 @@ describe('MembershipPlansPage (W-01)', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText('Vàng')).toBeInTheDocument();
+      expect(screen.getByText('Thành viên Vàng')).toBeInTheDocument();
     });
 
     const rows = screen.getAllByRole('row').slice(1);
     const goldRow = rows[2];
-    fireEvent.click(within(goldRow).getByRole('button', { name: /Sửa/i }));
+    fireEvent.click(within(goldRow).getByRole('button', { name: /Sửa gói GOLD/i }));
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toBeInTheDocument();
 
     // Reduce liveTryonPerDay from 10 to 5 -> triggers quota reduction warning
-    const rtDayInput = within(dialog).getByLabelText(/^RT \/ ngày$/i);
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Sửa: Thử đồ real-time \(camera\) \/ ngày/i })
+    );
+    const rtDayInput = within(dialog).getByLabelText(/^Thử đồ real-time \(camera\) \/ ngày$/i, {
+      selector: 'input',
+    });
     fireEvent.change(rtDayInput, { target: { value: '5' } });
 
     expect(
@@ -210,35 +216,40 @@ describe('MembershipPlansPage (W-01)', () => {
       )
     ).toBeInTheDocument();
 
-    // Check "Không giới hạn" for AI/ngày -> disables input & sets null
-    const aiDayUnlimitedCheckbox = within(dialog).getByLabelText(/Không giới hạn Phối đồ \/ ngày/i);
-    fireEvent.click(aiDayUnlimitedCheckbox);
-    expect(within(dialog).getByLabelText(/^Phối đồ \/ ngày$/i)).toBeDisabled();
+    // Check "Không giới hạn" for Phối đồ AI / ngày -> disables input & sets null
+    const aiDayInput = within(dialog).getByLabelText(/^Phối đồ AI \(ảnh tĩnh\) \/ ngày$/i, {
+      selector: 'input',
+    });
+    const aiDayCard = aiDayInput.closest('div.rounded-2xl');
+    fireEvent.click(within(aiDayCard).getByRole('checkbox'));
+    expect(aiDayInput).toBeDisabled();
 
     // "Không bán gói năm" is already checked for GOLD (pricePerYear is null)
     const noAnnualCheckbox = within(dialog).getByLabelText(/Không bán gói năm/i);
     expect(noAnnualCheckbox).toBeChecked();
   });
 
-  it('validates liveTryonPerDay <= liveTryonPerMonth and aiTryonPerDay <= aiTryonPerMonth', async () => {
+  it('validates liveTryonMaxSeconds (5-120) and maxPendingConsignmentForms (1-50)', async () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText('Vàng')).toBeInTheDocument();
+      expect(screen.getByText('Thành viên Vàng')).toBeInTheDocument();
     });
 
     const rows = screen.getAllByRole('row').slice(1);
     const goldRow = rows[2];
-    fireEvent.click(within(goldRow).getByRole('button', { name: /Sửa/i }));
+    fireEvent.click(within(goldRow).getByRole('button', { name: /Sửa gói GOLD/i }));
 
     const dialog = screen.getByRole('dialog');
-    const rtDayInput = within(dialog).getByLabelText(/^RT \/ ngày$/i);
-    fireEvent.change(rtDayInput, { target: { value: '150' } }); // > liveTryonPerMonth (100)
+    const maxSecInput = within(dialog).getByLabelText(/Số giây tối đa mỗi lượt thử đồ real-time/i, {
+      selector: 'input',
+    });
+    fireEvent.change(maxSecInput, { target: { value: '150' } }); // > 120
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Lưu thay đổi/i }));
 
     expect(
-      within(dialog).getByText(/RT\/ngày không được lớn hơn RT\/tháng/i)
+      within(dialog).getByText(/Giây\/lượt phải từ 5 đến 120/i)
     ).toBeInTheDocument();
     expect(membershipAdminApi.updatePlan).not.toHaveBeenCalled();
   });
@@ -247,12 +258,12 @@ describe('MembershipPlansPage (W-01)', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText('Miễn phí')).toBeInTheDocument();
+      expect(screen.getByText('Thành viên thường')).toBeInTheDocument();
     });
 
     const rows = screen.getAllByRole('row').slice(1);
     const freeRow = rows[0];
-    fireEvent.click(within(freeRow).getByRole('button', { name: /Sửa/i }));
+    fireEvent.click(within(freeRow).getByRole('button', { name: /Sửa gói FREE/i }));
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByLabelText(/Giá \/ tháng/i)).not.toBeInTheDocument();
@@ -285,12 +296,12 @@ describe('MembershipPlansPage (W-01)', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText('Bạc')).toBeInTheDocument();
+      expect(screen.getByText('Thành viên Bạc')).toBeInTheDocument();
     });
 
     const rows = screen.getAllByRole('row').slice(1);
     const silverRow = rows[1];
-    fireEvent.click(within(silverRow).getByRole('button', { name: /Sửa/i }));
+    fireEvent.click(within(silverRow).getByRole('button', { name: /Sửa gói SILVER/i }));
 
     const dialog = screen.getByRole('dialog');
     const saveBtn = within(dialog).getByRole('button', { name: /Lưu thay đổi/i });

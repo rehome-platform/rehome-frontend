@@ -233,12 +233,12 @@ describe('AdminAccountGrowthChart', () => {
       );
     });
 
-    it('shows "Mới" when there were no new accounts in the previous period', async () => {
+    it('shows "+X" delta when there were no new accounts in the previous period', async () => {
       adminApi.getAccountGrowthTotal.mockResolvedValue(0);
       render(<AdminAccountGrowthChart />);
       await screen.findByText('14 tài khoản mới');
 
-      expect(await screen.findByText('Mới so với 30 ngày trước đó')).toBeInTheDocument();
+      expect(await screen.findByText('+14 so với 30 ngày trước đó')).toBeInTheDocument();
     });
 
     it('hides the total line and badge while the main data is still loading or errored', async () => {

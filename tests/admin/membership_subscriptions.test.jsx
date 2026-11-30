@@ -127,27 +127,53 @@ describe('MembershipSubscriptionsPage (W-02)', () => {
     membershipAdminApi.getSubscriptions.mockResolvedValue(sampleSubscriptionsPage);
   });
 
-  it('renders subscription rows, daysRemaining danger badge when <= 3, source labels, and pagination', async () => {
+  it('renders subscription rows, daysRemaining warning badge when <= 3, and pagination', async () => {
+    membershipAdminApi.getSubscriptions.mockResolvedValueOnce({
+      ...sampleSubscriptionsPage,
+      content: [
+        ...sampleSubscriptionsPage.content,
+        {
+          id: 'sub-3',
+          memberId: 'mem-3',
+          memberName: 'Lê Văn D',
+          memberEmail: 'd@rehome.vn',
+          memberCode: 'MEM-003',
+          tier: 'DIAMOND',
+          status: 'ACTIVE',
+          billingCycle: 'MONTHLY',
+          pricePaid: 299000,
+          startedAt: '2026-11-15T00:00:00Z',
+          expiresAt: '2026-12-15T00:00:00Z',
+          daysRemaining: 15,
+          grantedByAdmin: false,
+        },
+      ],
+    });
+
     render(
       <MemoryRouter initialEntries={['/admin/membership-subscriptions']}>
         <MembershipSubscriptionsPage />
       </MemoryRouter>
     );
 
-    expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(await screen.findByText('a@rehome.vn')).toBeInTheDocument();
     const table = screen.getByRole('table');
-    expect(within(table).getByText('a@rehome.vn')).toBeInTheDocument();
-    expect(within(table).getByText('MEM-001')).toBeInTheDocument();
+    expect(within(table).getByText('b@rehome.vn')).toBeInTheDocument();
+    expect(within(table).getByText('d@rehome.vn')).toBeInTheDocument();
     expect(within(table).getByText('Thành viên Vàng')).toBeInTheDocument();
-    expect(within(table).getByText('Đang hoạt động')).toBeInTheDocument();
-    expect(within(table).getByText('Admin tặng')).toBeInTheDocument();
-    expect(within(table).getByText('Tự mua')).toBeInTheDocument();
+    expect(within(table).getAllByText('Đang hoạt động')).toHaveLength(2);
+    expect(within(table).getAllByText('Hàng tháng')).toHaveLength(2);
+    expect(within(table).getByText('Hàng năm')).toBeInTheDocument();
+    expect(within(table).getByText('Đã hết hạn')).toBeInTheDocument();
 
     const urgentBadge = screen.getByText('2 ngày');
-    expect(urgentBadge.className).toContain('text-[#D92D20]');
+    expect(urgentBadge.className).toContain('text-[#B54708]');
+
+    const expiredRow = screen.getByText('b@rehome.vn').closest('tr');
+    expect(within(expiredRow).getByText('—')).toBeInTheDocument();
 
     const normalBadge = screen.getByText('15 ngày');
-    expect(normalBadge.className).not.toContain('text-[#D92D20]');
+    expect(normalBadge.className).not.toContain('text-[#B54708]');
 
     expect(screen.getByText(/Trang 1 \/ 2/)).toBeInTheDocument();
   });
@@ -167,7 +193,7 @@ describe('MembershipSubscriptionsPage (W-02)', () => {
         expect.objectContaining({
           tier: 'GOLD',
           status: 'ACTIVE',
-          search: 'nguyen',
+          q: 'nguyen',
           expiringInDays: 7,
           page: 1,
         })
@@ -238,7 +264,7 @@ describe('MembershipSubscriptionsPage (W-02)', () => {
       totalElements: 1,
     });
 
-    expect(await screen.findByText('Fresh Member')).toBeInTheDocument();
+    expect(await screen.findByText('fresh@rehome.vn')).toBeInTheDocument();
 
     // First request resolves later with stale data — must be ignored
     resolveFirst({
@@ -264,8 +290,8 @@ describe('MembershipSubscriptionsPage (W-02)', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Fresh Member')).toBeInTheDocument();
-      expect(screen.queryByText('Stale Member')).not.toBeInTheDocument();
+      expect(screen.getByText('fresh@rehome.vn')).toBeInTheDocument();
+      expect(screen.queryByText('stale@rehome.vn')).not.toBeInTheDocument();
     });
   });
 
@@ -279,13 +305,13 @@ describe('MembershipSubscriptionsPage (W-02)', () => {
       </MemoryRouter>
     );
 
-    const memberCell = await screen.findByText('Nguyễn Văn A');
+    const emailCell = await screen.findByText('a@rehome.vn');
     fireEvent.click(screen.getByRole('button', { name: /Tặng \/ gia hạn gói/i }));
     expect(screen.getByRole('heading', { name: /Tặng \/ gia hạn gói thành viên/i })).toBeInTheDocument();
 
     // Close modal and click row
     fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
-    fireEvent.click(memberCell.closest('tr'));
+    fireEvent.click(emailCell.closest('tr'));
     expect(await screen.findByTestId('detail-route')).toBeInTheDocument();
   });
 });
@@ -295,7 +321,7 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
     vi.clearAllMocks();
   });
 
-  it('renders 3 blocks: package info, effectiveLimits + quotaUsage, and payments + vouchers', async () => {
+  it('renders 3 blocks: package info, quotaUsage, and payments + vouchers', async () => {
     membershipAdminApi.getSubscriptionById.mockResolvedValue(sampleDetail);
 
     render(
@@ -309,13 +335,10 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
     expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
     expect(screen.getByText('Tri ân khách hàng thân thiết')).toBeInTheDocument();
 
-    // Block 2: effectiveLimits with formatQuotaValue (null -> Không giới hạn, 0 -> 0)
-    expect(screen.getByText('Không giới hạn')).toBeInTheDocument();
-    expect(screen.getByText('20')).toBeInTheDocument();
-    expect(screen.getByText('15')).toBeInTheDocument();
-
-    // Mobile quotaUsage
-    expect(screen.getByText('18')).toBeInTheDocument();
+    // Block 2: mobile quotaUsage
+    expect(screen.getByText('Hạn mức đã dùng trên mobile')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('Đang bật')).toBeInTheDocument();
     expect(screen.getByText('GOLD-FREESHIP')).toBeInTheDocument();
     expect(screen.getByText(/ORD-101, ORD-102/)).toBeInTheDocument();
     expect(screen.getByText('MPAY-001')).toBeInTheDocument();
@@ -354,10 +377,10 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
     expect(screen.queryByText('FAILED')).not.toBeInTheDocument();
   });
 
-  it('shows clear fallback note when effectiveLimits is absent from backend response', async () => {
+  it('shows clear fallback note when quotaUsage is absent from backend response', async () => {
     membershipAdminApi.getSubscriptionById.mockResolvedValue({
       ...sampleDetail,
-      effectiveLimits: null,
+      quotaUsage: null,
     });
 
     render(
@@ -369,7 +392,7 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
     );
 
     expect(
-      await screen.findByText('Chưa có dữ liệu snapshot hạn mức từ backend')
+      await screen.findByText('Chưa có dữ liệu sử dụng hạn mức trên mobile.')
     ).toBeInTheDocument();
   });
 
@@ -387,7 +410,7 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
       </MemoryRouter>
     );
 
-    const cancelBtn = await screen.findByRole('button', { name: 'Hủy gói' });
+    const cancelBtn = await screen.findByRole('button', { name: /Hủy gói/i });
     expect(cancelBtn).toBeDisabled();
   });
 
@@ -403,7 +426,7 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
       </MemoryRouter>
     );
 
-    const cancelBtn = await screen.findByRole('button', { name: 'Hủy gói' });
+    const cancelBtn = await screen.findByRole('button', { name: /Hủy gói/i });
     fireEvent.click(cancelBtn);
 
     const dialog = screen.getByRole('dialog');
@@ -430,12 +453,13 @@ describe('MembershipSubscriptionDetailPage (W-03)', () => {
 describe('GrantMembershipModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    membershipAdminApi.getSubscriptions.mockResolvedValue({ content: [] });
   });
 
-  it('searches MEMBER accounts, excludes FREE tier, validates months 1-24 and reason, and prevents duplicate submit', async () => {
+  it('searches MEMBER accounts with debounce, excludes FREE tier, validates months 1-24 and reason, and prevents duplicate submit', async () => {
     adminApi.getAccounts.mockResolvedValue({
       content: [
-        { id: 'acc-10', fullName: 'Lê Minh C', email: 'c@rehome.vn', memberCode: 'MEM-010' },
+        { id: 'acc-10', accountId: 'acc-10', fullName: 'Lê Minh C', email: 'c@rehome.vn', code: 'MEM-010' },
       ],
     });
 
@@ -460,18 +484,20 @@ describe('GrantMembershipModal', () => {
     expect(options).toEqual(['SILVER', 'GOLD', 'DIAMOND']);
     expect(options).not.toContain('FREE');
 
-    // Search member
+    // Search member (debounced 400ms via useDebouncedSearch)
     const searchInput = screen.getByPlaceholderText(/Tìm theo tên, email/i);
     fireEvent.change(searchInput, { target: { value: 'Minh' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Tìm' }));
 
-    await waitFor(() => {
-      expect(adminApi.getAccounts).toHaveBeenCalledWith({
-        search: 'Minh',
-        role: 'MEMBER',
-        size: 10,
-      });
-    });
+    await waitFor(
+      () => {
+        expect(adminApi.getAccounts).toHaveBeenCalledWith({
+          search: 'Minh',
+          role: 'MEMBER',
+          size: 10,
+        });
+      },
+      { timeout: 2000 }
+    );
 
     fireEvent.click(await screen.findByText('Lê Minh C'));
 
@@ -485,9 +511,9 @@ describe('GrantMembershipModal', () => {
     expect(submitBtn).toBeDisabled();
     expect(membershipAdminApi.grantSubscription).toHaveBeenCalledTimes(1);
     expect(membershipAdminApi.grantSubscription).toHaveBeenCalledWith({
-      accountId: 'acc-10',
+      memberId: 'acc-10',
       tier: 'DIAMOND',
-      durationMonths: 3,
+      months: 3,
       reason: 'Thưởng sự kiện',
     });
 
@@ -508,7 +534,7 @@ describe('GrantMembershipModal', () => {
         isOpen={true}
         onClose={vi.fn()}
         onSuccess={vi.fn()}
-        initialMember={{ id: 'acc-1', fullName: 'Nguyễn Văn A', email: 'a@rehome.vn' }}
+        member={{ id: 'acc-1', fullName: 'Nguyễn Văn A', email: 'a@rehome.vn' }}
       />
     );
 

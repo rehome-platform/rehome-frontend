@@ -272,7 +272,7 @@ describe('Donation ON_HOLD & Org Lock Review Flows', () => {
       </MemoryRouter>,
     );
 
-    const detailBtn = await screen.findByRole('button', { name: 'Chi tiết' });
+    const detailBtn = await screen.findByRole('button', { name: 'Xem chi tiết' });
     fireEvent.click(detailBtn);
 
     await waitFor(() => {

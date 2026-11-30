@@ -741,7 +741,7 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
 
     // Switch to WAITING_BUYER_DISPATCH tab and verify fallback badge in row & detail view
     fireEvent.click(await screen.findByText(/Chờ người mua gửi · 1/i));
-    expect(await screen.findByText(/GHN fallback/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Giao hàng dự phòng/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Theo dõi/i }));
     expect(await screen.findByText('LOCAL-RT-12345678')).toBeInTheDocument();

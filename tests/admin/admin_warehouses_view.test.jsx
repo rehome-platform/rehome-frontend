@@ -95,7 +95,7 @@ describe('AdminWarehousesView component', () => {
     fireEvent.change(wardSelect, { target: { value: '1A02' } });
 
     // Điền số nhà/tên đường
-    const streetInput = screen.getByPlaceholderText('Số nhà, tên đường (ví dụ: 123 Nguyễn Thị Thập)');
+    const streetInput = screen.getByPlaceholderText('Ví dụ: 123 Nguyễn Thị Thập');
     fireEvent.change(streetInput, { target: { value: '45 Cộng Hòa' } });
 
     // Điền tọa độ
@@ -134,7 +134,7 @@ describe('AdminWarehousesView component', () => {
       expect(screen.getByLabelText(/Phường \/ Xã/i)).toHaveValue('1A02');
     });
     expect(screen.getByLabelText(/Tỉnh \/ Thành phố/i)).toHaveValue('202');
-    const street = screen.getByPlaceholderText('Số nhà, tên đường (ví dụ: 123 Nguyễn Thị Thập)');
+    const street = screen.getByPlaceholderText('Ví dụ: 123 Nguyễn Thị Thập');
     expect(street).toHaveValue('105 Nguyễn Thị Thập');
     fireEvent.submit(street.closest('form'));
     await waitFor(() => expect(adminApi.updateWarehouse).toHaveBeenCalledWith('WH-01', expect.objectContaining({
@@ -149,7 +149,7 @@ describe('AdminWarehousesView component', () => {
     fireEvent.click(screen.getByText('Thêm điểm ký gửi mới'));
     const name = await screen.findByPlaceholderText('Ví dụ: Điểm ký gửi Tân Bình - Chi nhánh số 5');
     fireEvent.change(name, { target: { value: 'Kho mới' } });
-    const street = screen.getByPlaceholderText('Số nhà, tên đường (ví dụ: 123 Nguyễn Thị Thập)');
+    const street = screen.getByPlaceholderText('Ví dụ: 123 Nguyễn Thị Thập');
     fireEvent.change(street, { target: { value: '12 ABC' } });
     fireEvent.submit(street.closest('form'));
     expect(adminApi.createWarehouse).not.toHaveBeenCalled();
@@ -192,7 +192,7 @@ describe('AdminWarehousesView component', () => {
     expect(await screen.findByText('KHO-Q7')).toBeInTheDocument();
     expect(adminApi.getWarehouses).toHaveBeenCalledWith(undefined);
 
-    const statusSelect = screen.getByLabelText('Lọc trạng thái kho');
+    const statusSelect = screen.getByLabelText('Lọc trạng thái địa điểm ký gửi');
     fireEvent.change(statusSelect, { target: { value: 'ACTIVE' } });
     await waitFor(() => {
       expect(adminApi.getWarehouses).toHaveBeenLastCalledWith('ACTIVE');
