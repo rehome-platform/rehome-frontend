@@ -3,112 +3,110 @@ import { API_ENDPOINTS } from '../../../configs/api.config.js';
 import { normalizeError, Phase2Error } from '../models/warehouseModel.js';
 import { callBackend } from './warehouseTransport.js';
 
-// Backend không có API hàng đợi in tem riêng. Hàng đợi được dựng từ API có sẵn:
-// - GET /moderator/consignment-forms?stage=STOCKED_TODAY: món nhập kho hôm nay
-// - GET /moderator/consignment-forms/{id}: chi tiết danh mục, thương hiệu, size, thời điểm nhập kho
-// - GET /products/detail/{sku}: tra cứu SKU được mở trực tiếp từ URL (?sku=)
-// - GET /products/{sku}/sku-label: PDF tem SKU
-// Backend không lưu trạng thái "đã in", nên món đã tải tem được ghi nhớ trên trình duyệt.
-const PRINTED_KEY = 'rehome_printed_sku_labels';
-const QUEUE_SIZE = 50;
-
-function readPrinted() {
-  try {
-    const value = JSON.parse(globalThis.localStorage?.getItem(PRINTED_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
-  }
-}
-
-function writePrinted(skus) {
-  try {
-    globalThis.localStorage?.setItem(PRINTED_KEY, JSON.stringify(skus.slice(-500)));
-  } catch {
-    // localStorage không khả dụng: bỏ qua, hàng đợi vẫn hoạt động trong phiên hiện tại
-  }
-}
+const PENDING_PAGE_SIZE = 100;
+const MAX_PENDING_PAGES = 10;
+export const MAX_LABEL_BATCH_SIZE = 100;
 
 function pageItems(result) {
   if (Array.isArray(result)) return result;
   return result?.content || result?.items || [];
 }
 
-function fromForm(form, detail) {
-  const source = detail || form;
-  const sku = source.productSku || source.product?.sku || form.productSku;
+function normalizeLabelItem(item) {
+  const sku = item?.id || item?.sku || item?.productSku || '';
   return {
     sku,
-    formId: form.id,
-    name: source.product?.name || source.productName || form.productName,
-    categoryName: source.categoryName || null,
-    brandName: source.brandName || null,
-    size: source.size || null,
-    conditionNote: source.receipt?.conditionNote || source.condition || null,
-    warehouseName: source.warehouseName || source.warehouse?.name || null,
-    stockedAt: source.product?.createdAt || source.confirmedAt || null,
-    moderatorName: source.moderator?.fullName || source.moderator?.moderatorCode || null,
+    id: sku,
+    name: item?.name || item?.productName || '',
+    status: item?.status || 'ON_SALE',
+    stockedAt: item?.stockInDate || item?.stockedAt || item?.createdAt || null,
+    stockInDate: item?.stockInDate || null,
+    labelPrintedAt: item?.labelPrintedAt || null,
+    categoryName: item?.categoryName || item?.category?.name || null,
+    brandName: item?.brandName || item?.brand?.name || null,
+    size: item?.size || null,
+    conditionNote: item?.conditionNote || item?.condition || null,
+    warehouseName: item?.warehouseName || item?.warehouse?.name || null,
   };
 }
 
-function fromProduct(product, sku) {
-  return {
-    sku: product.id || sku,
-    name: product.name,
-    categoryName: product.categoryName || null,
-    brandName: product.brandName || null,
-    size: product.size || null,
-    conditionNote: product.condition || null,
-    warehouseName: product.warehouseName || null,
-    stockedAt: product.inspectionDate || null,
-    moderatorName: null,
-  };
-}
-
+/**
+ * B13 / W12 + W26:
+ * - GET /products/sku-labels/pending?page=0&size=100: toàn bộ tem chưa xác nhận in của kho (gồm hàng qua ngày)
+ * - POST /products/sku-labels: body { productIds } -> 1 file PDF A4 (3 cột, tối đa 15 tem/trang)
+ * - POST /products/sku-labels/printed: body { productIds } -> lưu labelPrintedAt bền vững trên BE
+ */
 async function listQueue(options = {}) {
   const { signal, sku: focusedSku } = options;
-  const printed = new Set(readPrinted());
-  const result = await callBackend({
-    method: 'get',
-    url: API_ENDPOINTS.MODERATOR.CONSIGNMENT_FORMS,
-    params: { stage: 'STOCKED_TODAY', page: 0, size: QUEUE_SIZE },
-  }, { signal });
+  const collected = [];
+  const seen = new Set();
 
-  const forms = pageItems(result).filter(form => form?.productSku && !printed.has(form.productSku));
-  const items = await Promise.all(forms.map(async form => {
-    try {
-      const detail = await callBackend({
-        method: 'get', url: API_ENDPOINTS.MODERATOR.CONSIGNMENT_FORM_DETAIL(form.id),
-      }, { signal });
-      return fromForm(form, detail);
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      return fromForm(form);
+  let page = 0;
+  let totalPages = 1;
+  while (page < Math.min(totalPages, MAX_PENDING_PAGES)) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const result = await callBackend(
+      {
+        method: 'get',
+        url: API_ENDPOINTS.MODERATOR.SKU_LABELS_PENDING,
+        params: { page, size: PENDING_PAGE_SIZE },
+      },
+      { signal },
+    );
+    const rows = pageItems(result);
+    for (const row of rows) {
+      const mapped = normalizeLabelItem(row);
+      if (mapped.sku && !mapped.labelPrintedAt && !seen.has(mapped.sku)) {
+        seen.add(mapped.sku);
+        collected.push(mapped);
+      }
     }
-  }));
+    totalPages = Number(result?.totalPages) || 1;
+    if (rows.length === 0 || page + 1 >= totalPages) break;
+    page += 1;
+  }
 
-  // SKU mở từ bước nhập kho (có thể đã nhập từ ngày trước) vẫn phải xuất hiện để in
-  if (focusedSku && !printed.has(focusedSku) && !items.some(item => item.sku === focusedSku)) {
+  // Nếu mở từ bước nhập kho (?sku=...) mà chưa nằm trong trang đầu pending, tra cứu SKU để hiển thị nếu chưa in
+  if (focusedSku && !seen.has(focusedSku)) {
     try {
-      const product = await callBackend({
-        method: 'get', url: API_ENDPOINTS.MODERATOR.PRODUCT_DETAIL(focusedSku),
-      }, { signal });
-      if (product) items.unshift(fromProduct(product, focusedSku));
+      const product = await callBackend(
+        {
+          method: 'get',
+          url: API_ENDPOINTS.MODERATOR.PRODUCT_BY_SKU(focusedSku),
+        },
+        { signal },
+      );
+      if (product && !product.labelPrintedAt) {
+        collected.unshift(normalizeLabelItem({ ...product, id: product.id || focusedSku }));
+      }
     } catch (error) {
       if (signal?.aborted) throw error;
     }
   }
-  return items;
+
+  return collected;
 }
 
-async function labelPdf(sku, signal) {
+async function generateA4Pdf(skus, signal) {
+  const productIds = Array.isArray(skus)
+    ? [...new Set(skus.map((s) => String(s || '').trim()).filter(Boolean))]
+    : [];
+  if (productIds.length === 0) {
+    throw new Phase2Error('Vui lòng chọn ít nhất 1 sản phẩm để tải PDF tem.', 400);
+  }
+  if (productIds.length > MAX_LABEL_BATCH_SIZE) {
+    throw new Phase2Error(`Mỗi lô in tối đa ${MAX_LABEL_BATCH_SIZE} tem.`, 400);
+  }
+
   try {
-    const response = await baseApi.get(API_ENDPOINTS.MODERATOR.PRODUCT_SKU_LABEL(sku), {
-      responseType: 'blob', signal,
-    });
+    const response = await baseApi.post(
+      API_ENDPOINTS.MODERATOR.SKU_LABELS_BATCH,
+      { productIds },
+      { responseType: 'blob', signal },
+    );
     const blob = response.data;
     if (!blob?.size || (blob.type && !blob.type.includes('pdf'))) {
-      throw new Phase2Error(`Máy chủ không trả về file PDF hợp lệ cho ${sku}.`, 502);
+      throw new Phase2Error('Máy chủ không trả về file PDF A4 hợp lệ.', 502);
     }
     return blob.type ? blob : new Blob([blob], { type: 'application/pdf' });
   } catch (error) {
@@ -119,18 +117,25 @@ async function labelPdf(sku, signal) {
 
 export const skuLabelService = {
   list: listQueue,
-  // Trả về Blob khi tải 1 tem, mảng { sku, blob } khi tải nhiều tem
-  pdf: async (skus, options = {}) => {
-    const files = [];
-    for (const sku of skus) {
-      files.push({ sku, blob: await labelPdf(sku, options.signal) });
-    }
-    return files.length === 1 ? files[0].blob : files;
-  },
+  pdf: async (skus, options = {}) => generateA4Pdf(skus, options.signal),
   markPrinted: async (skus, options = {}) => {
-    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    writePrinted([...new Set([...readPrinted(), ...skus])]);
-    return null;
+    const productIds = Array.isArray(skus)
+      ? [...new Set(skus.map((s) => String(s || '').trim()).filter(Boolean))]
+      : [];
+    if (productIds.length === 0) {
+      throw new Phase2Error('Vui lòng chọn ít nhất 1 sản phẩm để xác nhận đã in.', 400);
+    }
+    if (productIds.length > MAX_LABEL_BATCH_SIZE) {
+      throw new Phase2Error(`Mỗi lô xác nhận tối đa ${MAX_LABEL_BATCH_SIZE} tem.`, 400);
+    }
+    return callBackend(
+      {
+        method: 'post',
+        url: API_ENDPOINTS.MODERATOR.SKU_LABELS_PRINTED,
+        data: { productIds },
+      },
+      { signal: options.signal },
+    );
   },
 };
 
@@ -140,17 +145,18 @@ function saveBlob(blob, fileName) {
   link.href = url;
   link.download = fileName;
   document.body.appendChild(link);
-  try { link.click(); }
-  finally {
+  try {
+    link.click();
+  } finally {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 
-export function downloadLabelPdf(file) {
+export function downloadLabelPdf(file, fileName = 'sku-labels-A4.pdf') {
   if (Array.isArray(file)) {
     file.forEach(({ sku, blob }) => saveBlob(blob, `rehome-tem-${sku}.pdf`));
     return;
   }
-  saveBlob(file, 'rehome-tem-sku.pdf');
+  saveBlob(file, fileName);
 }

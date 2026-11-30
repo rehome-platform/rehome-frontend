@@ -126,7 +126,7 @@ describe('L-04 Phase 4: Mock API Integration Suite (APIs 68-72)', () => {
     expect(screen.getByText('Trần Minh K')).toBeInTheDocument();
     expect(screen.queryByText('DH-00244')).not.toBeInTheDocument();
     fireEvent.click(within(ngoCell.closest('tr')).getByRole('button', { name: 'Xem chi tiết' }));
-    expect(within(screen.getByRole('dialog')).getByText('DH-00244')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getAllByText('DH-00244').length).toBeGreaterThan(0);
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
     expect(screen.getAllByText('Đóng gói đơn hàng').length).toBeGreaterThan(0);
   });

@@ -7,7 +7,15 @@ function category(item) {
 }
 
 function brand(item) {
-  return { id: item.id, name: item.name, hidden: item.status === 'HIDDEN', status: item.status || 'ACTIVE' };
+  const country = item.country ?? item.originCountry ?? null;
+  return {
+    id: item.id,
+    name: item.name,
+    country,
+    originCountry: country,
+    hidden: item.status === 'HIDDEN',
+    status: item.status || 'ACTIVE',
+  };
 }
 
 function uniqueSorted(active, hidden, normalize) {
@@ -37,6 +45,16 @@ export function catalogPayload(kind, id, data) {
   const status = catalogStatus(data);
   const payload = { name, ...(id && status ? { status } : {}) };
   if (kind === 'category') payload.tryonSlot = data.tryonSlot || data.slot || 'TOP';
-  if (kind === 'brand' && data.originCountry?.trim()) payload.originCountry = data.originCountry.trim();
+  if (kind === 'brand') {
+    const rawCountry = data.country !== undefined ? data.country : data.originCountry;
+    if (rawCountry !== undefined) {
+      const trimmedCountry = rawCountry == null ? '' : String(rawCountry).trim();
+      if (id) {
+        payload.country = rawCountry === null ? null : trimmedCountry;
+      } else if (trimmedCountry) {
+        payload.country = trimmedCountry;
+      }
+    }
+  }
   return payload;
 }

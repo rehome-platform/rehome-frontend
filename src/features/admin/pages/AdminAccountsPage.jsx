@@ -12,23 +12,7 @@ import {
   useAdminCacheActions,
 } from '../hooks/useAdminQuery.jsx';
 
-const DISMISSED_PROPOSALS_STORAGE_KEY = 'rehome_admin_dismissed_ban_proposals';
 const PAGE_SIZE = 50;
-
-function getDismissedProposalIds() {
-  try {
-    const raw = localStorage.getItem(DISMISSED_PROPOSALS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveDismissedProposalIds(ids) {
-  try {
-    localStorage.setItem(DISMISSED_PROPOSALS_STORAGE_KEY, JSON.stringify(ids));
-  } catch {}
-}
 
 /**
  * Trang Quản lý Tài khoản Admin (/admin/users)
@@ -55,8 +39,8 @@ export default function AdminAccountsPage() {
 
   const [remoteAccounts, setRemoteAccounts] = useState(() => initialCached?.mappedAccounts ?? []);
   const [banProposals, setBanProposals] = useState(() => initialCached?.banProposals ?? []);
-  const [dismissedIds, setDismissedIds] = useState(() => getDismissedProposalIds());
   const [processingProposalId, setProcessingProposalId] = useState(null);
+  const [dismissingProposalId, setDismissingProposalId] = useState(null);
   const [confirmProposal, setConfirmProposal] = useState(null);
   const [proposalBanReason, setProposalBanReason] = useState('');
 
@@ -223,35 +207,63 @@ export default function AdminAccountsPage() {
         role: roleLabel,
         createdAt: acc.createdAt ? new Date(acc.createdAt).toLocaleDateString('vi-VN') : '—',
         status: isBanned ? 'LOCKED' : 'ACTIVE',
+        banSuggestionDismissed: Boolean(acc.banSuggestionDismissed),
+        banSuggestionDismissedAt: acc.banSuggestionDismissedAt || null,
         history: initialHistory,
       };
     });
 
-    // Lọc danh sách các đề xuất khóa từ Moderator (VIOLATION_RESOLVE_PROPOSE_BAN)
-    const proposals = rawLogs
-      .filter((log) => log.actionType === 'VIOLATION_RESOLVE_PROPOSE_BAN')
-      .map((log, idx) => {
-        const matchedAccount = mappedAccounts.find((a) => a.id === log.targetId);
-        const reason =
-          (typeof log.detail === 'object' && log.detail?.reason) ||
-          'Vi phạm nghiêm trọng quy định cộng đồng';
-        const closedReportCount =
-          (typeof log.detail === 'object' && log.detail?.closedReportCount) || 1;
-        const pastViolations = (violationHistoryByTarget[log.targetId] || []).length;
-
-        return {
-          id: log.id || `PROP-${idx}`,
-          targetId: log.targetId,
-          targetName: matchedAccount?.name || `Tổ chức #${String(log.targetId).slice(0, 8)}`,
-          targetEmail: matchedAccount?.email || '',
-          accountStatus: matchedAccount?.status || 'ACTIVE',
-          actorName: log.actorName || log.actorEmail || 'Moderator',
-          createdAt: log.createdAt ? new Date(log.createdAt).toLocaleString('vi-VN') : '—',
-          reason,
-          closedReportCount,
-          pastViolations,
-        };
+    const proposeBanLogs = rawLogs.filter((log) => log.actionType === 'VIOLATION_RESOLVE_PROPOSE_BAN');
+    const accountById = new Map(mappedAccounts.map((acc) => [String(acc.id), acc]));
+    const missingTargetIds = [
+      ...new Set(
+        proposeBanLogs
+          .map((log) => String(log.targetId || '').trim())
+          .filter((tid) => tid && !accountById.has(tid)),
+      ),
+    ];
+    const suggestionStateMap = new Map();
+    if (missingTargetIds.length > 0 && typeof adminApi.getBanSuggestionState === 'function') {
+      const states = await Promise.allSettled(
+        missingTargetIds.map((tid) => adminApi.getBanSuggestionState(tid)),
+      );
+      if (!mountedRef.current || reqId !== reqSeqRef.current) return;
+      states.forEach((entry, idx) => {
+        if (entry.status === 'fulfilled' && entry.value) {
+          suggestionStateMap.set(missingTargetIds[idx], entry.value);
+        }
       });
+    }
+
+    // Lọc danh sách các đề xuất khóa từ Moderator (VIOLATION_RESOLVE_PROPOSE_BAN)
+    const proposals = proposeBanLogs.map((log, idx) => {
+      const targetId = String(log.targetId || '');
+      const matchedAccount = accountById.get(targetId);
+      const suggestionState = suggestionStateMap.get(targetId);
+      const isDismissed = matchedAccount
+        ? Boolean(matchedAccount.banSuggestionDismissed)
+        : Boolean(suggestionState?.dismissed);
+      const reason =
+        (typeof log.detail === 'object' && log.detail?.reason) ||
+        'Vi phạm nghiêm trọng quy định cộng đồng';
+      const closedReportCount =
+        (typeof log.detail === 'object' && log.detail?.closedReportCount) || 1;
+      const pastViolations = (violationHistoryByTarget[log.targetId] || []).length;
+
+      return {
+        id: log.id || `PROP-${idx}`,
+        targetId: log.targetId,
+        targetName: matchedAccount?.name || `Tổ chức #${String(log.targetId).slice(0, 8)}`,
+        targetEmail: matchedAccount?.email || '',
+        accountStatus: matchedAccount?.status || 'ACTIVE',
+        isDismissed,
+        actorName: log.actorName || log.actorEmail || 'Moderator',
+        createdAt: log.createdAt ? new Date(log.createdAt).toLocaleString('vi-VN') : '—',
+        reason,
+        closedReportCount,
+        pastViolations,
+      };
+    });
 
     setRemoteAccounts(mappedAccounts);
     setTotalElements(pageTotalElements);
@@ -327,9 +339,6 @@ export default function AdminAccountsPage() {
     setProcessingProposalId(proposal.id);
     try {
       await adminApi.banAccount(proposal.targetId, trimmedReason);
-      const nextDismissed = [...dismissedIds, proposal.id];
-      setDismissedIds(nextDismissed);
-      saveDismissedProposalIds(nextDismissed);
       setConfirmProposal(null);
       setProposalBanReason('');
       toast.success(`Đã khóa tài khoản "${proposal.targetName}" theo đề xuất.`);
@@ -352,14 +361,32 @@ export default function AdminAccountsPage() {
     }
   };
 
-  const handleDismissProposal = (proposalId) => {
-    const nextDismissed = [...dismissedIds, proposalId];
-    setDismissedIds(nextDismissed);
-    saveDismissedProposalIds(nextDismissed);
+  const handleDismissProposal = async (proposal) => {
+    if (!proposal?.targetId || dismissingProposalId === proposal.id) return;
+    setDismissingProposalId(proposal.id);
+    try {
+      const dismissFn =
+        typeof adminApi.dismissBanSuggestion === 'function'
+          ? adminApi.dismissBanSuggestion
+          : adminApi.dismissBanProposal;
+      await dismissFn(proposal.targetId);
+      setBanProposals((prev) =>
+        prev.map((p) => (p.targetId === proposal.targetId ? { ...p, isDismissed: true } : p)),
+      );
+      toast.info(`Đã bỏ qua đề xuất khóa đối với "${proposal.targetName}".`);
+      cacheActions?.invalidate(['admin:accounts:', 'admin:ban-proposals:']);
+      await fetchAccountsAndProposals({ force: true });
+    } catch (err) {
+      console.warn('Lỗi khi bỏ qua đề xuất khóa:', err);
+      const msg = err.response?.data?.message || err.message || 'Không thể bỏ qua đề xuất khóa tài khoản.';
+      toast.error(msg);
+    } finally {
+      if (mountedRef.current) setDismissingProposalId(null);
+    }
   };
 
   const activeProposals = banProposals.filter(
-    (p) => !dismissedIds.includes(p.id) && p.accountStatus !== 'LOCKED'
+    (p) => !p.isDismissed && p.accountStatus !== 'LOCKED'
   );
 
   return (
@@ -422,8 +449,9 @@ export default function AdminAccountsPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={processingProposalId === proposal.id}
-                    onClick={() => handleDismissProposal(proposal.id)}
+                    loading={dismissingProposalId === proposal.id}
+                    disabled={processingProposalId === proposal.id || dismissingProposalId === proposal.id}
+                    onClick={() => handleDismissProposal(proposal)}
                   >
                     Bỏ qua đề xuất
                   </Button>

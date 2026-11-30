@@ -36,7 +36,7 @@ export default function BrandQuickAddModal({ isOpen, onClose, existingBrands = [
       setError(null);
       const res = await catalogService.createBrand({
         name: trimmedName,
-        originCountry: originCountry.trim() || undefined,
+        country: originCountry.trim() || undefined,
       });
       if (!res?.id) throw new Error('Chưa nhận được mã thương hiệu đã tạo. Vui lòng tải lại danh mục.');
       onCreated?.(res);

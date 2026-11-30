@@ -420,13 +420,20 @@ export default function OrgVerificationPage() {
                   <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
                     Ghi chú xác minh
                   </div>
-                  <textarea
-                    rows="2"
-                    value={model.auditNote}
-                    onChange={(e) => model.setAuditNote(e.target.value)}
-                    placeholder="Ghi chú chi tiết cuộc gọi, người tiếp chuyện..."
-                    className="w-full text-xs p-2.5 border border-neutral rounded-xl text-text focus:outline-none focus:border-primary"
-                  />
+                  {model.selectedOrg.status === 'APPROVED' || model.selectedOrg.status === 'VERIFIED' ? (
+                    <p className="text-xs text-text whitespace-pre-line leading-relaxed rounded-xl bg-background border border-neutral p-2.5">
+                      {model.selectedOrg.verificationNote || 'Không có ghi chú xác minh.'}
+                    </p>
+                  ) : (
+                    <textarea
+                      rows="2"
+                      maxLength={4000}
+                      value={model.auditNote}
+                      onChange={(e) => model.setAuditNote(e.target.value)}
+                      placeholder="Ghi chú chi tiết cuộc gọi, người tiếp chuyện..."
+                      className="w-full text-xs p-2.5 border border-neutral rounded-xl text-text focus:outline-none focus:border-primary"
+                    />
+                  )}
                 </div>
 
                 {/* Footer Buttons TC-02 */}
@@ -438,8 +445,13 @@ export default function OrgVerificationPage() {
                     )}
                   </div>
                 ) : model.selectedOrg.status === 'APPROVED' || model.selectedOrg.status === 'VERIFIED' ? (
-                  <div className="p-3.5 rounded-xl border border-primary/30 bg-success-light text-xs text-primary font-bold">
-                    Hồ sơ này đã được xác thực thành công.
+                  <div className="p-3.5 rounded-xl border border-primary/30 bg-success-light text-xs text-primary space-y-1">
+                    <div className="font-bold">Hồ sơ này đã được xác thực thành công.</div>
+                    {model.selectedOrg.verificationNote && (
+                      <div className="text-textSecondary font-normal">
+                        Ghi chú đã lưu: <span className="text-text font-medium">{model.selectedOrg.verificationNote}</span>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="pt-2 flex flex-wrap items-center gap-3">

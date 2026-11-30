@@ -100,7 +100,7 @@ describe('HQ-01: Tab selection in place, Claim flow, and "Mở việc" without a
     await user.click(returnTab);
     expect(screen.getByTestId('location')).toHaveTextContent('/moderator/queue?type=RETURN');
     expect(await screen.findByText('Lý do: Hàng lỗi kỹ thuật')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Chi tiết' }));
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     expect(within(screen.getByRole('dialog')).getByText('Đơn hàng hoàn RET-101')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
     expect(screen.getByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('HQ-01: Tab selection in place, Claim flow, and "Mở việc" without a
     await user.click(orgTab);
     expect(screen.getByTestId('location')).toHaveTextContent('/moderator/queue?type=ORG_VERIFICATION');
     expect(await screen.findByText('Tổ chức từ thiện')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Chi tiết' }));
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     expect(within(screen.getByRole('dialog')).getByText('Quỹ Nụ Cười Xanh')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
     expect(screen.getByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('HQ-01: Tab selection in place, Claim flow, and "Mở việc" without a
     await user.click(reportTab);
     expect(screen.getByTestId('location')).toHaveTextContent('/moderator/queue?type=VIOLATION_REPORT');
     expect(await screen.findByText('3 báo cáo vi phạm nội dung')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Chi tiết' }));
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     expect(within(screen.getByRole('dialog')).getByText('Bài đăng nghi vấn gian lận')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
     expect(screen.getByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
@@ -213,7 +213,7 @@ describe('HQ-01: Tab selection in place, Claim flow, and "Mở việc" without a
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent.trim());
     expect(headers).toEqual(['Loại việc', 'Đối tượng', 'Tạo lúc', 'Đã chờ', 'Người nhận', 'Chi tiết', 'Thao tác']);
 
-    const packDetailBtn = within(packRow).getByRole('button', { name: 'Chi tiết' });
+    const packDetailBtn = within(packRow).getByRole('button', { name: 'Xem chi tiết' });
     const packReleaseBtn = within(packRow).getByRole('button', { name: 'Nhả việc' });
     const packActionLink = within(packRow).getByRole('link', { name: 'Đóng gói' });
     const packActionsWrap = packActionLink.parentElement;
@@ -241,7 +241,7 @@ describe('HQ-01: Tab selection in place, Claim flow, and "Mở việc" without a
     expect(within(withdrawRow).queryByRole('button', { name: 'Check đơn' })).not.toBeInTheDocument();
     expect(within(withdrawRow).queryByRole('img')).not.toBeInTheDocument();
 
-    const withdrawDetailBtn = within(withdrawRow).getByRole('button', { name: 'Chi tiết' });
+    const withdrawDetailBtn = within(withdrawRow).getByRole('button', { name: 'Xem chi tiết' });
     const withdrawReleaseBtn = within(withdrawRow).getByRole('button', { name: 'Nhả việc' });
     const withdrawApproveBtn = within(withdrawRow).getByRole('button', { name: 'Duyệt yêu cầu' });
     expect(withdrawDetailBtn.closest('td')).not.toBe(withdrawReleaseBtn.closest('td'));

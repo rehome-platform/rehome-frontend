@@ -159,33 +159,38 @@ function resolveReturnContentAction(r) {
   return r?.rawReason || HISTORY_EMPTY_FALLBACK;
 }
 
-function resolveReturnResultMeta(r) {
+export function resolveReturnResultMeta(r) {
   const rawStatus = String(r?.rawStatus || '').trim().toUpperCase();
   if (rawStatus === 'VALID') {
-    if (r.degraded) return { label: 'Hàng xuống cấp', tone: 'warning' };
+    if (r.degraded) return { label: 'Hợp lệ · Hàng xuống cấp', tone: 'warning' };
     if (r.itemAction) {
       const actionKey = String(r.itemAction).trim().toUpperCase();
-      if (actionKey === 'RELIST') return { label: 'Đăng bán lại', tone: 'success' };
-      if (actionKey === 'RETURN_TO_SELLER') return { label: 'Trả người gửi', tone: 'info' };
-      if (actionKey === 'DISCARD') return { label: 'Loại bỏ', tone: 'neutral' };
+      if (actionKey === 'RELIST') return { label: 'Hợp lệ · Đăng bán lại', tone: 'success' };
+      if (actionKey === 'RETURN_TO_SELLER') return { label: 'Hợp lệ · Trả người gửi', tone: 'info' };
+      if (actionKey === 'DISCARD') return { label: 'Hợp lệ · Loại bỏ', tone: 'neutral' };
       const label = HISTORY_RESULT_LABELS[actionKey] || formatHistoryResult({ result: r.itemAction });
-      return { label, tone: 'success' };
+      return { label: `Hợp lệ · ${label}`, tone: 'success' };
     }
     return { label: 'Hợp lệ · Hoàn tiền', tone: 'success' };
   }
   if (rawStatus === 'INVALID') {
     const sbStatus = String(r.shipBackStatus || '').trim().toUpperCase();
-    if (r.pickedUpAt) return { label: 'Đã bàn giao quầy', tone: 'success' };
-    if (sbStatus === 'DELIVERED' || r.shipBackDeliveredAt) return { label: 'Đã giao lại', tone: 'success' };
-    if (sbStatus === 'FAILED' || r.shipBackFailedAt) return { label: 'Giao lại thất bại', tone: 'danger' };
-    if (sbStatus === 'SHIPPING' || r.shipBackTrackingCode) return { label: 'Đang gửi lại GHN', tone: 'info' };
-    if (sbStatus === 'PAID' || r.shipBackPaidAt) return { label: 'Chờ tạo vận đơn', tone: 'warning' };
-    if (sbStatus === 'AWAITING_PAYMENT' || r.shipBackFeeDeadline) return { label: 'Chờ trả phí gửi lại', tone: 'warning' };
+    if (r.pickedUpAt) return { label: 'Không hợp lệ · Đã bàn giao quầy', tone: 'success' };
+    if (sbStatus === 'DELIVERED' || r.shipBackDeliveredAt) return { label: 'Không hợp lệ · Đã giao lại', tone: 'success' };
+    if (sbStatus === 'FAILED' || r.shipBackFailedAt) return { label: 'Không hợp lệ · Giao lại thất bại', tone: 'danger' };
+    if (sbStatus === 'SHIPPING' || r.shipBackTrackingCode) return { label: 'Không hợp lệ · Đang gửi lại GHN', tone: 'info' };
+    if (sbStatus === 'PAID' || r.shipBackPaidAt) return { label: 'Không hợp lệ · Chờ tạo vận đơn', tone: 'warning' };
+    if (sbStatus === 'AWAITING_PAYMENT' || r.shipBackFeeDeadline) return { label: 'Không hợp lệ · Chờ trả phí gửi lại', tone: 'warning' };
     return { label: 'Không hợp lệ', tone: 'danger' };
   }
   if (rawStatus === 'LOST') return { label: 'Thất lạc · Hoàn tiền', tone: 'warning' };
   if (rawStatus === 'REJECTED') return { label: 'Đã từ chối', tone: 'danger' };
-  if (rawStatus === 'CANCELLED') return { label: 'Đã hủy', tone: 'neutral' };
+  if (rawStatus === 'CANCELLED') {
+    if (r?.rejectReason || r?.rejectionReason) {
+      return { label: 'Đã từ chối', tone: 'danger' };
+    }
+    return { label: 'Từ chối / Đã hủy', tone: 'neutral' };
+  }
   if (rawStatus === 'RESOLVED' || rawStatus === 'COMPLETED') {
     return { label: 'Đã hoàn tất', tone: 'success' };
   }

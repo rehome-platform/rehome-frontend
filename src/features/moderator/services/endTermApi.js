@@ -173,22 +173,41 @@ export const endTermService = {
     }, { signal: options?.signal });
   },
 
-  // API 36: POST /products/{id}/unclaimed/confirm-transfer
-  transfer: async (sku, partnerName, options) => {
+  // API 36 (B7 / W32): POST /products/{id}/unclaimed/confirm-transfer
+  transfer: async (sku, organizationInput, options) => {
     if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const partner = typeof partnerName === 'string' ? partnerName.trim() : '';
-    if (!partner) {
-      throw new Phase2Error('Tên tổ chức từ thiện tiếp nhận không được để trống.', 422);
+    const organizationId =
+      typeof organizationInput === 'string'
+        ? organizationInput.trim()
+        : String(organizationInput?.organizationId || organizationInput?.accountId || organizationInput?.id || '').trim();
+    if (!organizationId) {
+      throw new Phase2Error('Vui lòng chọn tổ chức từ thiện đã xác minh để chuyển giao.', 422);
     }
-    const fallback = fixtureFallback('unclaimedTransfer', { ids: { sku }, data: { partnerName: partner }, scope: resolveScope(options), ...options });
+    const fallback = fixtureFallback('unclaimedTransfer', {
+      ids: { sku },
+      data: { organizationId },
+      scope: resolveScope(options),
+      ...options,
+    });
 
-    return callBackend(
-      {
-        method: 'post',
-        url: API_ENDPOINTS.MODERATOR.CONFIRM_UNCLAIMED_TRANSFER(sku),
-        data: { partnerOrganizationName: partner },
-      },
-      { fallback: isFixtureMode ? fallback : undefined, signal: options?.signal }
-    );
+    try {
+      return await callBackend(
+        {
+          method: 'post',
+          url: API_ENDPOINTS.MODERATOR.CONFIRM_UNCLAIMED_TRANSFER(sku),
+          data: { organizationId },
+        },
+        { fallback: isFixtureMode ? fallback : undefined, signal: options?.signal }
+      );
+    } catch (err) {
+      if (err?.code === 'ORGANIZATION_NOT_VERIFIED') {
+        throw new Phase2Error(
+          'Tổ chức nhận hàng chưa được xác minh hoặc đang bị khóa. Vui lòng chọn tổ chức đã xác minh đang hoạt động.',
+          409,
+          err.code,
+        );
+      }
+      throw err;
+    }
   },
 };

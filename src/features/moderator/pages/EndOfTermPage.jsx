@@ -221,7 +221,7 @@ export default function EndOfTermPage() {
         </h3>
         <ul className="text-xs text-textSecondary space-y-1 list-disc list-inside">
           <li>
-            <span className="font-medium">Chuyển giao từ thiện:</span> Dành cho sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Moderator nhập tên tổ chức từ thiện để đổi trạng thái sang <span className="font-semibold">Đã quyên góp</span>.
+            <span className="font-medium">Chuyển giao từ thiện:</span> Dành cho sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Moderator chọn tổ chức từ thiện đã xác minh để đổi trạng thái sang <span className="font-semibold">Đã quyên góp</span>.
           </li>
           <li>
             <span className="font-medium">Khách đến quầy nhận lại hàng cuối kỳ:</span> Khách hàng cần đối chiếu danh tính trực tiếp tại <Link to="/moderator/counter" className="underline font-semibold text-primary">Quầy tiếp nhận</Link> trước khi Moderator thực hiện bàn giao.

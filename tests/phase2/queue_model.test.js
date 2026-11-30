@@ -48,9 +48,9 @@ describe('Queue Model: taskTypeLabel & 7 Queue Types', () => {
     expect(taskTypeLabel(null, 'PACKING')).toBe('Đóng gói đơn hàng');
   });
 
-  it('falls back to "Công việc kho" for unknown types', () => {
-    expect(taskTypeLabel({ type: 'UNKNOWN_TYPE' })).toBe('Công việc kho');
-    expect(taskTypeLabel(null, null)).toBe('Công việc kho');
+  it('falls back to "Công việc điểm ký gửi" for unknown types', () => {
+    expect(taskTypeLabel({ type: 'UNKNOWN_TYPE' })).toBe('Công việc điểm ký gửi');
+    expect(taskTypeLabel(null, null)).toBe('Công việc điểm ký gửi');
   });
 });
 

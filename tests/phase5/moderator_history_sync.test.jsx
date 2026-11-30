@@ -241,12 +241,12 @@ describe('/moderator/returns History Tab synchronization', () => {
     expect(screen.queryByText('Yêu cầu trả hàng YC-RET0001')).not.toBeInTheDocument();
     expect(screen.getByText('Xử lý món hoàn trả')).toBeInTheDocument();
     expect(screen.queryByText('Sản phẩm bị sờn chỉ')).not.toBeInTheDocument();
-    const relistBadge = screen.getByText('Đăng bán lại');
+    const relistBadge = screen.getByText('Hợp lệ · Đăng bán lại');
     expect(relistBadge.className).toContain('whitespace-nowrap');
     expect(relistBadge.className).toContain('bg-[#ECFDF3]');
 
     expect(screen.getByText('Bàn giao hàng trả tại quầy')).toBeInTheDocument();
-    expect(screen.getByText('Đã bàn giao quầy')).toBeInTheDocument();
+    expect(screen.getByText('Không hợp lệ · Đã bàn giao quầy')).toBeInTheDocument();
 
     expect(screen.getByText('Báo thất lạc hàng trả')).toBeInTheDocument();
     const lostBadge = screen.getByText('Thất lạc · Hoàn tiền');

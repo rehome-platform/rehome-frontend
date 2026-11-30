@@ -30,7 +30,18 @@ export function useConsignmentDetail() {
   const passedForm = location.state?.form
     ? normalizeConsignmentForm(location.state.form, scope.userId)
     : null;
-  const rawForm = resource.data || (resource.error ? null : passedForm);
+  const lastServerFormRef = React.useRef(null);
+  if (resource.data) {
+    lastServerFormRef.current = { formId, data: resource.data };
+  } else if (lastServerFormRef.current?.formId !== formId) {
+    lastServerFormRef.current = null;
+  }
+  const cachedServerForm =
+    lastServerFormRef.current?.formId === formId ? lastServerFormRef.current.data : null;
+  const rawForm =
+    resource.data ||
+    cachedServerForm ||
+    (resource.error ? null : passedForm);
 
   const form = React.useMemo(() => {
     if (!rawForm) return null;
@@ -313,10 +324,10 @@ export function useConsignmentDetail() {
     sections: {
       ConsignmentClaimBanner: { form, owned, resource },
       ConsignmentPhotoViewer: { photos, activePhotoIdx, photoUrl, setActivePhotoIdx },
-      ConsignmentReviewPanel: { decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback },
-      ConsignmentStartPanel: { resource, formId, proof, setFeedback },
+      ConsignmentReviewPanel: { decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache },
+      ConsignmentStartPanel: { resource, formId, proof, setFeedback, cache },
       ConsignmentInspectionPanel: { allChecked, checkedCount, checklist, toggleCheck, price, term, conditionNote, declaredCondition: form?.condition, resource, formId, proof, setFeedback, setReceiptId: receiptCreated, setCondition, errors, setPrice, setTerm, termOptions, consignmentConfig },
-      ConsignmentReturnPanel: { resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors },
+      ConsignmentReturnPanel: { resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, cache },
     },
   };
 }

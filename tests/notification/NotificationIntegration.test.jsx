@@ -195,11 +195,11 @@ describe('Notification Integration into Layouts', () => {
 
       const skuInput = screen.getByPlaceholderText(/Tìm Mã hàng hóa tại điểm ký gửi/i);
       const bell = screen.getByRole('button', { name: 'Thông báo' });
-      const profileLink = screen.getByRole('link', { name: /Kiểm duyệt viên ReHome/i });
+      const profileButton = screen.getByRole('button', { name: /Kiểm duyệt viên ReHome/i });
 
       expect(skuInput).toBeInTheDocument();
       expect(bell).toBeInTheDocument();
-      expect(profileLink).toBeInTheDocument();
+      expect(profileButton).toBeInTheDocument();
     });
   });
 

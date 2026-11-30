@@ -102,7 +102,7 @@ describe('Open dashboard tasks in the queue', () => {
     expect(screen.getByRole('button', { name: 'Tải lại', exact: true })).toBeEnabled();
     if (items.length) {
       expect(screen.queryByText('form-1')).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Chi tiết' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
       expect(within(screen.getByRole('dialog')).getByText('form-1')).toBeInTheDocument();
     }
     expect(consignmentService.read).not.toHaveBeenCalled();

@@ -8,9 +8,24 @@ import { isShipBackDeadlineNear } from '../models/queueModel.js';
 import returnService from '../services/returnApi.js';
 import { Page, Card, ResourceState, date, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
 
+const SHIP_BACK_STATUS_LABELS = {
+  AWAITING_PAYMENT: 'Chờ trả phí',
+  PAID: 'Đã trả phí — chờ tạo vận đơn GHN',
+  SHIPPING: 'Đang gửi lại qua GHN',
+  DELIVERED: 'Đã giao lại thành công',
+  FAILED: 'Giao thất bại — chuyển nhận tại quầy',
+};
+
+const LABEL_SIZE_OPTIONS = [
+  { value: 'A5', label: 'Khổ A5' },
+  { value: '80x80', label: 'Khổ 80×80' },
+  { value: '52x70', label: 'Khổ 52×70' },
+];
+
 function paymentMethodLabel(method) {
   if (method === 'WALLET') return 'Ví ReHome';
   if (method === 'VNPAY') return 'VNPay';
+  if (method === 'GHN_RECIPIENT') return 'Người nhận trả cước GHN';
   return method || '—';
 }
 
@@ -43,7 +58,8 @@ export default function ReturnShipBackDetailPage() {
   const [shipError, setShipError] = useState('');
   const [createdResult, setCreatedResult] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [printUrl, setPrintUrl] = useState('');
+  const [labelSize, setLabelSize] = useState('A5');
+  const [printUrlsBySize, setPrintUrlsBySize] = useState({});
   const [labelBusy, setLabelBusy] = useState(false);
   const [labelNote, setLabelNote] = useState('');
 
@@ -53,15 +69,23 @@ export default function ReturnShipBackDetailPage() {
     setShipError('');
     setCreatedResult(null);
     setCopied(false);
-    setPrintUrl('');
+    setLabelSize('A5');
+    setPrintUrlsBySize({});
     setLabelNote('');
   }, [returnId]);
 
   const trackingCode = createdResult?.shipBackTrackingCode || item?.shipBackTrackingCode || '';
   const effectivePrintUrl =
-    printUrl ||
-    validGhnPrintUrl(createdResult?.shipBackPrintUrl) ||
-    validGhnPrintUrl(item?.shipBackPrintUrl);
+    printUrlsBySize[labelSize] ||
+    (labelSize === 'A5'
+      ? validGhnPrintUrl(createdResult?.shipBackPrintUrl) || validGhnPrintUrl(item?.shipBackPrintUrl)
+      : '');
+  const isUnpaidShipBack = Boolean(
+    item &&
+      !item.shipBackPaidAt &&
+      !item.shipBackFeePaidAt &&
+      String(item.shipBackStatus || '').toUpperCase() !== 'PAID',
+  );
 
   const photos =
     item?.packingPhotoUrls?.length
@@ -77,18 +101,24 @@ export default function ReturnShipBackDetailPage() {
     setSubmitting(true);
     setShipError('');
     try {
-      const res = await returnService.shipBack(returnId);
+      const res = isUnpaidShipBack
+        ? await returnService.createReshipment(returnId)
+        : await returnService.shipBack(returnId);
       setCreatedResult(res);
-      const urlFromRes = validGhnPrintUrl(res?.shipBackPrintUrl);
-      if (urlFromRes) setPrintUrl(urlFromRes);
+      const urlFromRes = validGhnPrintUrl(res?.shipBackPrintUrl || res?.printUrl);
+      if (urlFromRes) {
+        setPrintUrlsBySize((prev) => ({ ...prev, A5: urlFromRes }));
+      }
       notifyWarehouseChanged(['queue:', 'returns:']);
-      toast.success(`Đã tạo vận đơn GHN ${res?.shipBackTrackingCode || ''} và rời khỏi hàng đợi.`);
+      toast.success(`Đã tạo vận đơn GHN ${res?.shipBackTrackingCode || res?.ghnTrackingCode || ''} và rời khỏi hàng đợi.`);
       detailResource.refresh();
     } catch (err) {
       const msg =
-        err?.status === 502 || /GHN/i.test(String(err?.code || ''))
-          ? 'GHN chưa tạo được vận đơn, thử lại'
-          : (err?.message || 'Không thể tạo vận đơn GHN.');
+        err?.code === 'RETURN_SHIP_BACK_PAYMENT_IN_PROGRESS'
+          ? (err?.message || 'Người mua đang có giao dịch VNPay chưa xác nhận. Vui lòng kiểm tra trạng thái thanh toán.')
+          : err?.status === 502 || /GHN/i.test(String(err?.code || ''))
+            ? 'GHN chưa tạo được vận đơn, thử lại'
+            : (err?.message || 'Không thể tạo vận đơn GHN.');
       setShipError(msg);
       toast.error(msg);
     } finally {
@@ -116,13 +146,13 @@ export default function ReturnShipBackDetailPage() {
     }
     setLabelBusy(true);
     try {
-      const res = await returnService.shipBackLabel(returnId, 'A5');
+      const res = await returnService.shipBackLabel(returnId, labelSize);
       const nextUrl = validGhnPrintUrl(res?.printUrl);
       if (!nextUrl) {
         setLabelNote('GHN chưa cung cấp link in nhãn cho vận đơn này.');
         return;
       }
-      setPrintUrl(nextUrl);
+      setPrintUrlsBySize((prev) => ({ ...prev, [labelSize]: nextUrl }));
       window.open(nextUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
       setLabelNote(err?.message || 'Không lấy được link in nhãn GHN.');
@@ -213,7 +243,7 @@ export default function ReturnShipBackDetailPage() {
                     <div className="flex justify-between gap-4 items-center">
                       <span className="text-textSecondary">Trạng thái gửi lại:</span>
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF3] text-[#006B2C] border border-[#ABEFC6]">
-                        {item.shipBackStatus}
+                        {SHIP_BACK_STATUS_LABELS[item.shipBackStatus] || item.shipBackStatus}
                       </span>
                     </div>
                   )}
@@ -301,20 +331,37 @@ export default function ReturnShipBackDetailPage() {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button type="button" variant="outline" size="sm" onClick={handleCopyTrackingCode}>
                         {copied ? 'Đã sao chép' : 'Copy mã vận đơn'}
                       </Button>
                       {(effectivePrintUrl || createdResult || item.shipBackTrackingCode) && (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          loading={labelBusy}
-                          onClick={handlePrintLabel}
-                        >
-                          In nhãn GHN
-                        </Button>
+                        <>
+                          <select
+                            aria-label="Khổ nhãn GHN"
+                            value={labelSize}
+                            onChange={(e) => {
+                              setLabelSize(e.target.value);
+                              setLabelNote('');
+                            }}
+                            className="rounded-lg border border-neutral bg-white px-2 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"
+                          >
+                            {LABEL_SIZE_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            loading={labelBusy}
+                            onClick={handlePrintLabel}
+                          >
+                            In nhãn GHN
+                          </Button>
+                        </>
                       )}
                     </div>
 

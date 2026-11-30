@@ -49,7 +49,7 @@ const receipt = () => ({
 });
 const label = { sku: 'Q7-AO-000001', name: 'Áo Zara', brandName: 'Zara', categoryName: 'Áo', size: 'M', warehouseName: 'Kho A' };
 beforeEach(() => {
-  state = { created: false, confirmed: false, sku: null };
+  state = { created: false, confirmed: false, sku: null, printed: false };
   localStorage.clear();
   requests = { complete: 0, create: [], stages: [], pdf: 0, mark: 0, receipt: 0 };
   downloadClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { });
@@ -77,10 +77,33 @@ beforeEach(() => {
     http.post(`${base}/products`, async ({ request }) => {
       requests.create.push(await request.json()); state.sku = label.sku; return json({ id: label.sku });
     }),
-    http.get(`${base}/products/:sku/sku-label`, ({ params }) => {
-      expect(params.sku).toBe(label.sku); requests.pdf++;
+    http.get(`${base}/products/sku-labels/pending`, () => json({
+      content: state.sku && !state.printed
+        ? [{ id: label.sku, name: label.name, status: 'ON_SALE', stockInDate: '2026-11-01T03:00:00Z', labelPrintedAt: null }]
+        : [],
+      totalElements: state.sku && !state.printed ? 1 : 0,
+      totalPages: 1,
+      page: 0,
+    })),
+    http.post(`${base}/products/sku-labels`, async ({ request }) => {
+      const body = await request.json();
+      expect(body).toEqual({ productIds: [label.sku] });
+      requests.pdf++;
       return new HttpResponse('%PDF-1.4\n%%EOF', { headers: { 'Content-Type': 'application/pdf' } });
     }),
+    http.post(`${base}/products/sku-labels/printed`, async ({ request }) => {
+      const body = await request.json();
+      expect(body).toEqual({ productIds: [label.sku] });
+      requests.mark++;
+      state.printed = true;
+      return json([{ id: label.sku, name: label.name, status: 'ON_SALE', labelPrintedAt: '2026-11-30T05:00:00Z' }]);
+    }),
+    http.get(`${base}/products/:sku`, ({ params }) => json({
+      id: params.sku,
+      name: label.name,
+      status: 'ON_SALE',
+      labelPrintedAt: state.printed ? '2026-11-30T05:00:00Z' : null,
+    })),
   );
 });
 function Identity({ enabled }) {
@@ -100,7 +123,7 @@ async function completeInspection(user) {
   await screen.findByRole('heading', { name: /Áo Zara/ });
   for (const box of screen.getAllByRole('checkbox')) await user.click(box);
   await user.type(screen.getByPlaceholderText(/Mô tả độ mới/), 'Còn mới');
-  await user.type(screen.getByPlaceholderText(/VD: 850000/), '850000');
+  await user.type(screen.getByPlaceholderText(/VD: 850\.?000/), '850000');
   expect(screen.getByLabelText(/Độ dài kỳ ký gửi/)).toHaveTextContent('30 ngày / kỳ');
   await user.click(screen.getByRole('button', { name: /Đạt kiểm định/ }));
 }
@@ -128,7 +151,7 @@ describe('L-02 HTTP workflow', () => {
     await screen.findByRole('link', { name: 'Chờ xác nhận' });
     expect(requests.stages).toContain('INSPECTING');
     expect(screen.queryByText('Bạn đang nhận việc này')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Chi tiết' }));
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     const detailDialog = screen.getByRole('dialog');
     expect(within(detailDialog).getByText('Bạn đang nhận việc này')).toBeInTheDocument();
     await user.click(within(detailDialog).getAllByRole('button', { name: 'Đóng' })[0]);
@@ -142,12 +165,15 @@ describe('L-02 HTTP workflow', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(`print-queue?sku=${label.sku}`);
     // Món vừa nhập kho được chọn sẵn khi mở từ bước nhập kho
     await waitFor(() => expect(screen.getByRole('checkbox', { name: `Chọn ${label.sku}` })).toBeChecked());
-    await user.click(screen.getByRole('button', { name: 'Tải PDF 1 tem' }));
-    await screen.findByText('Đã tải PDF 1 tem và cập nhật hàng đợi.');
+    await user.click(screen.getByRole('button', { name: 'Tải PDF 1 tem (A4)' }));
+    await screen.findByText(/Đã tải file PDF A4 gồm 1 tem/);
+    // B13: Tải PDF không tự đánh dấu đã in; chỉ gọi /printed khi bấm Xác nhận đã in
+    expect(requests.mark).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Xác nhận đã in (1 tem)' }));
+    await screen.findByText('Đã xác nhận in xong 1 tem và cập nhật hàng đợi.');
     expect(requests.create).toEqual([expect.objectContaining({ receiptId: 'receipt-1', categoryId: 'cat-1', brandId: 'brand-1', color: 'Be', description: 'Ghi chú bán hàng', photoUrls: ['https://cdn.test/photo.jpg'] })]);
-    expect(requests.pdf).toBe(1); expect(downloadClick).toHaveBeenCalledOnce();
-    expect(requests.stages).toContain('STOCKED_TODAY');
-    expect(JSON.parse(localStorage.getItem('rehome_printed_sku_labels'))).toEqual([label.sku]);
+    expect(requests.pdf).toBe(1); expect(requests.mark).toBe(1); expect(downloadClick).toHaveBeenCalledOnce();
+    expect(localStorage.getItem('rehome_printed_sku_labels')).toBeNull();
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: `Chọn ${label.sku}` })).not.toBeInTheDocument());
   });
 
@@ -212,23 +238,25 @@ describe('L-02 HTTP workflow', () => {
     state.sku = label.sku;
     let failPdf = true;
     server.use(
-      http.get(`${base}/products/:sku/sku-label`, () => {
+      http.post(`${base}/products/sku-labels`, () => {
         requests.pdf++;
         return failPdf ? new HttpResponse(null, { status: 500 }) : new HttpResponse('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } });
       }),
     );
-    const mark = vi.spyOn(skuLabelService, 'markPrinted').mockRejectedValueOnce(new Error('storage unavailable'));
+    const mark = vi.spyOn(skuLabelService, 'markPrinted').mockRejectedValueOnce(new Error('backend busy'));
     const user = userEvent.setup(); app('/moderator/consignments/print-queue');
     await user.click(await screen.findByRole('checkbox', { name: `Chọn ${label.sku}` }));
-    await user.click(screen.getByRole('button', { name: 'Tải PDF 1 tem' }));
+    await user.click(screen.getByRole('button', { name: 'Tải PDF 1 tem (A4)' }));
     await screen.findByRole('alert');
     expect(screen.getByRole('checkbox', { name: `Chọn ${label.sku}` })).toBeChecked();
     expect(mark).not.toHaveBeenCalled();
     failPdf = false;
-    await user.click(screen.getByRole('button', { name: 'Tải PDF 1 tem' }));
-    await screen.findByText(/Đã tải PDF nhưng chưa cập nhật hàng đợi/);
-    await user.click(screen.getByRole('button', { name: 'Thử lại cập nhật hàng đợi' }));
-    await screen.findByText('Đã tải PDF 1 tem và cập nhật hàng đợi.');
+    await user.click(screen.getByRole('button', { name: 'Tải PDF 1 tem (A4)' }));
+    await screen.findByText(/Đã tải file PDF A4 gồm 1 tem/);
+    await user.click(screen.getByRole('button', { name: 'Xác nhận đã in (1 tem)' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Xác nhận đã in (1 tem)' }));
+    await screen.findByText('Đã xác nhận in xong 1 tem và cập nhật hàng đợi.');
     expect(requests.pdf).toBe(2); expect(mark).toHaveBeenCalledTimes(2);
   });
 

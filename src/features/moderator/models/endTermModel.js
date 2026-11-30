@@ -12,6 +12,17 @@ export function validatePartnerName(partnerName) {
   return { valid: true, value: trimmed };
 }
 
+export function validateCharityOrganization(organization) {
+  const id =
+    typeof organization === 'string'
+      ? organization.trim()
+      : String(organization?.id || organization?.accountId || organization?.organizationId || '').trim();
+  if (!id) {
+    return { valid: false, message: 'Vui lòng chọn tổ chức từ thiện đã xác minh tiếp nhận.' };
+  }
+  return { valid: true, value: id };
+}
+
 export function canTransferUnclaimed(product) {
   if (!product) return false;
   const statusMatch = product.status === 'UNCLAIMED';

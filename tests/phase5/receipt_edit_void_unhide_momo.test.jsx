@@ -99,7 +99,7 @@ describe('Web Updates (18/11): Receipt Edit/Void, Unhide Campaign, ON_HOLD Reass
     expect(API_ENDPOINTS.MODERATOR.UNHIDE_CAMPAIGN('c-1')).toBe('/campaigns/c-1/unhide');
 
     const { unmount } = renderWithProviders(<Footer />);
-    expect(screen.getByText('Sandbox VNPay & GHN')).toBeInTheDocument();
+    expect(screen.getByText('Thanh toán VNPay & Vận chuyển GHN')).toBeInTheDocument();
     expect(screen.queryByText(/Sandbox MoMo/i)).not.toBeInTheDocument();
     unmount();
 

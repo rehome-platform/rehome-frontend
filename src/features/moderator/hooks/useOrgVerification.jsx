@@ -143,6 +143,7 @@ export function useOrgVerification() {
               type: detail?.orgType || item.orgType || (item.type !== 'ORG_VERIFICATION' ? item.type : 'Tổ chức từ thiện'),
               taxCode: detail?.taxCode || item.taxCode || 'không có',
               status: detail?.verificationStatus || item.status || 'PENDING',
+              verificationNote: detail?.verificationNote ?? item.verificationNote ?? null,
               representative: detail?.representative || item.representative,
               documents: detail?.documents || item.documents || [],
               checklist: detail?.checklist || item.checklist || [],
@@ -259,10 +260,10 @@ export function useOrgVerification() {
       authorityChecked: false,
       reputationChecked: false,
     });
-    setAuditNote('');
+    setAuditNote(org?.verificationNote || '');
     setViewMode('DETAIL');
     const targetId = org?.refId || org?.targetId || org?.id;
-    if (targetId && org.taxCode === undefined) {
+    if (targetId && (org.taxCode === undefined || org.verificationNote === undefined)) {
       orgVerificationService
         .getOrgDetail(targetId)
         .then((detail) => {
@@ -275,7 +276,11 @@ export function useOrgVerification() {
               organizationId: prev?.organizationId || targetId,
               name: detail?.legalName || detail?.displayName || prev?.name || targetId,
               type: detail?.orgType || prev?.type || 'Tổ chức từ thiện',
+              verificationNote: detail?.verificationNote ?? prev?.verificationNote ?? null,
             }));
+            if (detail?.verificationNote) {
+              setAuditNote((prev) => (prev ? prev : detail.verificationNote));
+            }
           }
         })
         .catch((err) => {
@@ -315,14 +320,18 @@ export function useOrgVerification() {
   const handleApproveOrg = async () => {
     if (!selectedOrg || !isChecklistComplete || approvingOrg) return;
     const orgId = selectedOrg.refId || selectedOrg.targetId || selectedOrg.organizationId || selectedOrg.id;
+    const trimmedNote = auditNote.trim();
     setApprovingOrg(true);
     try {
-      await orgVerificationService.approveOrg(orgId, auditNote);
-      // Optimistic UI: cập nhật trực tiếp trạng thái dòng trong state, không reload toàn bộ bảng
+      const verifyRes = await orgVerificationService.approveOrg(orgId, trimmedNote);
+      const savedNote = verifyRes?.verificationNote ?? (trimmedNote || null);
+      // Optimistic UI: cập nhật trực tiếp trạng thái & ghi chú xác minh trong state, không reload toàn bộ bảng
       setOrgsQueue((prev) => {
         const next = prev.map((item) => {
           const itemId = item.refId || item.targetId || item.organizationId || item.id;
-          return String(itemId) === String(orgId) ? { ...item, status: 'APPROVED' } : item;
+          return String(itemId) === String(orgId)
+            ? { ...item, status: 'APPROVED', verificationNote: savedNote }
+            : item;
         });
         syncQueueCache(next, null);
         return next;

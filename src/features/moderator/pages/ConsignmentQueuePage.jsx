@@ -114,27 +114,27 @@ export default function ConsignmentQueuePage() {
       {!!model.filteredItems.length && (
         <div className="rounded-2xl border border-neutral bg-surface overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-xs">
+            <table className="w-full text-left text-xs">
               <thead>
                 {model.typeParam === 'RETURN_SHIP_BACK' ? (
-                  <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary whitespace-nowrap">
-                    <th className="py-2.5 px-4">Mã đơn / SKU / Tên món</th>
-                    <th className="py-2.5 px-3">Người nhận / Tỉnh thành</th>
-                    <th className="py-2.5 px-3">Phí đã thu / Trả lúc</th>
-                    <th className="py-2.5 px-3">Hạn gửi</th>
-                    <th className="py-2.5 px-3">Người nhận việc</th>
-                    <th className="py-2.5 px-3 text-center w-24">Chi tiết</th>
-                    <th className="py-2.5 px-4 text-left w-[300px]">{TABLE_COLUMN_LABELS.ACTIONS}</th>
+                  <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary">
+                    <th className="py-2.5 px-3 xl:px-4">Mã đơn / SKU / Tên món</th>
+                    <th className="py-2.5 px-2.5 xl:px-3">Người nhận / Tỉnh thành</th>
+                    <th className="hidden xl:table-cell py-2.5 px-3 whitespace-nowrap">Phí đã thu / Trả lúc</th>
+                    <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">Hạn gửi</th>
+                    <th className="py-2.5 px-2.5 xl:px-3">Người nhận việc</th>
+                    <th className="py-2.5 px-2 xl:px-3 text-center whitespace-nowrap">Chi tiết</th>
+                    <th className="py-2.5 px-3 xl:px-4 text-left whitespace-nowrap">{TABLE_COLUMN_LABELS.ACTIONS}</th>
                   </tr>
                 ) : (
-                  <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary whitespace-nowrap">
-                    <th className="py-2.5 px-4">Loại việc</th>
-                    <th className="py-2.5 px-3">{TABLE_COLUMN_LABELS.TARGET}</th>
-                    <th className="py-2.5 px-3">Tạo lúc</th>
-                    <th className="py-2.5 px-3">{TABLE_COLUMN_LABELS.WAITED}</th>
-                    <th className="py-2.5 px-3">Người nhận</th>
-                    <th className="py-2.5 px-3 text-center w-24">Chi tiết</th>
-                    <th className="py-2.5 px-4 text-left w-[300px]">{TABLE_COLUMN_LABELS.ACTIONS}</th>
+                  <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary">
+                    <th className="py-2.5 px-3 xl:px-4">Loại việc</th>
+                    <th className="py-2.5 px-2.5 xl:px-3">{TABLE_COLUMN_LABELS.TARGET}</th>
+                    <th className="hidden xl:table-cell py-2.5 px-3 whitespace-nowrap">Tạo lúc</th>
+                    <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">{TABLE_COLUMN_LABELS.WAITED}</th>
+                    <th className="py-2.5 px-2.5 xl:px-3">Người nhận</th>
+                    <th className="py-2.5 px-2 xl:px-3 text-center whitespace-nowrap">Chi tiết</th>
+                    <th className="py-2.5 px-3 xl:px-4 text-left whitespace-nowrap">{TABLE_COLUMN_LABELS.ACTIONS}</th>
                   </tr>
                 )}
               </thead>

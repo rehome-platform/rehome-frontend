@@ -5,6 +5,7 @@ import { consignmentService } from "../../services/warehouseApi.js";
 
 import { validMoney } from "../../models/warehouseModel.js";
 import { normalizeConditionLevel } from "../../models/consignmentModel.js";
+import { formatVndDigits, parseVndDigits } from "../../../../utils/currencyInput.js";
 import { Field, money } from "../WarehouseUi.jsx";
 
 export const CONDITION_PRESETS = [
@@ -141,19 +142,17 @@ export function ConsignmentInspectionForm({ price, term, conditionNote, declared
         <Field
           label="Giá chốt thỏa thuận (VND)"
           required
-          type="number"
-          min="1000"
-          step="1"
+          type="text"
           inputMode="numeric"
-          value={price}
-          onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
+          value={formatVndDigits(price)}
+          onChange={(e) => setPrice(parseVndDigits(e.target.value))}
           onKeyDown={(e) => {
-            if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+            if (['e', 'E', '+', '-'].includes(e.key)) {
               e.preventDefault();
             }
           }}
           error={errors.agreedPrice || (price && !validMoney(price) ? (/^\d+$/.test(String(price)) && Number(price) < 1000 ? 'Giá tối thiểu phải từ 1.000đ' : 'Số nguyên dương hợp lệ.') : null)}
-          placeholder="VD: 850000"
+          placeholder="VD: 850.000"
         />
         <div className="block text-sm font-medium">
           <span>Độ dài kỳ ký gửi</span>

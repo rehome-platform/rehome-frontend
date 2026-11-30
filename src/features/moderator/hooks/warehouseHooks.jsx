@@ -372,6 +372,13 @@ export function useResource(
     try {
       const result = await action({ scope: sessionScope, signal: controller.signal });
       if (controller.signal.aborted) return false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('rehome:self-action', {
+            detail: { prefixes: callPrefixes || invalidatePrefixes || null },
+          }),
+        );
+      }
       if (sessionCache) {
         if (cacheKey) sessionCache.invalidate(cacheKey);
         if (invalidatePrefixes) sessionCache.invalidate(invalidatePrefixes);

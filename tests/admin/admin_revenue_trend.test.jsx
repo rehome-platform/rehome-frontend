@@ -292,12 +292,12 @@ describe('AdminRevenueTrendChart', () => {
       expect(await within(totalTile()).findByText(/\+25\.0% so với tháng trước/)).toBeInTheDocument();
     });
 
-    it('shows "Mới" when the previous period had no revenue at all', async () => {
+    it('shows "+X" delta when the previous period had no revenue at all', async () => {
       adminApi.getRevenueTrendTotal.mockResolvedValue(0);
       render(<AdminRevenueTrendChart />);
       await screen.findByRole('img', { name: /2026-11-10: 500\.000/ });
 
-      expect(await within(totalTile()).findByText('Mới so với tháng trước')).toBeInTheDocument();
+      expect(await within(totalTile()).findByText('+1.250.000 so với tháng trước')).toBeInTheDocument();
     });
 
     it('hides the badge entirely on "Toàn thời gian" and stops calling the previous-total API', async () => {

@@ -16,6 +16,7 @@ export function PackingQueueItem({
   handleRelease,
 }) {
   const isClaimedByOther = item.claimedBy && !isMine;
+  const isPacked = String(item.status || '').toUpperCase() === 'PACKED';
 
   return (
     <tr
@@ -49,24 +50,31 @@ export function PackingQueueItem({
         {waitingDuration(item.waitingMinutes)}
       </td>
 
-      {/* 7. Trạng thái người giữ */}
+      {/* 7. Trạng thái người giữ & tiến độ đóng gói */}
       <td className="py-3 px-3 whitespace-nowrap">
-        {isMine ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold bg-[#ECFDF3] text-[#067647] border-[#ABEFC6] whitespace-nowrap">
-            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#12B76A]" />
-            Bạn đang giữ
-          </span>
-        ) : isClaimedByOther ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] whitespace-nowrap">
-            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#F79009]" />
-            {item.claimedByName || 'Người khác giữ'}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold bg-[#F2F4F7] text-[#344054] border-[#D0D5DD] whitespace-nowrap">
-            <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#667085]" />
-            Chưa ai nhận
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {isMine ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold bg-[#ECFDF3] text-[#067647] border-[#ABEFC6] whitespace-nowrap">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#12B76A]" />
+              Bạn đang giữ
+            </span>
+          ) : isClaimedByOther ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] whitespace-nowrap">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#F79009]" />
+              {item.claimedByName || 'Người khác giữ'}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold bg-[#F2F4F7] text-[#344054] border-[#D0D5DD] whitespace-nowrap">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#667085]" />
+              Chưa ai nhận
+            </span>
+          )}
+          {isPacked && (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] whitespace-nowrap">
+              Đã đóng gói · Chờ bàn giao GHN
+            </span>
+          )}
+        </div>
       </td>
 
       {/* 8. Thao tác */}
@@ -80,7 +88,7 @@ export function PackingQueueItem({
                 className="whitespace-nowrap"
                 onClick={() => setSearch({ page: String(page), orderId: targetOrderId })}
               >
-                Mở đơn
+                {isPacked ? 'Bàn giao GHN' : 'Mở đơn'}
               </Button>
               <Button
                 size="sm"

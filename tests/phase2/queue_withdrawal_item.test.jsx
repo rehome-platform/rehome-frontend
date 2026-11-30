@@ -97,7 +97,7 @@ describe('ConsignmentQueuePage - WITHDRAWAL in Work Queue (HQ-01)', () => {
     expect(subjectText).toBeInTheDocument();
     expect(screen.queryByText('Áo thun Vintage')).not.toBeInTheDocument();
     const row = subjectText.closest('tr');
-    fireEvent.click(within(row).getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Xem chi tiết' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Áo thun Vintage')).toBeInTheDocument();
     expect(within(dialog).getByText(/Nguyễn Văn A · Miễn phí · Kệ: A1-02/i)).toBeInTheDocument();

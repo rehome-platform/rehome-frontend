@@ -47,7 +47,7 @@ describe('API 28 queue contract', () => {
     expect(within(row).queryByText('MB-001')).not.toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'Check đơn' })).not.toBeInTheDocument();
     const openHref = within(row).getByRole('link', { name: 'Mở việc' }).getAttribute('href');
-    fireEvent.click(within(row).getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Xem chi tiết' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Áo len')).toBeInTheDocument();
     expect(within(dialog).getByText('Nguyễn An')).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe('API 28 queue contract', () => {
   it('omits Member code when absent and still preserves accountId in the Chi tiết modal link', async () => {
     server.use(http.get(queuesUrl, () => ok([{ ...withdrawal, memberCode: null }])));
     renderPage(<ConsignmentQueuePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Nguyễn An')).toBeInTheDocument();
     expect(within(dialog).queryByText(/Mã Member/)).not.toBeInTheDocument();
@@ -236,7 +236,7 @@ describe('API 28 queue contract', () => {
     const donRow = (await screen.findByText('Trần Bình')).closest('tr');
     expect(within(donRow).queryByText(/WH-Q7-AO-000123/)).not.toBeInTheDocument();
     expect(within(donRow).getByRole('link', { name: 'Mở việc' })).toHaveAttribute('href', '/moderator/donations?donationId=don-1&campaignId=camp-1');
-    fireEvent.click(within(donRow).getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(within(donRow).getByRole('button', { name: 'Xem chi tiết' }));
     const donDialog = screen.getByRole('dialog');
     expect(within(donDialog).getByText('Áo khoác jean')).toBeInTheDocument();
     expect(within(donDialog).getByText(/WH-Q7-AO-000123/)).toBeInTheDocument();
@@ -245,7 +245,7 @@ describe('API 28 queue contract', () => {
 
     const withRow = screen.getByText('Nguyễn An').closest('tr');
     expect(within(withRow).queryByText(/20\.000/)).not.toBeInTheDocument();
-    fireEvent.click(within(withRow).getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(within(withRow).getByRole('button', { name: 'Xem chi tiết' }));
     const withDialog = screen.getByRole('dialog');
     expect(within(withDialog).getByText('Áo len')).toBeInTheDocument();
     expect(within(withDialog).getByText(/20\.000/)).toBeInTheDocument();
