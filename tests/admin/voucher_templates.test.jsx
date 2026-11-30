@@ -54,36 +54,44 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     membershipAdminApi.deactivateVoucherTemplate.mockResolvedValue({ id: 1, active: false });
   });
 
-  it('fetches and renders voucher templates with formatted columns and no delete button', async () => {
+  it('fetches and renders voucher templates with formatted columns, detail modal, and no delete button', async () => {
     render(<VoucherTemplatesPage />);
 
     await waitFor(() => {
       expect(membershipAdminApi.getVoucherTemplates).toHaveBeenCalledTimes(1);
     });
 
-    expect(screen.getByText('Freeship Bạc')).toBeInTheDocument();
-    expect(screen.getByText('Miễn phí vận chuyển')).toBeInTheDocument();
-    expect(screen.getByText('15.000đ')).toBeInTheDocument();
-    expect(screen.getByText('100.000đ')).toBeInTheDocument();
-    expect(screen.getByText('30 ngày')).toBeInTheDocument();
-    expect(screen.getByText('SILVER ×1')).toBeInTheDocument();
-    expect(screen.getByText('Đang phát')).toBeInTheDocument();
+    const row1 = screen.getByText('Freeship Bạc').closest('tr');
+    expect(within(row1).getByText('Giảm phí vận chuyển')).toBeInTheDocument();
+    expect(within(row1).getByText('30 ngày')).toBeInTheDocument();
+    expect(within(row1).getByText('Đang phát')).toBeInTheDocument();
 
-    expect(screen.getByText('Giảm đơn VIP')).toBeInTheDocument();
-    expect(screen.getByText('Giảm giá đơn hàng')).toBeInTheDocument();
-    expect(screen.getByText('10% (tối đa 50.000đ)')).toBeInTheDocument();
-    expect(screen.getByText('200.000đ')).toBeInTheDocument();
-    expect(screen.getByText('15 ngày')).toBeInTheDocument();
-    expect(screen.getByText('GOLD ×2')).toBeInTheDocument();
-    expect(screen.getByText('DIAMOND ×3')).toBeInTheDocument();
     const row2 = screen.getByText('Giảm đơn VIP').closest('tr');
+    expect(within(row2).getByText('Giảm giá đơn hàng')).toBeInTheDocument();
+    expect(within(row2).getByText('15 ngày')).toBeInTheDocument();
     expect(within(row2).getByText('Ngừng phát')).toBeInTheDocument();
+
+    // Open detail modal for row 1
+    fireEvent.click(within(row1).getByRole('button', { name: /Xem chi tiết/i }));
+    const dialog1 = screen.getByRole('dialog');
+    expect(within(dialog1).getByText('15.000đ')).toBeInTheDocument();
+    expect(within(dialog1).getByText('100.000đ')).toBeInTheDocument();
+    expect(within(dialog1).getByText('SILVER ×1')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    // Open detail modal for row 2
+    fireEvent.click(within(row2).getByRole('button', { name: /Xem chi tiết/i }));
+    const dialog2 = screen.getByRole('dialog');
+    expect(within(dialog2).getByText('10% (tối đa 50.000đ)')).toBeInTheDocument();
+    expect(within(dialog2).getByText('200.000đ')).toBeInTheDocument();
+    expect(within(dialog2).getByText('GOLD ×2')).toBeInTheDocument();
+    expect(within(dialog2).getByText('DIAMOND ×3')).toBeInTheDocument();
 
     // Must NOT have any Delete button
     expect(screen.queryByRole('button', { name: /Xóa/i })).not.toBeInTheDocument();
   });
 
-  it('opens deactivate confirm dialog, prevents duplicate submit, calls API and reloads', async () => {
+  it('toggles status switch directly, prevents duplicate submit, calls API and reloads', async () => {
     let resolveDeactivate;
     membershipAdminApi.deactivateVoucherTemplate.mockImplementation(
       () => new Promise((resolve) => { resolveDeactivate = resolve; })
@@ -93,17 +101,11 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     await waitFor(() => expect(screen.getByText('Freeship Bạc')).toBeInTheDocument());
 
     const row = screen.getByText('Freeship Bạc').closest('tr');
-    fireEvent.click(within(row).getByRole('button', { name: 'Ngừng phát' }));
+    const toggleSwitch = within(row).getByRole('switch');
+    expect(toggleSwitch).toHaveAttribute('aria-checked', 'true');
 
-    expect(
-      screen.getByText(
-        'Ngừng phát chỉ dừng cấp mã mới; các voucher đã phát cho thành viên vẫn giữ hiệu lực.'
-      )
-    ).toBeInTheDocument();
-
-    const confirmBtn = screen.getByRole('button', { name: 'Xác nhận ngừng phát' });
-    fireEvent.click(confirmBtn);
-    fireEvent.click(confirmBtn);
+    fireEvent.click(toggleSwitch);
+    fireEvent.click(toggleSwitch);
 
     expect(membershipAdminApi.deactivateVoucherTemplate).toHaveBeenCalledTimes(1);
     expect(membershipAdminApi.deactivateVoucherTemplate).toHaveBeenCalledWith(1);
@@ -151,13 +153,13 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     fireEvent.change(screen.getByLabelText(/Tên mẫu voucher/i), {
       target: { value: 'Giảm 10% đơn mới' },
     });
-    fireEvent.change(screen.getByLabelText(/Mức giảm/i), {
+    fireEvent.change(screen.getByLabelText(/Mức giảm/i, { selector: 'input' }), {
       target: { value: '10' },
     });
-    fireEvent.change(screen.getByLabelText(/Đơn tối thiểu/i), {
+    fireEvent.change(screen.getByLabelText(/Đơn tối thiểu/i, { selector: 'input' }), {
       target: { value: '50000' },
     });
-    fireEvent.change(screen.getByLabelText(/Hiệu lực/i), {
+    fireEvent.change(screen.getByLabelText(/Hiệu lực/i, { selector: 'input' }), {
       target: { value: '30' },
     });
 
@@ -168,7 +170,7 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     expect(screen.getByText(/Giảm tối đa phải lớn hơn 0/i)).toBeInTheDocument();
 
     // Provide maxDiscountAmount and select SILVER with qty 2
-    fireEvent.change(screen.getByLabelText(/Giảm tối đa/i), {
+    fireEvent.change(screen.getByLabelText(/Giảm tối đa/i, { selector: 'input' }), {
       target: { value: '40000' },
     });
     fireEvent.click(screen.getByRole('checkbox', { name: /SILVER/ }));
@@ -208,8 +210,8 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Sửa' }));
 
     expect(screen.getByLabelText(/Tên mẫu voucher/i)).toHaveValue('Giảm đơn VIP');
-    expect(screen.getByLabelText(/Mức giảm/i)).toHaveValue(10);
-    expect(screen.getByLabelText(/Giảm tối đa/i)).toHaveValue(50000);
+    expect(screen.getByLabelText(/Mức giảm/i, { selector: 'input' })).toHaveValue(10);
+    expect(screen.getByLabelText(/Giảm tối đa/i, { selector: 'input' })).toHaveValue('50.000');
     expect(screen.getByRole('checkbox', { name: /GOLD/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /DIAMOND/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /SILVER/ })).not.toBeChecked();
@@ -217,7 +219,7 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     // Update: uncheck GOLD, check SILVER with qty 1, change discount to 15%
     fireEvent.click(screen.getByRole('checkbox', { name: /GOLD/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /SILVER/ }));
-    fireEvent.change(screen.getByLabelText(/Mức giảm/i), {
+    fireEvent.change(screen.getByLabelText(/Mức giảm/i, { selector: 'input' }), {
       target: { value: '15' },
     });
 

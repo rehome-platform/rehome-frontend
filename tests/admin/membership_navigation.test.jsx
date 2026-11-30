@@ -18,55 +18,37 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
 const MEMBERSHIP_SIDEBAR_ITEMS = [
   {
     path: '/admin/membership-plans',
-    label: 'Cấu hình gói VIP',
+    label: 'Cấu hình gói thành viên',
     icon: 'workspace_premium',
   },
   {
     path: '/admin/membership-subscriptions',
-    label: 'Thành viên VIP',
+    label: 'Danh sách thành viên',
     icon: 'card_membership',
   },
   {
     path: '/admin/voucher-templates',
-    label: 'Mẫu voucher',
+    label: 'Quản lý voucher',
     icon: 'confirmation_number',
-  },
-  {
-    path: '/admin/membership-stats',
-    label: 'Thống kê VIP & Voucher',
-    icon: 'analytics',
-  },
-  {
-    path: '/admin/membership-payments',
-    label: 'Lịch sử thanh toán gói',
-    icon: 'receipt_long',
   },
 ];
 
 const HEADER_TITLE_CASES = [
   {
     route: '/admin/membership-plans',
-    title: 'Cấu hình gói thành viên VIP',
+    title: 'Cấu hình gói thành viên',
   },
   {
     route: '/admin/membership-subscriptions',
-    title: 'Danh sách thành viên VIP',
+    title: 'Danh sách thành viên',
   },
   {
     route: '/admin/membership-subscriptions/sub-123',
-    title: 'Chi tiết gói thành viên VIP',
+    title: 'Chi tiết gói thành viên',
   },
   {
     route: '/admin/voucher-templates',
-    title: 'Quản lý mẫu voucher',
-  },
-  {
-    route: '/admin/membership-stats',
-    title: 'Thống kê gói VIP & Voucher',
-  },
-  {
-    route: '/admin/membership-payments',
-    title: 'Lịch sử thanh toán gói VIP',
+    title: 'Quản lý voucher',
   },
 ];
 
@@ -76,14 +58,14 @@ describe('Admin Membership & Voucher Navigation', () => {
   });
 
   describe('AdminSidebar', () => {
-    it('renders the dedicated Gói VIP & Voucher group with all 5 navigation items and icons', () => {
+    it('renders the dedicated Gói thành viên & Hệ thống group with all 3 membership navigation items and icons', () => {
       render(
         <MemoryRouter initialEntries={['/admin']}>
           <AdminSidebar />
         </MemoryRouter>
       );
 
-      expect(screen.getByText('Gói VIP & Voucher')).toBeInTheDocument();
+      expect(screen.getByText('Gói thành viên & Hệ thống')).toBeInTheDocument();
 
       for (const item of MEMBERSHIP_SIDEBAR_ITEMS) {
         const link = screen.getByRole('link', { name: new RegExp(item.label, 'i') });
@@ -92,14 +74,14 @@ describe('Admin Membership & Voucher Navigation', () => {
       }
     });
 
-    it('highlights Thành viên VIP on both list and detail routes (/admin/membership-subscriptions/:id)', () => {
+    it('highlights Danh sách thành viên on both list and detail routes (/admin/membership-subscriptions/:id)', () => {
       const { rerender } = render(
         <MemoryRouter initialEntries={['/admin/membership-subscriptions']}>
           <AdminSidebar />
         </MemoryRouter>
       );
 
-      const listLink = screen.getByRole('link', { name: /Thành viên VIP/i });
+      const listLink = screen.getByRole('link', { name: /Danh sách thành viên/i });
       expect(listLink.className).toContain('bg-[#006B2C]');
 
       rerender(
@@ -108,7 +90,7 @@ describe('Admin Membership & Voucher Navigation', () => {
         </MemoryRouter>
       );
 
-      const detailLink = screen.getByRole('link', { name: /Thành viên VIP/i });
+      const detailLink = screen.getByRole('link', { name: /Danh sách thành viên/i });
       expect(detailLink.className).toContain('bg-[#006B2C]');
     });
 
@@ -145,15 +127,15 @@ describe('Admin Membership & Voucher Navigation', () => {
   describe('AppRouter admin membership routes', () => {
     it.each(HEADER_TITLE_CASES)(
       'resolves $route inside AdminLayout with header "$title"',
-      ({ route, title }) => {
+      async ({ route, title }) => {
         render(
           <MemoryRouter initialEntries={[route]}>
             <AppRouter />
           </MemoryRouter>
         );
 
-        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
-        expect(screen.getByText('Gói VIP & Voucher')).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(title);
+        expect(screen.getByText('Gói thành viên & Hệ thống')).toBeInTheDocument();
       }
     );
   });
