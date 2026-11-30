@@ -32,7 +32,7 @@ describe('Moderator queue display regressions', () => {
     expect(within(row).queryByText('form-1')).not.toBeInTheDocument();
     expect(within(row).getByText('Nguyễn Minh An')).toBeInTheDocument();
     expect(within(row).getByText('1 ngày 1 giờ')).toBeInTheDocument();
-    fireEvent.click(within(row).getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Xem chi tiết' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('form-1')).toBeInTheDocument();
     expect(within(dialog).getByText('Áo khoác len')).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe('Moderator queue display regressions', () => {
     vi.spyOn(skuLabelService, 'list').mockResolvedValue([]);
     renderPage(<ConsignmentPrintQueuePage />);
     const message = await screen.findByText('Chưa có dữ liệu phù hợp.');
-    expect(message.closest('td')).toHaveAttribute('colspan', '6');
+    expect(message.closest('td')).toHaveAttribute('colspan', '5');
     expect(message.closest('tbody')).not.toBeNull();
     expect(screen.getAllByText('Chưa có dữ liệu phù hợp.')).toHaveLength(1);
   });

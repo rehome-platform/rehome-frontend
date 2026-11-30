@@ -49,7 +49,7 @@ describe('ReConsignNegotiationPage minimum 1000 VND validation (BUG-M2-018)', ()
     );
 
     const input = await screen.findByLabelText(/Giá bán đề xuất ký gửi lại/i);
-    await waitFor(() => expect(input.value).toBe('200000'));
+    await waitFor(() => expect(input.value).toBe('200.000'));
 
     fireEvent.change(input, { target: { value: '500' } });
 

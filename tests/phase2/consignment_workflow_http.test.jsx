@@ -123,7 +123,7 @@ async function completeInspection(user) {
   await screen.findByRole('heading', { name: /Áo Zara/ });
   for (const box of screen.getAllByRole('checkbox')) await user.click(box);
   await user.type(screen.getByPlaceholderText(/Mô tả độ mới/), 'Còn mới');
-  await user.type(screen.getByPlaceholderText(/VD: 850000/), '850000');
+  await user.type(screen.getByPlaceholderText(/VD: 850\.?000/), '850000');
   expect(screen.getByLabelText(/Độ dài kỳ ký gửi/)).toHaveTextContent('30 ngày / kỳ');
   await user.click(screen.getByRole('button', { name: /Đạt kiểm định/ }));
 }
@@ -151,7 +151,7 @@ describe('L-02 HTTP workflow', () => {
     await screen.findByRole('link', { name: 'Chờ xác nhận' });
     expect(requests.stages).toContain('INSPECTING');
     expect(screen.queryByText('Bạn đang nhận việc này')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Chi tiết' }));
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     const detailDialog = screen.getByRole('dialog');
     expect(within(detailDialog).getByText('Bạn đang nhận việc này')).toBeInTheDocument();
     await user.click(within(detailDialog).getAllByRole('button', { name: 'Đóng' })[0]);
