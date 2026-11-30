@@ -667,7 +667,8 @@ export const returnService = {
 
   /**
    * Tạo vận đơn GHN gửi lại hàng trả không hợp lệ cho người mua (QueueType.RETURN_SHIP_BACK)
-   * POST /return-requests/{id}/ship-back/ship
+   * - Đã trả phí trước (PAID): POST /return-requests/{id}/ship-back/ship
+   * - Chưa trả phí (người nhận trả cước GHN) hoặc dùng chung endpoint mới: POST /return-requests/{id}/reshipment
    */
   shipBack: async (retId, options = {}) => {
     if (isFixtureMode) {
@@ -679,17 +680,35 @@ export const returnService = {
       };
     }
 
+    const useRecipientReshipment = Boolean(options?.useReshipment);
     try {
       const res = await callBackend(
         {
           method: 'post',
-          url: API_ENDPOINTS.MODERATOR.SHIP_BACK_RETURN(retId),
+          url: useRecipientReshipment
+            ? API_ENDPOINTS.MODERATOR.RETURN_RESHIPMENT(retId)
+            : API_ENDPOINTS.MODERATOR.SHIP_BACK_RETURN(retId),
         },
         { signal: options?.signal }
       );
       const raw = res?.data || res;
+      if (useRecipientReshipment && raw?.ghnTrackingCode && !raw?.shipBackTrackingCode) {
+        return {
+          ...raw,
+          id: raw.id || retId,
+          shipBackTrackingCode: raw.ghnTrackingCode,
+          shipBackPrintUrl: raw.printUrl || '',
+        };
+      }
       return mapReturnItem(raw) || raw;
     } catch (err) {
+      if (err?.code === 'RETURN_SHIP_BACK_PAYMENT_IN_PROGRESS') {
+        throw new Phase2Error(
+          err?.message || 'Người mua đang có giao dịch VNPay chưa xác nhận. Vui lòng kiểm tra trạng thái thanh toán trước khi tạo vận đơn.',
+          409,
+          err.code,
+        );
+      }
       if (err?.status === 502 || /GHN/i.test(String(err?.code || ''))) {
         throw new Phase2Error('GHN chưa tạo được vận đơn, thử lại', 502, err?.code || 'GHN_ERROR');
       }
@@ -698,23 +717,70 @@ export const returnService = {
   },
 
   /**
-   * Lấy link in nhãn GHN cho vận đơn gửi lại hàng trả không hợp lệ
-   * GET /return-requests/{id}/ship-back/label?size=A5
+   * Tạo vận đơn gửi lại kho -> người mua (hỗ trợ cả đã PAID và người nhận trả cước GHN)
+   * POST /return-requests/{id}/reshipment
+   */
+  createReshipment: async (retId, options = {}) =>
+    returnService.shipBack(retId, { ...options, useReshipment: true }),
+
+  /**
+   * Lấy link in nhãn GHN chiều người mua -> kho (ghnReturnTrackingCode)
+   * GET /return-requests/{id}/shipment-label?size=A5|80x80|52x70
+   */
+  shipmentLabel: async (retId, size = 'A5', options = {}) => {
+    if (isFixtureMode) {
+      return { id: retId, ghnTrackingCode: `GHN-RT-${String(retId).slice(0, 6).toUpperCase()}`, size, printUrl: '' };
+    }
+
+    try {
+      const res = await callBackend(
+        {
+          method: 'get',
+          url: API_ENDPOINTS.MODERATOR.RETURN_SHIPMENT_LABEL(retId),
+          params: { size },
+        },
+        { signal: options?.signal }
+      );
+      return res?.data || res;
+    } catch (err) {
+      if (err?.code === 'GHN_FALLBACK_LABEL_UNAVAILABLE') {
+        throw new Phase2Error('Vận đơn dùng mã thu hồi nội bộ dự phòng nên không có phiếu in GHN.', 409, err.code);
+      }
+      if (err?.code === 'SHIPMENT_NOT_CREATED') {
+        throw new Phase2Error('Yêu cầu này chưa có mã vận đơn GHN thật để in nhãn.', 409, err.code);
+      }
+      throw err;
+    }
+  },
+
+  /**
+   * Lấy link in nhãn GHN cho vận đơn gửi lại hàng trả không hợp lệ (kho -> người mua)
+   * GET /return-requests/{id}/reshipment-label?size=A5|80x80|52x70
    */
   shipBackLabel: async (retId, size = 'A5', options = {}) => {
     if (isFixtureMode) {
       return { id: retId, ghnTrackingCode: `GHN-SB-${String(retId).slice(0, 6).toUpperCase()}`, size, printUrl: '' };
     }
 
-    const res = await callBackend(
-      {
-        method: 'get',
-        url: API_ENDPOINTS.MODERATOR.SHIP_BACK_LABEL(retId),
-        params: { size },
-      },
-      { signal: options?.signal }
-    );
-    return res?.data || res;
+    try {
+      const res = await callBackend(
+        {
+          method: 'get',
+          url: API_ENDPOINTS.MODERATOR.RETURN_RESHIPMENT_LABEL(retId),
+          params: { size },
+        },
+        { signal: options?.signal }
+      );
+      return res?.data || res;
+    } catch (err) {
+      if (err?.code === 'GHN_FALLBACK_LABEL_UNAVAILABLE') {
+        throw new Phase2Error('Vận đơn dùng mã nội bộ dự phòng nên không có phiếu in GHN.', 409, err.code);
+      }
+      if (err?.code === 'SHIPMENT_NOT_CREATED') {
+        throw new Phase2Error('Chưa có vận đơn gửi lại GHN thật để in nhãn.', 409, err.code);
+      }
+      throw err;
+    }
   },
 
   /**

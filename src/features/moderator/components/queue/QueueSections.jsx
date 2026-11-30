@@ -172,7 +172,11 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
       ? 'Ví ReHome'
       : target.shipBackPaymentMethod === 'VNPAY'
         ? 'VNPay'
-        : null;
+        : target.shipBackPaymentMethod === 'GHN_RECIPIENT'
+          ? 'Người nhận trả cước GHN'
+          : null;
+  const isPacking = target.type === 'PACKING';
+  const normalizedTargetStatus = String(target.status || '').toUpperCase();
   const statusLabel =
     isWithdrawal && target.status === 'PENDING_APPROVAL'
       ? 'Chờ duyệt'
@@ -180,7 +184,13 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
         ? 'Chờ bàn giao'
         : isReturnShipBack
           ? 'Chờ gửi lại GHN'
-          : target.status || 'Đang chờ xử lý';
+          : isPacking && normalizedTargetStatus === 'PACKED'
+            ? 'Đã đóng gói · Chờ bàn giao GHN'
+            : isPacking && normalizedTargetStatus === 'PACKING'
+              ? 'Đang đóng gói'
+              : isPacking && normalizedTargetStatus === 'PAID'
+                ? 'Chờ đóng gói'
+                : target.status || 'Đang chờ xử lý';
 
   return (
     <Modal
@@ -349,6 +359,8 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
   const isPendingWithdrawalApproval = isWithdrawal && item.status === 'PENDING_APPROVAL';
   const isReturnShipBack = item.type === 'RETURN_SHIP_BACK';
   const isReConsignCounter = item.type === 'RECONSIGN_COUNTER';
+  const isPackedAwaitingHandover =
+    item.type === 'PACKING' && String(item.status || '').toUpperCase() === 'PACKED';
   const shipBackNearDeadline = isReturnShipBack && isShipBackDeadlineNear(item.shipBackDeadline);
   const subjectName = extractQueueSubjectName(item);
 
@@ -364,8 +376,13 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
         } ${isFocused ? 'bg-[#EBF1E8] ring-2 ring-inset ring-primary' : ''}`}
     >
       <td className="py-3 px-4 font-semibold text-text whitespace-nowrap align-middle">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span>{item.typeLabel}</span>
+          {isPackedAwaitingHandover && (
+            <span className="inline-block rounded-full border border-[#FEDF89] bg-[#FFFAEB] px-2 py-0.5 text-[10px] font-semibold text-[#B54708] whitespace-nowrap">
+              Chờ bàn giao GHN
+            </span>
+          )}
           {isFocused && (
             <span className="inline-block rounded-full bg-primary px-2.5 py-0.5 text-[10px] text-white font-medium whitespace-nowrap">
               Việc vừa mở
@@ -471,7 +488,13 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
             </Button>
           ) : isMine && linkTarget ? (
             <Link to={linkTarget} className={`${QUEUE_PRIMARY_LINK_CLASS} w-full`}>
-              {item.type === 'PACKING' ? 'Đóng gói' : item.type === 'RETURN_SHIP_BACK' ? 'Gửi hàng' : item.type === 'RECONSIGN_COUNTER' ? 'Phản hồi giá' : 'Mở việc'}
+              {item.type === 'PACKING'
+                ? (isPackedAwaitingHandover ? 'Bàn giao GHN' : 'Đóng gói')
+                : item.type === 'RETURN_SHIP_BACK'
+                  ? 'Gửi hàng'
+                  : item.type === 'RECONSIGN_COUNTER'
+                    ? 'Phản hồi giá'
+                    : 'Mở việc'}
             </Link>
           ) : (
             <span aria-hidden="true" />

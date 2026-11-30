@@ -908,6 +908,7 @@ export function ReturnInspectionProduct({
 function shipBackMethodLabel(method) {
   if (method === 'WALLET') return 'Ví ReHome';
   if (method === 'VNPAY') return 'VNPay';
+  if (method === 'GHN_RECIPIENT') return 'Người nhận trả cước GHN';
   return method || '';
 }
 
@@ -1064,12 +1065,12 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
                   >
                     {copiedCode ? 'Đã sao chép' : 'Copy'}
                   </button>
-                  {selectedItem.shipBackPrintUrl && (
+                  {!String(selectedItem.shipBackTrackingCode).startsWith('LOCAL-') && (
                     <button
                       type="button"
                       onClick={handleOpenLabel}
                       disabled={printingLabel}
-                      className="px-1.5 py-0.5 rounded border border-[#006B2C] text-[#006B2C] bg-white text-[10px] font-semibold hover:bg-[#ECFDF3]"
+                      className="px-1.5 py-0.5 rounded border border-[#006B2C] text-[#006B2C] bg-white text-[10px] font-semibold hover:bg-[#ECFDF3] cursor-pointer disabled:opacity-50"
                     >
                       {printingLabel ? 'Đang mở...' : 'In nhãn GHN'}
                     </button>
@@ -1181,6 +1182,8 @@ export function ReturnReviewDecision({
   approvingReturn = false,
   onNavigateToCounter,
 }) {
+  const [printingReturnLabel, setPrintingReturnLabel] = React.useState(false);
+  const [returnLabelError, setReturnLabelError] = React.useState('');
   const thumbUrl = selectedItem?.packingPhotoUrls?.[0] || selectedItem?.stockInPhotos?.[0] || null;
   const decisionPhotos = selectedItem?.packingPhotoUrls?.length
     ? selectedItem.packingPhotoUrls
@@ -1190,6 +1193,30 @@ export function ReturnReviewDecision({
         ? [thumbUrl]
         : [];
   const buyerLine = [selectedItem?.buyerName, selectedItem?.buyerPhone].filter(Boolean).join(' · ') || '—';
+  const canPrintReturnLabel = Boolean(
+    selectedItem?.id &&
+      selectedItem?.ghnReturnTrackingCode &&
+      !selectedItem?.ghnFallbackUsed &&
+      !String(selectedItem.ghnReturnTrackingCode).startsWith('LOCAL-'),
+  );
+
+  const handleOpenReturnLabel = async () => {
+    if (!canPrintReturnLabel || printingReturnLabel) return;
+    setReturnLabelError('');
+    setPrintingReturnLabel(true);
+    try {
+      const label = await returnService.shipmentLabel(selectedItem.id, 'A5');
+      if (label?.printUrl) {
+        window.open(label.printUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        setReturnLabelError('GHN chưa trả về đường dẫn in nhãn thu hồi.');
+      }
+    } catch (err) {
+      setReturnLabelError(err?.message || 'Không thể lấy nhãn thu hồi GHN.');
+    } finally {
+      setPrintingReturnLabel(false);
+    }
+  };
   return (
     <div className="lg:col-span-5 space-y-4 font-sans">
       <div>
@@ -1262,10 +1289,23 @@ export function ReturnReviewDecision({
         </div>
         {selectedItem?.ghnReturnTrackingCode && (
           <div className="pt-2 border-t border-neutral space-y-1.5 text-[11px]">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-textSecondary">Mã thu hồi:</span>
-              <span className="font-mono font-bold text-text">{selectedItem.ghnReturnTrackingCode}</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-text">{selectedItem.ghnReturnTrackingCode}</span>
+                {canPrintReturnLabel && (
+                  <button
+                    type="button"
+                    onClick={handleOpenReturnLabel}
+                    disabled={printingReturnLabel}
+                    className="px-2 py-0.5 rounded border border-[#006B2C] text-[#006B2C] bg-white text-[10px] font-semibold hover:bg-[#ECFDF3] cursor-pointer disabled:opacity-50"
+                  >
+                    {printingReturnLabel ? 'Đang mở...' : 'In nhãn GHN'}
+                  </button>
+                )}
+              </div>
             </div>
+            {returnLabelError && <p className="text-[11px] text-[#B42318]">{returnLabelError}</p>}
             {selectedItem?.ghnFallbackUsed && (
               <div className="p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-semibold">
                 Mã thu hồi nội bộ (GHN fallback) — GHN Sandbox tạm lỗi khi tạo vận đơn, yêu cầu vẫn đã được duyệt.

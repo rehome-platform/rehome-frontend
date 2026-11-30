@@ -533,7 +533,17 @@ export function CounterConsignmentTasks({ taskGroups }) {
   );
 }
 
-export function CounterMemberSummary({ selected }) {
+export function CounterMemberSummary({ selected, expiresAt }) {
+  const expiryTimeLabel = (() => {
+    if (!expiresAt) return null;
+    const ms = Date.parse(expiresAt);
+    if (!Number.isFinite(ms)) return null;
+    return new Date(ms).toLocaleTimeString('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  })();
   return (
     <div className="rounded-2xl border border-[#006B2C] bg-[#E8F5E9]/50 p-5 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-4">
@@ -548,7 +558,8 @@ export function CounterMemberSummary({ selected }) {
             </span>
           </div>
           <p className="text-xs text-[#5B6776] mt-0.5">
-            {selected.memberCode} · {selected.phone || '—'} · Phiên xác nhận hiệu lực 15 phút
+            {selected.memberCode} · {selected.phone || '—'} ·{' '}
+            {expiryTimeLabel ? `Phiên xác nhận hiệu lực đến ${expiryTimeLabel}` : 'Phiên xác nhận hiệu lực 15 phút'}
           </p>
         </div>
       </div>

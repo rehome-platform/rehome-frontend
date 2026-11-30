@@ -225,6 +225,11 @@ export default function PackingOrdersPage() {
     });
   }, [apiItems, keyword, scope.userId]);
 
+  const packedAwaitingHandoverCount = useMemo(
+    () => items.filter((item) => String(item.status || '').toUpperCase() === 'PACKED').length,
+    [items],
+  );
+
   const handleClaim = async (queueId) => {
     setClaimError('');
     await queue.mutate((options) => queueService.claim(queueId, options), {
@@ -257,7 +262,7 @@ export default function PackingOrdersPage() {
   return (
     <Page
       title="Đóng gói đơn hàng"
-      subtitle="Các đơn hàng bạn đã nhận đóng gói — đối chiếu đủ Mã hàng hóa trước khi tạo vận đơn GHN."
+      subtitle="Các đơn hàng bạn đã nhận đóng gói — đối chiếu đủ Mã hàng hóa, tạo vận đơn và xác nhận bàn giao GHN."
       actions={
         <div className="flex gap-2">
           <Link to="/moderator/queue?type=PACKING">
@@ -312,6 +317,11 @@ export default function PackingOrdersPage() {
               </div>
               <div className="text-xs text-textSecondary">
                 Bạn đang giữ <strong>{items.length}</strong> đơn đóng gói
+                {packedAwaitingHandoverCount > 0 && (
+                  <span className="ml-1.5 font-semibold text-[#B54708]">
+                    ({packedAwaitingHandoverCount} chờ bàn giao GHN)
+                  </span>
+                )}
               </div>
             </div>
 
