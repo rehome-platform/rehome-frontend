@@ -163,7 +163,7 @@ export function mapReturnItem(raw) {
     shippingFee: raw.shippingFee ?? null,
     buyerName: raw.buyerName || null,
     buyerPhone: raw.buyerPhone || null,
-    buyerAddress: raw.buyerAddress || 'Điểm kí gửi ReHome nhận hàng trả tại bưu cục GHN',
+    buyerAddress: raw.buyerAddress || 'Điểm ký gửi ReHome nhận hàng trả tại bưu cục GHN',
     buyerNote: raw.buyerNote || raw.conditionNote || '',
     consignorName: raw.sellerName || raw.consignorName || null,
     consignorCode: sellerCode || raw.consignorCode || senderCode,
@@ -205,8 +205,8 @@ export function mapReturnItem(raw) {
           ? `Đã duyệt${raw.ghnFallbackUsed ? ' (mã thu hồi nội bộ)' : ''} · Hạn bàn giao GHN: ${formatDeadlineWithCountdown(raw.handoverDeadline)}`
           : (raw.ghnFallbackUsed ? 'Đã duyệt · Mã thu hồi nội bộ (GHN fallback)' : 'Đã duyệt · Chờ người mua bàn giao GHN')
       ) :
-      status === 'RETURNING' ? 'Đang chuyển về điểm kí gửi qua GHN' :
-      status === 'RECEIVED_INSPECT' ? 'Hàng đã về điểm kí gửi · Chờ kiểm tra' :
+      status === 'RETURNING' ? 'Đang chuyển về điểm ký gửi qua GHN' :
+      status === 'RECEIVED_INSPECT' ? 'Hàng đã về điểm ký gửi · Chờ kiểm tra' :
       raw.status === 'VALID' && !raw.itemAction && !raw.degraded
         ? 'Đã hoàn tiền · Chờ chọn phương án xử lý' :
       raw.status === 'INVALID' ? (
@@ -526,7 +526,7 @@ export const returnService = {
           matchesOriginal: inspectionData.matchesOriginal ?? true,
           degraded: inspectionData.degraded ?? false,
           counterfeitSuspected: inspectionData.counterfeitSuspected ?? false,
-          conditionNote: inspectionData.conditionNote || 'Đã kiểm tra hàng về điểm kí gửi',
+          conditionNote: inspectionData.conditionNote || 'Đã kiểm tra hàng về điểm ký gửi',
           evidenceImageUrls,
         },
       },
@@ -615,7 +615,7 @@ export const returnService = {
       {
         method: 'post',
         url: API_ENDPOINTS.MODERATOR.MARK_LOST(retId),
-        data: { note: note || 'GHN làm thất lạc trên đường vận chuyển về điểm kí gửi' },
+        data: { note: note || 'GHN làm thất lạc trên đường vận chuyển về điểm ký gửi' },
       },
       { signal: options?.signal }
     );

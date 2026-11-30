@@ -31,8 +31,8 @@ describe('Notification UI Components', () => {
   const sampleNotifications = [
     {
       id: 'notif-1',
-      title: 'Đơn kí gửi mới',
-      message: 'Có đơn kí gửi ĐKG-101 cần kiểm định',
+      title: 'Đơn ký gửi mới',
+      message: 'Có đơn ký gửi ĐKG-101 cần kiểm định',
       targetType: 'CONSIGNMENT',
       targetId: '101',
       isRead: false,
@@ -214,7 +214,7 @@ describe('Notification UI Components', () => {
       renderWithProviders(<NotificationDropdown onClose={vi.fn()} />);
 
       // Default "Tất cả" tab shows all 3 notifications
-      expect(screen.getByText('Đơn kí gửi mới')).toBeInTheDocument();
+      expect(screen.getByText('Đơn ký gửi mới')).toBeInTheDocument();
       expect(screen.getByText('Đóng gói đơn hàng')).toBeInTheDocument();
       expect(screen.getByText('Yêu cầu trả hàng')).toBeInTheDocument();
 
@@ -223,7 +223,7 @@ describe('Notification UI Components', () => {
       await userEvent.click(unreadTab);
 
       // Only unread notifications are shown (notif-1 and notif-3)
-      expect(screen.getByText('Đơn kí gửi mới')).toBeInTheDocument();
+      expect(screen.getByText('Đơn ký gửi mới')).toBeInTheDocument();
       expect(screen.queryByText('Đóng gói đơn hàng')).not.toBeInTheDocument();
       expect(screen.getByText('Yêu cầu trả hàng')).toBeInTheDocument();
 
@@ -239,8 +239,8 @@ describe('Notification UI Components', () => {
       // Unread item indicator (has dot or highlight background #F6F9F4)
       const item1 = screen.getByTestId('notification-item-notif-1');
       expect(item1.className).toMatch(/bg-\[#F6F9F4\]/);
-      expect(within(item1).getByText('Đơn kí gửi mới')).toBeInTheDocument();
-      expect(within(item1).getByText('Có đơn kí gửi ĐKG-101 cần kiểm định')).toBeInTheDocument();
+      expect(within(item1).getByText('Đơn ký gửi mới')).toBeInTheDocument();
+      expect(within(item1).getByText('Có đơn ký gửi ĐKG-101 cần kiểm định')).toBeInTheDocument();
 
       // Read item should not have unread background
       const item2 = screen.getByTestId('notification-item-notif-2');
@@ -413,8 +413,8 @@ describe('Notification UI Components', () => {
   describe('NotificationToastItem', () => {
     const sampleToast = {
       id: 'toast-1',
-      title: 'Đơn kí gửi mới',
-      message: 'Có đơn kí gửi ĐKG-202 vừa gửi',
+      title: 'Đơn ký gửi mới',
+      message: 'Có đơn ký gửi ĐKG-202 vừa gửi',
       targetType: 'CONSIGNMENT',
       targetId: '202',
       createdAt: '2026-11-07T12:00:00Z',
@@ -432,11 +432,11 @@ describe('Notification UI Components', () => {
       expect(toastEl.className).toMatch(/shadow-xl/);
       expect(toastEl.className).toMatch(/font-sans/);
 
-      const titleEl = screen.getByText('Đơn kí gửi mới');
+      const titleEl = screen.getByText('Đơn ký gửi mới');
       expect(titleEl.className).toMatch(/text-\[#1F2A37\]/);
       expect(titleEl.className).toMatch(/font-bold/);
 
-      const msgEl = screen.getByText('Có đơn kí gửi ĐKG-202 vừa gửi');
+      const msgEl = screen.getByText('Có đơn ký gửi ĐKG-202 vừa gửi');
       expect(msgEl.className).toMatch(/text-\[#586776\]/);
     });
 

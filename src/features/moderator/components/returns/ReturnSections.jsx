@@ -323,7 +323,7 @@ export function DegradedCaseModal({
             Không phạt người ký gửi
           </div>
           <p className="text-xs text-[#3a3a3a]">
-            Không phải lỗi người mua, cũng không phải lỗi người ký gửi. Điểm kí gửi sắp xếp vận chuyển nên điểm kí gửi đền. Món hàng bị hư hỏng trong quá trình vận chuyển trả về.
+            Không phải lỗi người mua, cũng không phải lỗi người ký gửi. Điểm ký gửi sắp xếp vận chuyển nên điểm ký gửi đền. Món hàng bị hư hỏng trong quá trình vận chuyển trả về.
           </p>
         </div>
 
@@ -672,7 +672,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
       {inspectionVerdict === 'INVALID' && (
         <div className="pt-2 space-y-2">
           <label className="block text-[11px] font-semibold text-error">
-            Lý do không hợp lệ & ghi chú chụp ảnh điểm kí gửi (Bắt buộc):
+            Lý do không hợp lệ & ghi chú chụp ảnh điểm ký gửi (Bắt buộc):
           </label>
           <textarea
             rows="3"
@@ -684,7 +684,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
         </div>
       )}
       <p className="text-[10px] text-textSecondary">
-        Chọn Không hợp lệ thì bắt buộc nhập lý do và tải lên từ 2 đến 5 ảnh điểm kí gửi chụp để đối chất.
+        Chọn Không hợp lệ thì bắt buộc nhập lý do và tải lên từ 2 đến 5 ảnh điểm ký gửi chụp để đối chất.
       </p>
     </div>
   );
@@ -774,7 +774,7 @@ export function ReturnInspectionVerdict({
         )}
         <div className="flex justify-between">
           <span className="text-textSecondary">Phí trả hàng</span>
-          <span className="text-primary font-bold">điểm kí gửi chịu</span>
+          <span className="text-primary font-bold">điểm ký gửi chịu</span>
         </div>
         <div className="flex justify-between text-sm font-bold pt-2 border-t border-neutral text-text">
           <span>Hoàn vào ví người mua</span>
@@ -1083,7 +1083,7 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
               ) : isPaidDone && !isWarehousePickup ? (
                 <span className="inline-flex flex-wrap items-center gap-2 text-[#B54708]">
                   <span>
-                    Chờ điểm kí gửi tạo vận đơn GHN
+                    Chờ điểm ký gửi tạo vận đơn GHN
                     {shipDeadline ? ` · Hạn gửi: ${formatDeadlineWithCountdown(shipDeadline)}` : ''}
                   </span>
                   {selectedItem.id && (
@@ -1289,7 +1289,7 @@ export function ReturnReviewDecision({
             )}
             {selectedItem?.pickupDeadline && (
               <div className="flex justify-between gap-2">
-                <span className="text-textSecondary">Hạn nhận lại tại điểm kí gửi:</span>
+                <span className="text-textSecondary">Hạn nhận lại tại điểm ký gửi:</span>
                 <span className="font-semibold text-text">{formatDeadlineWithCountdown(selectedItem.pickupDeadline)}</span>
               </div>
             )}
@@ -1378,8 +1378,8 @@ export function ReturnRequestDetails({ selectedItem, setIsCompareModalOpen }) {
             <div className="text-xs font-bold text-text">Đối chiếu hình ảnh</div>
             <p className="text-[11px] text-textSecondary">
               {hasPackingPhotos
-                ? 'Ảnh đóng gói do điểm kí gửi chụp trước khi bàn giao GHN — dùng làm mốc chuẩn đối chiếu với ảnh người mua gửi.'
-                : 'Đơn hàng cũ chưa có ảnh đóng gói, dùng ảnh điểm kí gửi tự chụp lúc nhập làm mốc chuẩn đối chiếu.'}
+                ? 'Ảnh đóng gói do điểm ký gửi chụp trước khi bàn giao GHN — dùng làm mốc chuẩn đối chiếu với ảnh người mua gửi.'
+                : 'Đơn hàng cũ chưa có ảnh đóng gói, dùng ảnh điểm ký gửi tự chụp lúc nhập làm mốc chuẩn đối chiếu.'}
             </p>
           </div>
           {setIsCompareModalOpen && (
@@ -1412,7 +1412,7 @@ export function ReturnQuickDetailModal({ item, onClose, onOpenFullReview }) {
   const statusMap = {
     PENDING_APPROVAL: 'Chờ duyệt',
     WAITING_BUYER_DISPATCH: 'Chờ người mua gửi',
-    RETURNING: 'Đang về điểm kí gửi',
+    RETURNING: 'Đang về điểm ký gửi',
     RECEIVED_INSPECT: 'Hàng đã về, chờ kiểm',
     RESOLVED: needsItemAction(item) ? 'Đã hoàn tiền · Chờ xử lý món' : 'Đã xong',
   };
@@ -1637,7 +1637,7 @@ export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
             : 'bg-surface text-textSecondary border border-neutral hover:bg-background'
         }`}
       >
-        Đang về điểm kí gửi · {tabCounts.RETURNING}
+        Đang về điểm ký gửi · {tabCounts.RETURNING}
       </button>
       <button
         onClick={() => setActiveTab('RECEIVED_INSPECT')}

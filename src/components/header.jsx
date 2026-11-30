@@ -33,7 +33,7 @@ export default function Header() {
         ]
       : [
           {
-            label: 'Cổng Vận hành Điểm kí gửi',
+            label: 'Cổng Vận hành Điểm ký gửi',
             icon: 'warehouse',
             onClick: () => navigate('/moderator/counter'),
           },
@@ -61,7 +61,7 @@ export default function Header() {
                 className="hover:text-[#006B2C] transition-colors flex items-center gap-1.5"
               >
                 <span className="material-symbols-outlined text-base">warehouse</span>
-                <span>Điểm kí gửi & Kiểm định</span>
+                <span>Điểm ký gửi & Kiểm định</span>
               </Link>
             )}
             {(!isAuthenticated || isAdmin) && (
@@ -91,7 +91,7 @@ export default function Header() {
                   <>
                     <span className="w-2 h-2 rounded-full bg-[#006B2C]"></span>
                     <span className="text-[#006B2C]">
-                      {user?.memberCode ? `${user.memberCode} • Nhân viên điểm kí gửi` : 'Nhân viên điểm kí gửi'}
+                      {user?.memberCode ? `${user.memberCode} • Nhân viên điểm ký gửi` : 'Nhân viên điểm ký gửi'}
                     </span>
                   </>
                 )}
@@ -120,7 +120,7 @@ export default function Header() {
                         {user?.fullName || user?.name || user?.email || 'Nhân sự'}
                       </div>
                       <div className="text-[10px] text-[#5B6776] leading-tight">
-                        {isAdmin ? 'Quản trị viên' : 'Nhân viên Điểm kí gửi'}
+                        {isAdmin ? 'Quản trị viên' : 'Nhân viên Điểm ký gửi'}
                       </div>
                     </div>
                     <span className="material-symbols-outlined text-sm text-[#5B6776]">expand_more</span>

@@ -137,7 +137,7 @@ export function EndTermProductSummary({ data }) {
         <p className="font-semibold text-text">{data.name}</p>
       </div>
       <div>
-        <p className="text-xs text-textSecondary uppercase font-medium">Trạng thái điểm kí gửi</p>
+        <p className="text-xs text-textSecondary uppercase font-medium">Trạng thái điểm ký gửi</p>
         <div className="mt-1">
           <Status>{data.status}</Status>
         </div>

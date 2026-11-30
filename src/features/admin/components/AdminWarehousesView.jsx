@@ -11,9 +11,9 @@ import {
 } from '../hooks/useAdminQuery.jsx';
 
 /**
- * View Quản lý Điểm Kí Gửi ReHome (Admin)
+ * View Quản lý Điểm Ký Gửi ReHome (Admin)
  * Chế độ Strict Real Data: 100% dữ liệu thực từ Backend API GET /api/admin/warehouses
- * Thực thi nghiêm ngặt: Hết hàng kí gửi (inventoryCount === 0) mới được ẩn kho (F-155)
+ * Thực thi nghiêm ngặt: Hết hàng ký gửi (inventoryCount === 0) mới được ẩn kho (F-155)
  */
 const PROVINCES_CACHE_KEY = 'admin:geo:provinces';
 
@@ -109,7 +109,7 @@ export default function AdminWarehousesView({ onLogAction }) {
     }
   };
 
-  // Tải danh sách điểm kí gửi từ Backend API
+  // Tải danh sách điểm ký gửi từ Backend API
   const fetchWarehouses = useCallback(async (nextStatus = statusFilter, { force = false } = {}) => {
     const activeStatus = typeof nextStatus === 'string' ? nextStatus : statusFilter;
     const key = `admin:warehouses:list:${activeStatus}`;
@@ -173,7 +173,7 @@ export default function AdminWarehousesView({ onLogAction }) {
       if (!mountedRef.current || reqId !== reqSeqRef.current) return;
       console.error('Lỗi kết nối API kho:', err);
       if (!hasCached || force) {
-        setApiError('Không thể kết nối máy chủ điểm kí gửi. Vui lòng kiểm tra lại dịch vụ backend.');
+        setApiError('Không thể kết nối máy chủ điểm ký gửi. Vui lòng kiểm tra lại dịch vụ backend.');
         setWarehouses([]);
       }
     } finally {
@@ -341,7 +341,7 @@ export default function AdminWarehousesView({ onLogAction }) {
     if (isSubmitting) return;
 
     if (!formData.name.trim()) {
-      toast.error('Vui lòng nhập tên điểm kí gửi.');
+      toast.error('Vui lòng nhập tên điểm ký gửi.');
       return;
     }
     if (!formData.streetAddress.trim()) {
@@ -390,13 +390,13 @@ export default function AdminWarehousesView({ onLogAction }) {
         await adminApi.updateWarehouse(editingWarehouse.id, payload);
         cacheActions?.invalidate(['admin:warehouses:', 'admin:dashboard:warehouse:', 'admin:audit-logs:', 'admin:moderators:']);
         await fetchWarehouses(statusFilter, { force: true });
-        toast.success(`Cập nhật thông tin điểm kí gửi "${formData.name}" thành công!`);
+        toast.success(`Cập nhật thông tin điểm ký gửi "${formData.name}" thành công!`);
         if (onLogAction) {
           onLogAction({
             time: new Date().toLocaleString('vi-VN'),
             user: 'Admin',
             role: 'Admin',
-            action: `Cập nhật thông tin điểm kí gửi "${formData.name}"`,
+            action: `Cập nhật thông tin điểm ký gửi "${formData.name}"`,
           });
         }
         setIsModalOpen(false);
@@ -404,13 +404,13 @@ export default function AdminWarehousesView({ onLogAction }) {
         await adminApi.createWarehouse(payload);
         cacheActions?.invalidate(['admin:warehouses:', 'admin:dashboard:warehouse:', 'admin:audit-logs:', 'admin:moderators:']);
         await fetchWarehouses(statusFilter, { force: true });
-        toast.success(`Tạo mới điểm kí gửi "${formData.name}" thành công!`);
+        toast.success(`Tạo mới điểm ký gửi "${formData.name}" thành công!`);
         if (onLogAction) {
           onLogAction({
             time: new Date().toLocaleString('vi-VN'),
             user: 'Admin',
             role: 'Admin',
-            action: `Tạo mới điểm kí gửi "${formData.name}"`,
+            action: `Tạo mới điểm ký gửi "${formData.name}"`,
           });
         }
         setIsModalOpen(false);
@@ -418,14 +418,14 @@ export default function AdminWarehousesView({ onLogAction }) {
     } catch (err) {
       console.error('Lỗi API kho:', err);
       const errMsg =
-        err.response?.data?.message || err.message || (editingWarehouse ? 'Cập nhật điểm kí gửi thất bại.' : 'Tạo điểm kí gửi mới thất bại.');
+        err.response?.data?.message || err.message || (editingWarehouse ? 'Cập nhật điểm ký gửi thất bại.' : 'Tạo điểm ký gửi mới thất bại.');
       toast.error(`${editingWarehouse ? 'Cập nhật' : 'Tạo địa điểm'} thất bại: ${errMsg}`);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Ẩn / Mở lại điểm kí gửi (Quy tắc F-155: Hết hàng kí gửi rồi mới được ẩn)
+  // Ẩn / Mở lại điểm ký gửi (Quy tắc F-155: Hết hàng ký gửi rồi mới được ẩn)
   const handleToggleHide = async (w) => {
     if (togglingId) return;
 
@@ -440,23 +440,23 @@ export default function AdminWarehousesView({ onLogAction }) {
         await adminApi.hideWarehouse(w.id);
         cacheActions?.invalidate(['admin:warehouses:', 'admin:dashboard:warehouse:', 'admin:audit-logs:', 'admin:moderators:']);
         await fetchWarehouses(statusFilter, { force: true });
-        toast.success(`Đã ẩn điểm kí gửi "${w.name}".`);
+        toast.success(`Đã ẩn điểm ký gửi "${w.name}".`);
         if (onLogAction) {
           onLogAction({
             time: new Date().toLocaleString('vi-VN'),
             user: 'Admin',
             role: 'Admin',
-            action: `Ẩn điểm kí gửi "${w.name}"`,
+            action: `Ẩn điểm ký gửi "${w.name}"`,
           });
         }
       } catch (err) {
         if (err.response?.status === 409 || err.response?.data?.code === 'WAREHOUSE_HAS_STOCK') {
           toast.error(
-            `Không thể ẩn điểm kí gửi "${w.name}" vì vẫn còn sản phẩm ký gửi chưa xử lý!`
+            `Không thể ẩn điểm ký gửi "${w.name}" vì vẫn còn sản phẩm ký gửi chưa xử lý!`
           );
           return;
         }
-        toast.error('Không thể thực hiện thao tác ẩn điểm kí gửi.');
+        toast.error('Không thể thực hiện thao tác ẩn điểm ký gửi.');
       } finally {
         setTogglingId(null);
       }
@@ -467,18 +467,18 @@ export default function AdminWarehousesView({ onLogAction }) {
         await adminApi.unhideWarehouse(w.id);
         cacheActions?.invalidate(['admin:warehouses:', 'admin:dashboard:warehouse:', 'admin:audit-logs:', 'admin:moderators:']);
         await fetchWarehouses(statusFilter, { force: true });
-        toast.success(`Đã mở hoạt động lại điểm kí gửi "${w.name}".`);
+        toast.success(`Đã mở hoạt động lại điểm ký gửi "${w.name}".`);
         if (onLogAction) {
           onLogAction({
             time: new Date().toLocaleString('vi-VN'),
             user: 'Admin',
             role: 'Admin',
-            action: `Mở hoạt động lại điểm kí gửi "${w.name}"`,
+            action: `Mở hoạt động lại điểm ký gửi "${w.name}"`,
           });
         }
       } catch (err) {
         console.error('Lỗi mở lại kho:', err);
-        const errMsg = err.response?.data?.message || err.message || 'Mở hoạt động điểm kí gửi thất bại.';
+        const errMsg = err.response?.data?.message || err.message || 'Mở hoạt động điểm ký gửi thất bại.';
         toast.error(`Mở địa điểm ký gửi thất bại: ${errMsg}`);
       } finally {
         setTogglingId(null);
@@ -513,7 +513,7 @@ export default function AdminWarehousesView({ onLogAction }) {
             className="gap-1.5 shrink-0 whitespace-nowrap"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[18px]">add_location_alt</span>
-            <span>Thêm điểm kí gửi mới</span>
+            <span>Thêm điểm ký gửi mới</span>
           </Button>
         </div>
       </div>
@@ -526,7 +526,7 @@ export default function AdminWarehousesView({ onLogAction }) {
           </span>
           <input
             type="text"
-            placeholder="Tìm kiếm điểm kí gửi theo tên, địa chỉ chi nhánh..."
+            placeholder="Tìm kiếm điểm ký gửi theo tên, địa chỉ chi nhánh..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#DDE5D9] bg-white text-xs text-[#1F2A37] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15 transition-all shadow-xs"
@@ -548,7 +548,7 @@ export default function AdminWarehousesView({ onLogAction }) {
       {loading && warehouses.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#DDE5D9] p-12 text-center flex flex-col items-center justify-center gap-3">
           <Spinner size="lg" />
-          <p className="text-xs font-semibold text-[#5B6776]">Đang tải danh sách điểm kí gửi từ hệ thống...</p>
+          <p className="text-xs font-semibold text-[#5B6776]">Đang tải danh sách điểm ký gửi từ hệ thống...</p>
         </div>
       ) : apiError ? (
         <div className="bg-white rounded-2xl border border-[#FEE2E2] p-8 text-center space-y-3">
@@ -567,12 +567,12 @@ export default function AdminWarehousesView({ onLogAction }) {
           <div className="w-12 h-12 rounded-full bg-[#F6F9F4] text-[#006B2C] flex items-center justify-center mx-auto">
             <span className="material-symbols-outlined text-2xl">warehouse</span>
           </div>
-          <h3 className="text-base font-bold text-[#1F2A37]">Chưa có điểm kí gửi nào</h3>
+          <h3 className="text-base font-bold text-[#1F2A37]">Chưa có điểm ký gửi nào</h3>
           <p className="text-xs text-[#5B6776] max-w-sm mx-auto">
-            Hệ thống chưa ghi nhận điểm kí gửi nào phù hợp. Vui lòng thêm điểm kí gửi mới.
+            Hệ thống chưa ghi nhận điểm ký gửi nào phù hợp. Vui lòng thêm điểm ký gửi mới.
           </p>
           <Button variant="primary" size="sm" onClick={handleOpenCreate} className="mt-2">
-            Thêm điểm kí gửi đầu tiên
+            Thêm điểm ký gửi đầu tiên
           </Button>
         </div>
       ) : (
@@ -667,7 +667,7 @@ export default function AdminWarehousesView({ onLogAction }) {
                     <TableActionButton
                       action="view"
                       icon="visibility_off"
-                      label={togglingId === w.id ? 'Đang xử lý...' : 'Ẩn điểm kí gửi'}
+                      label={togglingId === w.id ? 'Đang xử lý...' : 'Ẩn điểm ký gửi'}
                       loading={togglingId === w.id}
                       disabled={togglingId === w.id}
                       onClick={() => handleToggleHide(w)}
@@ -691,26 +691,26 @@ export default function AdminWarehousesView({ onLogAction }) {
         </div>
       )}
 
-      {/* Modal Thêm / Sửa điểm kí gửi */}
+      {/* Modal Thêm / Sửa điểm ký gửi */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         size="xl"
-        title={editingWarehouse ? 'Chỉnh sửa thông tin điểm kí gửi' : 'Mở điểm kí gửi mới'}
+        title={editingWarehouse ? 'Chỉnh sửa thông tin điểm ký gửi' : 'Mở điểm ký gửi mới'}
       >
         <form onSubmit={handleSave} className="space-y-5">
-          {/* ===== Tên điểm kí gửi (full width) ===== */}
+          {/* ===== Tên điểm ký gửi (full width) ===== */}
           <div className="p-4 rounded-2xl border border-[#DDE5D9] bg-[#FBFDFB] space-y-3.5">
             <div className="flex items-center gap-2 text-xs font-bold text-[#1F2A37]">
               <span className="material-symbols-outlined text-[18px] text-[#006B2C]">store</span>
-              <span>Thông tin điểm kí gửi</span>
+              <span>Thông tin điểm ký gửi</span>
             </div>
             <Input
-              label="Tên điểm kí gửi"
+              label="Tên điểm ký gửi"
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Ví dụ: Điểm kí gửi Tân Bình - Chi nhánh số 5"
+              placeholder="Ví dụ: Điểm ký gửi Tân Bình - Chi nhánh số 5"
             />
           </div>
 
@@ -878,7 +878,7 @@ export default function AdminWarehousesView({ onLogAction }) {
               loading={isSubmitting}
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Đang lưu...' : (editingWarehouse ? 'Lưu cập nhật' : 'Tạo điểm kí gửi mới')}
+              {isSubmitting ? 'Đang lưu...' : (editingWarehouse ? 'Lưu cập nhật' : 'Tạo điểm ký gửi mới')}
             </Button>
           </div>
         </form>
@@ -894,18 +894,18 @@ export default function AdminWarehousesView({ onLogAction }) {
               </div>
               <div className="flex-1">
                 <h3 className="text-base font-bold text-[#1F2A37] font-heading">
-                  Chưa thể ẩn điểm kí gửi này!
+                  Chưa thể ẩn điểm ký gửi này!
                 </h3>
                 <p className="text-xs text-[#5B6776] mt-1 leading-relaxed">
-                  Theo quy định vận hành của ReHome, chỉ được phép ẩn điểm kí gửi khi{' '}
-                  <strong className="text-[#1F2A37]">hết toàn bộ hàng kí gửi</strong> đang lưu giữ.
+                  Theo quy định vận hành của ReHome, chỉ được phép ẩn điểm ký gửi khi{' '}
+                  <strong className="text-[#1F2A37]">hết toàn bộ hàng ký gửi</strong> đang lưu giữ.
                 </p>
               </div>
             </div>
 
             <div className="p-3.5 bg-[#F6F9F4] rounded-xl border border-[#DDE5D9] text-xs space-y-2">
               <div className="flex justify-between">
-                <span className="text-[#5B6776]">Điểm kí gửi:</span>
+                <span className="text-[#5B6776]">Điểm ký gửi:</span>
                 <span className="font-bold text-[#1F2A37]">{stockBlockModal.name}</span>
               </div>
               <div className="flex justify-between">
@@ -923,7 +923,7 @@ export default function AdminWarehousesView({ onLogAction }) {
             </div>
 
             <p className="text-[11px] text-[#5B6776] italic">
-              Vui lòng điều chuyển sản phẩm sang điểm kí gửi khác hoặc hoàn tất thanh lý toàn bộ hàng hóa
+              Vui lòng điều chuyển sản phẩm sang điểm ký gửi khác hoặc hoàn tất thanh lý toàn bộ hàng hóa
               trước khi tiến hành đóng hoặc ẩn địa điểm ký gửi.
             </p>
 

@@ -330,7 +330,7 @@ function ProfileSummary({ user, isAdmin, setActiveTab }) {
           </Badge>
         ) : (
           <Badge variant="success" className="bg-[#ECFDF3] text-[#006B2C] border-[#ABEFC6] font-bold">
-            Nhân viên điểm kí gửi
+            Nhân viên điểm ký gửi
           </Badge>
         )}
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF3] text-[#006B2C]">

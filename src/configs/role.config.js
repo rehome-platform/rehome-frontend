@@ -15,7 +15,7 @@
 export const ROLES = {
   ADMIN: "admin",
   MODERATOR: "moderator",
-  STAFF: "moderator", // Alias cho nhân viên điểm kí gửi
+  STAFF: "moderator", // Alias cho nhân viên điểm ký gửi
   // Các đối tượng tài khoản được quản lý trong hệ thống Admin/Moderator:
   ORGANIZER: "organization",
   MEMBER: "member",
@@ -23,8 +23,8 @@ export const ROLES = {
 
 export const ROLE_LABELS = {
   [ROLES.ADMIN]: "Quản trị viên",
-  [ROLES.MODERATOR]: "Nhân viên điểm kí gửi",
-  staff: "Nhân viên điểm kí gửi",
+  [ROLES.MODERATOR]: "Nhân viên điểm ký gửi",
+  staff: "Nhân viên điểm ký gửi",
   [ROLES.ORGANIZER]: "Tổ chức từ thiện",
   [ROLES.MEMBER]: "Thành viên",
 };

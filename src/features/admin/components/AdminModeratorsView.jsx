@@ -534,7 +534,7 @@ export default function AdminModeratorsView({ onLogAction }) {
           </div>
 
           <div className="p-4 border-t border-[#DDE5D9] text-xs text-[#5B6776]">
-            <span>Hiển thị {moderators.length} nhân viên điểm kí gửi trong toàn hệ thống</span>
+            <span>Hiển thị {moderators.length} nhân viên điểm ký gửi trong toàn hệ thống</span>
           </div>
         </div>
       )}

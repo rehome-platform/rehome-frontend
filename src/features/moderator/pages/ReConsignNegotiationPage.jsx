@@ -317,7 +317,7 @@ function Negotiation({ sku }) {
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-5">
-              <Card title="Món đang ở điểm kí gửi">
+              <Card title="Món đang ở điểm ký gửi">
                 <div className="flex items-start justify-between gap-2 flex-wrap">
                   <div>
                     <h2 className="text-lg font-bold">{product.name}</h2>

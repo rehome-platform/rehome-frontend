@@ -343,7 +343,7 @@ export default function AdminAuditLogsView({ dynamicLogs = [] }) {
       return (
         <span className="inline-flex items-center gap-1 text-[#D97706] font-semibold">
           <span className="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0"></span>
-          <span className="truncate">Ẩn điểm kí gửi</span>
+          <span className="truncate">Ẩn điểm ký gửi</span>
         </span>
       );
     }
@@ -453,7 +453,7 @@ export default function AdminAuditLogsView({ dynamicLogs = [] }) {
               <option value="ALL">Vai trò: Tất cả</option>
               <option value="MEMBER">Thành viên</option>
               <option value="ORGANIZATION">Tổ chức</option>
-              <option value="MODERATOR">Nhân viên điểm kí gửi</option>
+              <option value="MODERATOR">Nhân viên điểm ký gửi</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
 

@@ -86,7 +86,7 @@ describe('Admin Violation Report Flow (Audit Logs & Moderator PROPOSE_BAN)', () 
       expect(screen.getAllByText(/Đề xuất khóa tổ chức/i).length).toBeGreaterThan(0);
     });
 
-    expect(screen.getAllByText('Nhân viên điểm kí gửi').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Nhân viên điểm ký gửi').length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText('MODERATOR')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Xem chi tiết nhật ký/i }));

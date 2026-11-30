@@ -193,7 +193,7 @@ describe('Admin dashboard - tab Doanh thu', () => {
     expect(screen.queryByText('Đối soát: Khớp')).not.toBeInTheDocument();
     expect(screen.queryByText('Tồn Kho Trong Kho Hàng')).not.toBeInTheDocument();
     // Bảng món đã bán chỉ còn bảng, không còn 3 thẻ tóm tắt theo kỳ
-    expect(screen.queryByText('Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Kí Gửi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Ký Gửi')).not.toBeInTheDocument();
     expect(screen.queryByText('Kỳ 1 (1–30 ngày · 10%)')).not.toBeInTheDocument();
     expect(adminApi.getFundLedger).not.toHaveBeenCalled();
     expect(adminApi.getFundReconciliation).not.toHaveBeenCalled();

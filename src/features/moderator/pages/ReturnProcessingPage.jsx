@@ -215,7 +215,7 @@ export default function ReturnProcessingPage() {
                 <div>
                   <span className="text-xs text-textSecondary">Yêu cầu trả hàng · </span>
                   <span className="text-sm font-bold text-text">
-                    {getReturnPrimaryLabel(model.selectedItem)} · kiểm tra hàng về điểm kí gửi
+                    {getReturnPrimaryLabel(model.selectedItem)} · kiểm tra hàng về điểm ký gửi
                   </span>
                 </div>
               </div>

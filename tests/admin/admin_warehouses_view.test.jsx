@@ -72,14 +72,14 @@ describe('AdminWarehousesView component', () => {
     renderComponent();
 
     await screen.findByText('Kho Quận 7');
-    const openBtn = screen.getByText('Thêm điểm kí gửi mới');
+    const openBtn = screen.getByText('Thêm điểm ký gửi mới');
     fireEvent.click(openBtn);
 
-    expect(await screen.findByText('Mở điểm kí gửi mới')).toBeInTheDocument();
+    expect(await screen.findByText('Mở điểm ký gửi mới')).toBeInTheDocument();
     expect(adminApi.getProvinces).toHaveBeenCalled();
 
     // Điền tên
-    const nameInput = screen.getByPlaceholderText('Ví dụ: Điểm kí gửi Tân Bình - Chi nhánh số 5');
+    const nameInput = screen.getByPlaceholderText('Ví dụ: Điểm ký gửi Tân Bình - Chi nhánh số 5');
     fireEvent.change(nameInput, { target: { value: 'Kho Tân Bình' } });
 
     // Chọn Tỉnh/Thành
@@ -105,7 +105,7 @@ describe('AdminWarehousesView component', () => {
     fireEvent.change(lngInput, { target: { value: '106.6527' } });
 
     // Submit
-    const submitBtn = screen.getByText('Tạo điểm kí gửi mới');
+    const submitBtn = screen.getByText('Tạo điểm ký gửi mới');
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -146,8 +146,8 @@ describe('AdminWarehousesView component', () => {
   it('does not submit an incomplete two-level address', async () => {
     renderComponent();
     await screen.findByText('Kho Quận 7');
-    fireEvent.click(screen.getByText('Thêm điểm kí gửi mới'));
-    const name = await screen.findByPlaceholderText('Ví dụ: Điểm kí gửi Tân Bình - Chi nhánh số 5');
+    fireEvent.click(screen.getByText('Thêm điểm ký gửi mới'));
+    const name = await screen.findByPlaceholderText('Ví dụ: Điểm ký gửi Tân Bình - Chi nhánh số 5');
     fireEvent.change(name, { target: { value: 'Kho mới' } });
     const street = screen.getByPlaceholderText('Số nhà, tên đường (ví dụ: 123 Nguyễn Thị Thập)');
     fireEvent.change(street, { target: { value: '12 ABC' } });
@@ -170,7 +170,7 @@ describe('AdminWarehousesView component', () => {
 
     renderComponent();
     await screen.findByText('Kho Quận 7');
-    fireEvent.click(screen.getByText('Thêm điểm kí gửi mới'));
+    fireEvent.click(screen.getByText('Thêm điểm ký gửi mới'));
 
     const geoBtn = await screen.findByText(/Lấy vị trí hiện tại/i);
     fireEvent.click(geoBtn);

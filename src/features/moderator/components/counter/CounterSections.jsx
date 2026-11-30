@@ -599,11 +599,11 @@ export function CounterIdentityPanel({ selected, results, confirmed, confirmIden
           </p>
         </div>
         <div>
-          <p className="text-[10px] text-[#717971] uppercase font-bold">Đến điểm kí gửi gần nhất</p>
+          <p className="text-[10px] text-[#717971] uppercase font-bold">Đến điểm ký gửi gần nhất</p>
           <p className="font-medium text-[#191C19] mt-0.5">
             {selected.lastWarehouseVisit
               ? new Date(selected.lastWarehouseVisit).toLocaleDateString('vi-VN')
-              : 'Lần đầu đến điểm kí gửi'}
+              : 'Lần đầu đến điểm ký gửi'}
           </p>
         </div>
         <div>
@@ -620,7 +620,7 @@ export function CounterIdentityPanel({ selected, results, confirmed, confirmIden
     
       <div className="rounded-xl border border-[#8a8a8a] bg-[#fcfdfc] p-4 space-y-2">
         <h3 className="text-xs font-bold text-[#191C19] uppercase tracking-wide">
-          Đang ký gửi tại điểm kí gửi này · {selected.activeConsignments?.length || 0} món
+          Đang ký gửi tại điểm ký gửi này · {selected.activeConsignments?.length || 0} món
         </h3>
         {selected.activeConsignments && selected.activeConsignments.length > 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -636,7 +636,7 @@ export function CounterIdentityPanel({ selected, results, confirmed, confirmIden
             })}
           </div>
         ) : (
-          <p className="text-xs text-[#717971]">Không có món hàng nào đang ký gửi tại điểm kí gửi này.</p>
+          <p className="text-xs text-[#717971]">Không có món hàng nào đang ký gửi tại điểm ký gửi này.</p>
         )}
       </div>
     

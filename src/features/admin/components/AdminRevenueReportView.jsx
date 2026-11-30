@@ -156,7 +156,7 @@ export default function AdminRevenueReportView({ from, to, dashboardData = {}, s
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-extrabold text-[#1F2A37] font-heading">
-                Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Kí Gửi
+                Báo Cáo Doanh Thu Nền Tảng Theo Kỳ Ký Gửi
               </h2>
               <p className="text-xs text-[#5B6776] mt-0.5">
                 Doanh thu hoa hồng được chốt lũy tiến (10% - 15% - 20%) cho các đơn hoàn thành ({dashboardData.totalSoldItemsCount || 0} món · Biên nền tảng {dashboardData.netProfitMarginPercent || 0}%)

@@ -94,7 +94,7 @@ const TABS = [
     id: 'operations',
     label: '5. Vận hành & Cộng đồng',
     icon: 'warehouse',
-    title: 'Vận Hành Điểm Kí Gửi, Tổ Chức & Cộng Đồng',
+    title: 'Vận Hành Điểm Ký Gửi, Tổ Chức & Cộng Đồng',
     description: 'Hạn mức chiến dịch gây quỹ và lưu trữ hồ sơ pháp lý.',
     fields: [
       { group: 'operationsAndCommunity', field: 'taskAutoReleaseHours', label: 'Thời gian cảnh báo quá hạn việc (giờ)' },

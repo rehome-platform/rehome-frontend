@@ -500,7 +500,7 @@ function AccountsFilters({
           <option value="ALL">Vai trò: Tất cả</option>
           <option value="member">Thành viên</option>
           <option value="organizer">Tổ chức từ thiện</option>
-          <option value="moderator">Nhân viên điểm kí gửi</option>
+          <option value="moderator">Nhân viên điểm ký gửi</option>
         </select>
 
         <select

@@ -89,7 +89,7 @@ export default function ConsignmentDetailPage() {
   return (
     <Page
       title={model.form?.name ? `Chi tiết ký gửi · ${model.form.name}` : `Chi tiết ký gửi ${model.formId}`}
-      subtitle={`Mã đơn: ${model.formId} · Điểm kí gửi ReHome`}
+      subtitle={`Mã đơn: ${model.formId} · Điểm ký gửi ReHome`}
       actions={
         <div className="flex items-center gap-2">
           {model.form?.claimedBy && model.owned && !model.resource.error && (

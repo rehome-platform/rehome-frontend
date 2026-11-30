@@ -91,7 +91,7 @@ async function fetchUserProfileFromBackend(claims, loginHint = {}) {
 }
 
 async function fetchAccount() {
-  // 1. Gọi /api/account/me để lấy thông tin tài khoản, quyền hạn và điểm kí gửi từ backend
+  // 1. Gọi /api/account/me để lấy thông tin tài khoản, quyền hạn và điểm ký gửi từ backend
   try {
     const res = await baseApi.get(API_ENDPOINTS.AUTH.ME);
     const result = unwrapResponse(res.data);
@@ -106,7 +106,7 @@ async function fetchAccount() {
 }
 
 async function fetchModeratorWarehouse() {
-  // Fallback gọi /warehouses/moderator khi /api/account/me chưa đính kèm thông tin điểm kí gửi
+  // Fallback gọi /warehouses/moderator khi /api/account/me chưa đính kèm thông tin điểm ký gửi
   try {
     const res = await baseApi.get(API_ENDPOINTS.MODERATOR.MY_WAREHOUSES);
     const result = unwrapResponse(res.data);

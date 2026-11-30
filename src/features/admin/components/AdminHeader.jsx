@@ -23,7 +23,7 @@ export default function AdminHeader({ activeTitle, onOpenMobile }) {
     if (path.startsWith('/admin/users')) return 'Quản lý tài khoản';
     if (path.startsWith('/admin/moderators')) return 'Quản lý nhân sự';
     if (path.startsWith('/admin/ban-proposals')) return 'Đề xuất khóa tài khoản';
-    if (path.startsWith('/admin/warehouses')) return 'Quản lý điểm kí gửi ReHome';
+    if (path.startsWith('/admin/warehouses')) return 'Quản lý điểm ký gửi ReHome';
     if (path.startsWith('/admin/configs')) return 'Cấu hình tham số hệ thống';
     if (path.startsWith('/admin/audit-logs')) return 'Nhật ký hệ thống';
     if (path.startsWith('/admin/content-reviews')) return 'Kiểm duyệt nội dung';

@@ -35,9 +35,9 @@ describe('roleLabels dictionary', () => {
     expect(getRoleLabel('[ROLE_ADMIN]')).toBe('Quản trị viên');
     expect(getRoleLabel('ROLE_ADMIN')).toBe('Quản trị viên');
     expect(getRoleLabel('admin')).toBe('Quản trị viên');
-    expect(getRoleLabel('[ROLE_MODERATOR]')).toBe('Nhân viên điểm kí gửi');
-    expect(getRoleLabel('moderator')).toBe('Nhân viên điểm kí gửi');
-    expect(getRoleLabel('staff')).toBe('Nhân viên điểm kí gửi');
+    expect(getRoleLabel('[ROLE_MODERATOR]')).toBe('Nhân viên điểm ký gửi');
+    expect(getRoleLabel('moderator')).toBe('Nhân viên điểm ký gửi');
+    expect(getRoleLabel('staff')).toBe('Nhân viên điểm ký gửi');
     expect(getRoleLabel('MEMBER')).toBe('Thành viên');
     expect(getRoleLabel('ORGANIZATION')).toBe('Tổ chức');
     expect(getRoleLabel('SYSTEM')).toBe('Hệ thống');

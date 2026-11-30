@@ -25,8 +25,8 @@ function readInitialSidebarState() {
 }
 
 /**
- * Layout chuyên biệt dành cho Nhân viên Điểm kí gửi / Kiểm duyệt viên (Moderator)
- * Thao tác nghiệp vụ tại điểm kí gửi tập trung ReHome
+ * Layout chuyên biệt dành cho Nhân viên Điểm ký gửi / Kiểm duyệt viên (Moderator)
+ * Thao tác nghiệp vụ tại điểm ký gửi tập trung ReHome
  */
 export default function ModeratorLayout({ children, apiColors = true }) {
   const location = useLocation();
@@ -129,15 +129,15 @@ export default function ModeratorLayout({ children, apiColors = true }) {
     },
     { scope: containerRef, dependencies: [isSidebarCollapsed] }
   );
-  const warehouseName = formatWarehouseDisplayName(user?.warehouseName || user?.warehouse?.name) || 'Chưa có thông tin điểm kí gửi';
+  const warehouseName = formatWarehouseDisplayName(user?.warehouseName || user?.warehouse?.name) || 'Chưa có thông tin điểm ký gửi';
   const onPath = (...prefixes) =>
     prefixes.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
 
   const navGroups = [
     {
-      label: 'Vận hành điểm kí gửi',
+      label: 'Vận hành điểm ký gửi',
       items: [
-        { to: '/moderator', label: 'Trang chủ điểm kí gửi', icon: 'dashboard', active: location.pathname === '/moderator' },
+        { to: '/moderator', label: 'Trang chủ điểm ký gửi', icon: 'dashboard', active: location.pathname === '/moderator' },
         {
           to: '/moderator/queue',
           label: 'Hàng đợi công việc',
@@ -175,12 +175,12 @@ export default function ModeratorLayout({ children, apiColors = true }) {
         { to: '/moderator/verifications', label: 'Hồ sơ tổ chức', icon: 'verified_user', active: onPath('/moderator/verifications') },
         { to: '/moderator/reports', label: 'Báo cáo vi phạm', icon: 'flag', active: onPath('/moderator/reports') },
         { to: '/moderator/categories', label: 'Danh mục & thương hiệu', icon: 'category', active: onPath('/moderator/categories') },
-        { to: '/moderator/inbox', label: 'Hộp thư điểm kí gửi', icon: 'chat', active: onPath('/moderator/inbox') },
+        { to: '/moderator/inbox', label: 'Hộp thư điểm ký gửi', icon: 'chat', active: onPath('/moderator/inbox') },
       ],
     },
   ];
   const navItems = navGroups.flatMap((group) => group.items);
-  const currentLabel = navItems.find((item) => item.active)?.label || 'Bảng điều khiển điểm kí gửi';
+  const currentLabel = navItems.find((item) => item.active)?.label || 'Bảng điều khiển điểm ký gửi';
   const submitSearch = (event) => {
     event.preventDefault();
     const value = skuQuery.trim();
@@ -219,7 +219,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
         {/* Brand Header */}
         <div className={`h-16 flex items-center ${isSidebarCollapsed ? 'px-5 lg:justify-center lg:px-3' : 'justify-between px-5'} border-b border-neutral bg-surface shrink-0 overflow-hidden`}>
           <div className={isSidebarCollapsed ? 'lg:hidden' : ''}>
-            <Logo size="sm" to="/moderator" subtitle="Bảng điều khiển điểm kí gửi" />
+            <Logo size="sm" to="/moderator" subtitle="Bảng điều khiển điểm ký gửi" />
           </div>
           {isSidebarCollapsed && (
             <div className="hidden lg:flex items-center justify-center">
@@ -229,7 +229,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
         </div>
 
         {/* Navigation list */}
-        <nav aria-label="Điều hướng điểm kí gửi" className={`flex-1 ${isSidebarCollapsed ? 'p-4 lg:px-2.5 lg:py-4' : 'p-4'} space-y-4 overflow-y-auto overflow-x-hidden`}>
+        <nav aria-label="Điều hướng điểm ký gửi" className={`flex-1 ${isSidebarCollapsed ? 'p-4 lg:px-2.5 lg:py-4' : 'p-4'} space-y-4 overflow-y-auto overflow-x-hidden`}>
           {navGroups.map((group, groupIndex) => (
             <div key={group.label} className={groupIndex > 0 && isSidebarCollapsed ? 'lg:pt-3 lg:border-t lg:border-neutral/70 space-y-1' : 'space-y-1'}>
               <p
@@ -346,8 +346,8 @@ export default function ModeratorLayout({ children, apiColors = true }) {
                 type="search"
                 value={skuQuery}
                 onChange={(event) => setSkuQuery(event.target.value)}
-                aria-label="Tìm Mã hàng hóa tại điểm kí gửi"
-                placeholder="Tìm Mã hàng hóa tại điểm kí gửi…"
+                aria-label="Tìm Mã hàng hóa tại điểm ký gửi"
+                placeholder="Tìm Mã hàng hóa tại điểm ký gửi…"
                 className="w-60 rounded-xl border border-neutral bg-background/50 pl-8 pr-3 py-1.5 text-xs text-text placeholder:text-textSecondary focus:bg-surface focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
               />
             </form>
@@ -357,7 +357,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
               logout={logout}
               loggingOut={loggingOut}
               roleLabel={getRoleLabel(user?.role || 'MODERATOR')}
-              subtitle={user?.memberCode || user?.email || 'Nhân viên điểm kí gửi'}
+              subtitle={user?.memberCode || user?.email || 'Nhân viên điểm ký gửi'}
               dropdownId="moderator-account-dropdown"
             />
           </div>

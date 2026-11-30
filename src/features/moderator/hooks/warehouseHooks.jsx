@@ -89,7 +89,7 @@ function ScopedSession({ user, warehouse, children }) {
       cache,
       warehouse: {
         ...warehouse,
-        name: formatWarehouseDisplayName(warehouse.name) || (isFixtureMode ? 'Điểm kí gửi A · dữ liệu thử' : 'Chưa có thông tin điểm kí gửi'),
+        name: formatWarehouseDisplayName(warehouse.name) || (isFixtureMode ? 'Điểm ký gửi A · dữ liệu thử' : 'Chưa có thông tin điểm ký gửi'),
       },
     }),
     [scope, user, identity, controller, cache, warehouse.id, warehouse.name],

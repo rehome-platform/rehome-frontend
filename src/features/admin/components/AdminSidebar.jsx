@@ -67,7 +67,7 @@ export default function AdminSidebar({
         {
           id: 'warehouses',
           path: '/admin/warehouses',
-          label: 'Quản lý điểm kí gửi',
+          label: 'Quản lý điểm ký gửi',
           icon: 'warehouse',
         },
         {

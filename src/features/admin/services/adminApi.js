@@ -144,7 +144,7 @@ export const adminApi = {
     return unwrap(res);
   },
 
-  // 3. Quản lý Điểm kí gửi (Kho)
+  // 3. Quản lý Điểm ký gửi (Kho)
   async getWarehouses(status) {
     const params = {};
     if (status && status !== 'ALL') params.status = status;
