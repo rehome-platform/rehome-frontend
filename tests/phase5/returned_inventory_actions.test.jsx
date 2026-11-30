@@ -96,10 +96,11 @@ describe('Task 5: Returned item ("Đã bàn giao") management in WarehouseInvent
     expect(within(lostRow).queryByText('Chờ chọn phương án xử lý')).not.toBeInTheDocument();
     expect(within(lostRow).queryByRole('button', { name: 'Đăng bán lại' })).not.toBeInTheDocument();
 
-    // Open relist modal, select single option, double-click confirm -> single applyItemAction call
+    // Open relist modal, verify all 3 options, select RELIST, double-click confirm -> single applyItemAction call
     fireEvent.click(relistBtn);
     await screen.findByText(/Chọn phương án xử lý món hàng/i);
-    expect(screen.queryByText(/Hoàn trả cho người ký gửi/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Hoàn trả cho người ký gửi/i)).toBeInTheDocument();
+    expect(screen.getByText(/Loại bỏ \/ Tiêu hủy/i)).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Đăng bán lại \(Đăng bán liền\)/i));
 
     const confirmBtn = screen.getByRole('button', { name: 'Xác nhận xử lý' });
