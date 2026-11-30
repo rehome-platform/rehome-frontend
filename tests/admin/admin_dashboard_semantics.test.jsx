@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import AdminDashboardPage from '../../src/features/admin/pages/AdminDashboardPage.jsx';
 import adminApi from '../../src/features/admin/services/adminApi.js';
+import membershipAdminApi from '../../src/features/admin/services/membershipAdminApi.js';
 import ToastContext, { ToastProvider } from '../../src/context/ToastContext.jsx';
 
 vi.mock('../../src/features/admin/services/adminApi.js', () => ({
@@ -23,6 +24,14 @@ vi.mock('../../src/features/admin/services/adminApi.js', () => ({
     getAccountGrowthTotal: vi.fn(),
   },
 }));
+
+vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => {
+  const api = {
+    getMembershipStats: vi.fn(),
+    getPlans: vi.fn(),
+  };
+  return { default: api, membershipAdminApi: api };
+});
 
 const dashboard = {
   revenue: 1000000,
@@ -129,7 +138,13 @@ beforeEach(() => {
     ],
   });
 
-  vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:dashboard'), revokeObjectURL: vi.fn() });
+  membershipAdminApi.getMembershipStats.mockResolvedValue({ totalRevenue: 0 });
+  membershipAdminApi.getPlans.mockResolvedValue([]);
+
+  class MockURL extends URL {}
+  MockURL.createObjectURL = vi.fn(() => 'blob:dashboard');
+  MockURL.revokeObjectURL = vi.fn();
+  vi.stubGlobal('URL', MockURL);
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 });
 
@@ -139,17 +154,17 @@ afterEach(() => {
 });
 
 describe('Admin dashboard structure', () => {
-  it('has three tabs - Doanh thu, Người dùng, Kho - and opens on Doanh thu', async () => {
+  it('has three tabs - Doanh thu, Người dùng, Địa điểm ký gửi - and opens on Doanh thu', async () => {
     mountDashboard();
 
     expect(screen.getAllByRole('tab').map((t) => t.textContent.trim())).toEqual([
       'payments' + 'Doanh thu',
       'group' + 'Người dùng',
-      'warehouse' + 'Kho',
+      'warehouse' + 'Địa điểm ký gửi',
     ]);
     expect(tab(/Doanh thu/)).toHaveAttribute('aria-selected', 'true');
     expect(tab(/Người dùng/)).toHaveAttribute('aria-selected', 'false');
-    expect(tab(/Kho/)).toHaveAttribute('aria-selected', 'false');
+    expect(tab(/Địa điểm ký gửi/)).toHaveAttribute('aria-selected', 'false');
     await screen.findByText('Tiền đang giữ hộ');
   });
 });
@@ -159,13 +174,17 @@ describe('Admin dashboard - tab Doanh thu', () => {
     mountDashboard();
 
     const revenueCard = (await screen.findByText('Doanh thu nền tảng')).closest('div.rounded-2xl');
-    expect(within(revenueCard).getByText(/125\.000/)).toBeInTheDocument();
-    expect(within(revenueCard).getByText('Hoa hồng và phí rút hàng đã thu, chưa trừ chi đền bù')).toBeVisible();
+    expect(within(revenueCard).getByText(/125\.000\s*đ/)).toBeInTheDocument();
+    expect(
+      within(revenueCard).getByText(
+        'Hoa hồng, phí rút hàng, phí gửi lại hàng trả và gói thành viên đã thu, chưa trừ chi đền bù'
+      )
+    ).toBeVisible();
     const heldCard = screen.getByText('Tiền đang giữ hộ').closest('div.rounded-2xl');
-    expect(within(heldCard).getByText(/4\.500\.000/)).toBeInTheDocument();
+    expect(within(heldCard).getByText(/4\.500\.000\s*đ/)).toBeInTheDocument();
   });
 
-  it('shows no explanatory sentence, revenue-ratio line or order-count line around the cards', async () => {
+  it('shows no removed explanatory sentence, revenue-ratio line or order-count line around the cards', async () => {
     mountDashboard();
     await screen.findByText('Tiền đang giữ hộ');
     await screen.findByText('Bàn gỗ');
@@ -174,11 +193,6 @@ describe('Admin dashboard - tab Doanh thu', () => {
     expect(screen.queryByText(/luôn là số hiện tại/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Tỷ lệ doanh thu nền tảng/)).not.toBeInTheDocument();
     expect(screen.queryByText(/đơn đang xử lý/)).not.toBeInTheDocument();
-    // Hai thẻ không còn dòng chân thẻ (đường kẻ + biểu tượng + số liệu phụ)
-    for (const label of ['Doanh thu nền tảng', 'Tiền đang giữ hộ']) {
-      const card = screen.getByText(label).closest('div.rounded-2xl');
-      expect(card.querySelector('.border-t')).toBeNull();
-    }
   });
 
   it('no longer shows revenue breakdown, fund balance, orders-paid card, or the ledger here', async () => {
@@ -462,9 +476,9 @@ describe('Admin dashboard - tab Người dùng', () => {
     expect(within(card).getByText('17')).toBeInTheDocument();
     expect(within(card).getByText('Tổng tài khoản')).toBeInTheDocument();
     // Chú giải: tên nhóm, số lượng và tỷ lệ (12/17 = 71%, 3/17 = 18%, 2/17 = 12%)
-    expect(within(card).getByText('Member').parentElement.parentElement).toHaveTextContent('1271%');
+    expect(within(card).getByText('Thành viên').parentElement.parentElement).toHaveTextContent('1271%');
     expect(within(card).getByText('Tổ chức').parentElement.parentElement).toHaveTextContent('318%');
-    expect(within(card).getByText('Moderator').parentElement.parentElement).toHaveTextContent('212%');
+    expect(within(card).getByText('Nhân viên').parentElement.parentElement).toHaveTextContent('212%');
   });
 
   it('no longer repeats the "Member, tổ chức và Moderator" captions around the charts', async () => {
@@ -509,23 +523,23 @@ describe('Admin dashboard - tab Người dùng', () => {
     expect(screen.getByRole('combobox', { name: 'Khoảng thời gian' })).toHaveValue('MONTH');
   });
 
-  it('shows three account cards and leaves the warehouse count to the Kho tab', async () => {
+  it('shows three account cards and leaves the warehouse count to the Địa điểm ký gửi tab', async () => {
     mountDashboard();
     fireEvent.click(tab(/Người dùng/));
 
-    expect(await screen.findByText('Tổng số Member')).toBeInTheDocument();
+    expect(await screen.findByText('Tổng số thành viên')).toBeInTheDocument();
     expect(screen.getByText('Tổ chức đối tác')).toBeInTheDocument();
-    expect(screen.getByText('Nhân viên Moderator')).toBeInTheDocument();
-    expect(screen.queryByText('Điểm kho ký gửi')).not.toBeInTheDocument();
+    expect(screen.getByText('Nhân viên điểm ký gửi', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.queryByText('Địa điểm ký gửi', { selector: 'p' })).not.toBeInTheDocument();
     expect(adminApi.getWarehouses).not.toHaveBeenCalled();
   });
 });
 
-describe('Admin dashboard - tab Kho', () => {
+describe('Admin dashboard - tab Địa điểm ký gửi', () => {
   async function openWarehouseTab() {
     mountDashboard();
-    fireEvent.click(tab(/Kho/));
-    await screen.findByText('Tồn kho theo trạng thái');
+    fireEvent.click(tab(/Địa điểm ký gửi/));
+    await screen.findByText('Hàng ký gửi theo trạng thái');
   }
 
   it('loads current (unfiltered) numbers, not the revenue period', async () => {
@@ -549,7 +563,7 @@ describe('Admin dashboard - tab Kho', () => {
     const expected = {
       ON_SALE: ['Đang bán', '15 món', '63%'],
       RESERVED: ['Đang giữ chỗ', '2 món', '8%'],
-      WAREHOUSE: ['Chờ Member quyết định', '3 món', '13%'],
+      WAREHOUSE: ['Chờ thành viên quyết định', '3 món', '13%'],
       UNCLAIMED: ['Không ai nhận', '1 món', '4%'],
       RETURNED: ['Hàng trả về', '2 món', '8%'],
       PLATFORM_OWNED: ['Thuộc nền tảng', '1 món', '4%'],
@@ -572,15 +586,15 @@ describe('Admin dashboard - tab Kho', () => {
     await openWarehouseTab();
     await waitFor(() => expect(screen.getByTestId('stock-status-ON_SALE')).toBeInTheDocument());
 
-    const donut = screen.getByRole('img', { name: 'Biểu đồ tồn kho theo trạng thái' });
+    const donut = screen.getByRole('img', { name: 'Biểu đồ hàng ký gửi theo trạng thái' });
     expect(within(donut.parentElement).getByText('24')).toBeInTheDocument();
-    expect(within(donut.parentElement).getByText('món trong kho')).toBeInTheDocument();
+    expect(within(donut.parentElement).getByText('món ký gửi')).toBeInTheDocument();
     // Một lát cho mỗi trạng thái đang có hàng, cùng màu với chấm ở danh sách
     const slices = donut.querySelectorAll('circle[stroke]:not([stroke="#E9F0E5"])');
     expect([...slices].map((c) => c.querySelector('title').textContent)).toEqual([
       'Đang bán: 15',
       'Đang giữ chỗ: 2',
-      'Chờ Member quyết định: 3',
+      'Chờ thành viên quyết định: 3',
       'Không ai nhận: 1',
       'Hàng trả về: 2',
       'Thuộc nền tảng: 1',
@@ -593,7 +607,7 @@ describe('Admin dashboard - tab Kho', () => {
   it('draws a column chart of stock by consignment term', async () => {
     await openWarehouseTab();
 
-    const columns = await screen.findByRole('img', { name: 'Biểu đồ tồn kho theo kỳ ký gửi' });
+    const columns = await screen.findByRole('img', { name: 'Biểu đồ hàng ký gửi theo kỳ' });
     expect(within(columns.parentElement).getByText('12')).toBeInTheDocument();
     expect(columns.querySelectorAll('rect.chart-bar')).toHaveLength(3);
   });
@@ -601,8 +615,8 @@ describe('Admin dashboard - tab Kho', () => {
   it('shows warehouse count, overdue tasks, service rating, and stock by term', async () => {
     await openWarehouseTab();
 
-    expect(await screen.findByText('Điểm kho ký gửi')).toBeInTheDocument();
-    const warehouseCard = screen.getByText('Điểm kho ký gửi').closest('div.flex');
+    const warehouseTitle = await screen.findByText('Địa điểm ký gửi', { selector: 'p' });
+    const warehouseCard = warehouseTitle.closest('div.flex');
     await waitFor(() => expect(within(warehouseCard).getByText('2')).toBeInTheDocument());
     expect(screen.getByText('1 việc')).toBeInTheDocument();
     expect(screen.getByText('5 ★')).toBeInTheDocument();
@@ -630,10 +644,10 @@ describe('Admin dashboard - tab Kho', () => {
     const { stockByStatus: _omit, ...withoutStatus } = dashboard;
     adminApi.getDashboard.mockResolvedValue(withoutStatus);
     mountDashboard();
-    fireEvent.click(tab(/Kho/));
+    fireEvent.click(tab(/Địa điểm ký gửi/));
 
     expect(
-      await screen.findByText('Máy chủ chưa trả số liệu tồn kho theo trạng thái.')
+      await screen.findByText('Máy chủ chưa trả số liệu hàng ký gửi theo trạng thái.')
     ).toBeInTheDocument();
   });
 
@@ -647,9 +661,9 @@ describe('Admin dashboard - tab Kho', () => {
       term3StockCount: 0,
     });
     mountDashboard();
-    fireEvent.click(tab(/Kho/));
+    fireEvent.click(tab(/Địa điểm ký gửi/));
 
-    expect(await screen.findByText('Kho hàng hiện chưa có sản phẩm tồn')).toBeInTheDocument();
+    expect(await screen.findByText('Hiện chưa có sản phẩm ký gửi')).toBeInTheDocument();
   });
 
   it('shows an error with retry when the dashboard request fails', async () => {
@@ -659,9 +673,9 @@ describe('Admin dashboard - tab Kho', () => {
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce(dashboard);
     mountDashboard();
-    fireEvent.click(tab(/Kho/));
+    fireEvent.click(tab(/Địa điểm ký gửi/));
 
-    expect(await screen.findByText('Không thể tải số liệu kho hàng.')).toBeInTheDocument();
+    expect(await screen.findByText('Không thể tải số liệu hàng ký gửi.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByTestId('stock-status-ON_SALE')).toBeInTheDocument();
   });

@@ -20,9 +20,9 @@ describe('ComparisonBadge', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows "Mới" when the previous period was zero but this period is not', () => {
+  it('shows "+X" delta when the previous period was zero but this period is not', () => {
     render(<ComparisonBadge current={50000} previous={0} label="tháng trước" />);
-    expect(screen.getByText('Mới so với tháng trước')).toBeInTheDocument();
+    expect(screen.getByText('+50.000 so với tháng trước')).toBeInTheDocument();
   });
 
   it('renders nothing when both periods are zero', () => {
@@ -50,7 +50,7 @@ describe('ComparisonBadge', () => {
   it('shows a neutral "0.0%" (never "-0.0%") when the change is negligible', () => {
     render(<ComparisonBadge current={99.97} previous={100} label="tháng trước" />);
     const badge = screen.getByText('0.0% so với tháng trước');
-    expect(badge).toHaveClass('text-[#717971]');
+    expect(badge).toHaveClass('text-[#5B6776]');
     expect(badge.querySelector('.material-symbols-outlined')).toHaveTextContent('trending_flat');
     expect(screen.queryByText(/-0\.0%/)).not.toBeInTheDocument();
   });
