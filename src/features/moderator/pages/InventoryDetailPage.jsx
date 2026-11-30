@@ -313,6 +313,14 @@ export default function InventoryDetailPage() {
                     Hoa hồng kỳ 1/2/3: {termAndRates.commissionTerm1}% / {termAndRates.commissionTerm2}% / {termAndRates.commissionTerm3}% · Đền xuống cấp (nhận lại): {termAndRates.degradedCompensationRatePercent}%
                   </span>
                 </div>
+                <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
+                  <span className="w-28 text-[#5f5f5f] flex-shrink-0">Trạng thái tem:</span>
+                  {data.labelPrintedAt ? (
+                    <span className="font-semibold text-[#006B2C]">Đã in lúc {date(data.labelPrintedAt)}</span>
+                  ) : (
+                    <span className="font-semibold text-[#B54708]">Chưa xác nhận in tem</span>
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-[#e5e5e5]">
@@ -532,7 +540,15 @@ export default function InventoryDetailPage() {
       })()}
 
           {/* Modal In tem mã vạch SKU */}
-          <BarcodePrintModal isOpen={print} onClose={() => setPrint(false)} item={data} />
+          <BarcodePrintModal
+            isOpen={print}
+            onClose={() => setPrint(false)}
+            item={data}
+            onMarkedPrinted={() => {
+              cache?.invalidate(['print-queue:', 'inventory:', 'history:']);
+              product.refresh();
+            }}
+          />
 
           {/* Modal Chỉnh sửa thông tin sản phẩm */}
           <ProductEditModal
