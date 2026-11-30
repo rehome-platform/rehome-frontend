@@ -38,6 +38,7 @@ const TABS = [
       { group: 'consignment', field: 'maxRenewals', label: 'Số lần gia hạn tối đa' },
       { group: 'consignment', field: 'freeWithdrawalDays', label: 'Cửa sổ rút hàng miễn phí (ngày)' },
       { group: 'consignment', field: 'unclaimedDeadlineDays', label: 'Hạn chọn xử lý cuối kỳ (ngày)' },
+      { group: 'consignment', field: 'degradedItemDecisionDays', label: 'Hạn chọn xử lý hàng xuống cấp (ngày)' },
       { group: 'consignment', field: 'reConsignConfirmDays', label: 'Hạn Member xác nhận giá ký gửi lại (ngày)' },
       { group: 'consignment', field: 'reConsignMaxCounterRounds', label: 'Số lượt trả giá tối đa khi ký gửi lại' },
       { group: 'consignment', field: 'reConsignModeratorResponseDays', label: 'Hạn Moderator phản hồi trả giá (ngày)' },

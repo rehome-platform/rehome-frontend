@@ -8,26 +8,64 @@ import baseApi from "../../../../services/baseApi.js";
 import { API_BASE_URL } from "../../../../configs/api.config.js";
 import { TABLE_COLUMN_LABELS } from "../../../../constants/tableColumns.js";
 import { hasValidTaxCode } from "../../hooks/useOrgVerification.jsx";
+import orgVerificationService from "../../services/orgVerificationApi.js";
 
 gsap.registerPlugin(useGSAP);
 
-function resolveLegalChangeDocUrl(change) {
-  if (!change) return null;
-  const direct =
-    change.documentUrl ||
-    change.fileUrl ||
-    change.legalFileUrl ||
-    change.attachmentUrl ||
-    change.documents?.[0]?.url ||
-    change.documents?.[0]?.fileUrl;
-  if (direct) return direct;
+function hasValidLegalChange(chg) {
+  if (!chg) return false;
+  if (typeof chg.hasValidChange === 'boolean') return chg.hasValidChange;
+  return Boolean(String(chg.fieldChanged ?? chg.field ?? '').trim());
+}
 
-  const orgId = change.organizationId || change.orgId;
-  const fileKey = change.fileName || change.legalFileName || change.documentId || change.fileId || change.requestId || change.id;
-  if (orgId && fileKey) {
-    return `/api/organizations/${encodeURIComponent(orgId)}/legal-files/${encodeURIComponent(fileKey)}`;
+function extractLegalChangeDocuments(detail, fallbackItem) {
+  const seen = new Set();
+  const docs = [];
+  const pushDoc = (title, subtitle, url) => {
+    const cleanUrl = typeof url === 'string' ? url.trim() : '';
+    if (!cleanUrl || seen.has(cleanUrl)) return;
+    seen.add(cleanUrl);
+    docs.push({ title, subtitle, url: cleanUrl });
+  };
+
+  const sources = [detail, fallbackItem].filter(Boolean);
+  for (const src of sources) {
+    const proposed = src.proposedChanges;
+    if (proposed && typeof proposed === 'object') {
+      if (Array.isArray(proposed.documents)) {
+        for (const d of proposed.documents) {
+          pushDoc(
+            d?.docType || d?.name || 'Giấy phép / Tài liệu pháp lý',
+            [d?.docNumber, d?.issuingAuthority].filter(Boolean).join(' · ') || 'Tài liệu đính kèm',
+            d?.fileUrl || d?.url,
+          );
+        }
+      }
+      if (proposed.representative?.cccdFrontUrl) {
+        pushDoc('CCCD người đại diện (Mặt trước)', 'Ảnh giấy tờ định danh', proposed.representative.cccdFrontUrl);
+      }
+      if (proposed.representative?.cccdBackUrl) {
+        pushDoc('CCCD người đại diện (Mặt sau)', 'Ảnh giấy tờ định danh', proposed.representative.cccdBackUrl);
+      }
+    }
+
+    if (Array.isArray(src.documents)) {
+      for (const d of src.documents) {
+        pushDoc(
+          d?.docType || d?.name || 'Giấy phép / Tài liệu pháp lý',
+          [d?.docNumber, d?.issuingAuthority].filter(Boolean).join(' · ') || 'Tài liệu đính kèm',
+          d?.fileUrl || d?.url,
+        );
+      }
+    }
+
+    const directUrl = src.documentUrl || src.fileUrl || src.legalFileUrl || src.attachmentUrl;
+    if (directUrl) {
+      pushDoc('Giấy phép ĐKKD / Quyết định thay đổi', 'Tài liệu pháp lý đính kèm', directUrl);
+    }
   }
-  return null;
+
+  return docs;
 }
 
 function isProtectedLegalUrl(url) {
@@ -576,11 +614,46 @@ export function VerificationDocuments({ selectedOrg, setViewingDoc }) {
 export function VerificationLegalChanges({ legalChanges = [], handleApproveLegalChange, handleRejectLegalChange }) {
   const toast = useToast();
   const [selectedChangeModal, setSelectedChangeModal] = React.useState(null);
+  const [detailData, setDetailData] = React.useState(null);
+  const [detailLoading, setDetailLoading] = React.useState(false);
   const [previewDoc, setPreviewDoc] = React.useState(null);
   const [rejectModalTarget, setRejectModalTarget] = React.useState(null);
   const [legalRejectReason, setLegalRejectReason] = React.useState('');
   const [approveModalTarget, setApproveModalTarget] = React.useState(null);
   const [submittingAction, setSubmittingAction] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!selectedChangeModal) {
+      setDetailData(null);
+      setDetailLoading(false);
+      return undefined;
+    }
+    const targetRequestId = selectedChangeModal.requestId || selectedChangeModal.refId || selectedChangeModal.id;
+    if (!targetRequestId || typeof orgVerificationService?.getLegalChangeDetail !== 'function') {
+      setDetailData(null);
+      setDetailLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setDetailData(null);
+    setDetailLoading(true);
+    orgVerificationService
+      .getLegalChangeDetail(targetRequestId)
+      .then((res) => {
+        if (!cancelled && res && typeof res === 'object') {
+          setDetailData(res);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDetailData(null);
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedChangeModal]);
 
   const openRejectModal = (chg) => {
     setRejectModalTarget(chg);
@@ -609,7 +682,7 @@ export function VerificationLegalChanges({ legalChanges = [], handleApproveLegal
   };
 
   const confirmApproveLegalChange = async () => {
-    if (!approveModalTarget || submittingAction) return;
+    if (!approveModalTarget || submittingAction || !hasValidLegalChange(approveModalTarget)) return;
     const targetRequestId = approveModalTarget.requestId || approveModalTarget.refId || approveModalTarget.id;
     setSubmittingAction(true);
     try {
@@ -622,6 +695,11 @@ export function VerificationLegalChanges({ legalChanges = [], handleApproveLegal
       setSubmittingAction(false);
     }
   };
+
+  const isSelectedValid = hasValidLegalChange(selectedChangeModal);
+  const attachedDocs = selectedChangeModal
+    ? extractLegalChangeDocuments(detailData, selectedChangeModal)
+    : [];
 
   return (
     <div className="bg-surface border border-neutral rounded-2xl overflow-hidden shadow-sm">
@@ -643,8 +721,10 @@ export function VerificationLegalChanges({ legalChanges = [], handleApproveLegal
               </tr>
             ) : (
               legalChanges.map((chg) => {
-                const targetRequestId = chg.requestId || chg.refId || chg.id;
-                const changeSummary = `${chg.fieldChanged || chg.field || 'Đổi thông tin pháp lý'}: ${chg.oldValue || '—'} → ${chg.newValue || 'Mới'}`;
+                const isValid = hasValidLegalChange(chg);
+                const changeSummary = isValid
+                  ? `${chg.fieldChanged || chg.field}: ${chg.oldValue || '—'} → ${chg.newValue || '—'}`
+                  : 'Không có thay đổi hợp lệ';
 
                 return (
                   <tr key={chg.queueItemId || chg.id} className="hover:bg-background/60 transition-colors">
@@ -659,11 +739,17 @@ export function VerificationLegalChanges({ legalChanges = [], handleApproveLegal
                       )}
                     </td>
                     <td className="py-3.5 px-4">
-                      <p className="font-semibold text-primary">{chg.fieldChanged || chg.field || 'Thông tin pháp lý'}</p>
-                      <p className="text-textSecondary text-[11px] mt-0.5 max-w-md truncate" title={changeSummary}>
-                        <span className="line-through mr-1.5 opacity-70">{chg.oldValue || 'Cũ'}</span>
-                        <strong className="text-text">→ {chg.newValue || 'Mới'}</strong>
-                      </p>
+                      {isValid ? (
+                        <>
+                          <p className="font-semibold text-primary">{chg.fieldChanged || chg.field}</p>
+                          <p className="text-textSecondary text-[11px] mt-0.5 max-w-md truncate" title={changeSummary}>
+                            <span className="line-through mr-1.5 opacity-70">{chg.oldValue || '—'}</span>
+                            <strong className="text-text">→ {chg.newValue || '—'}</strong>
+                          </p>
+                        </>
+                      ) : (
+                        <p className="font-semibold text-amber-700">Không có thay đổi hợp lệ</p>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-2">
@@ -684,6 +770,8 @@ export function VerificationLegalChanges({ legalChanges = [], handleApproveLegal
                             <Button
                               size="sm"
                               variant="primary"
+                              disabled={!isValid}
+                              title={!isValid ? 'Không có thay đổi hợp lệ để duyệt' : undefined}
                               onClick={() => setApproveModalTarget(chg)}
                               className="whitespace-nowrap"
                             >
@@ -743,55 +831,70 @@ export function VerificationLegalChanges({ legalChanges = [], handleApproveLegal
             {/* Bảng so sánh Cũ vs Mới */}
             <div className="space-y-1.5">
               <span className="font-bold uppercase tracking-wider text-[11px] text-textSecondary">So sánh thông tin thay đổi</span>
-              <div className="rounded-xl border border-neutral overflow-hidden">
-                <table className="w-full text-xs">
-                  <thead className="bg-background text-textSecondary">
-                    <tr>
-                      <th className="py-2 px-3 text-left w-1/3">Trường thay đổi</th>
-                      <th className="py-2 px-3 text-left">Nội dung cũ</th>
-                      <th className="py-2 px-3 text-left">Nội dung mới đề xuất</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral">
-                    <tr>
-                      <td className="py-2.5 px-3 font-semibold text-primary">{selectedChangeModal.fieldChanged || selectedChangeModal.field || 'Thông tin pháp lý'}</td>
-                      <td className="py-2.5 px-3 text-textSecondary line-through">{selectedChangeModal.oldValue || '—'}</td>
-                      <td className="py-2.5 px-3 font-bold text-text bg-success-light/30">{selectedChangeModal.newValue || 'Mới'}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              {isSelectedValid ? (
+                <div className="rounded-xl border border-neutral overflow-hidden">
+                  <table className="w-full text-xs">
+                    <thead className="bg-background text-textSecondary">
+                      <tr>
+                        <th className="py-2 px-3 text-left w-1/3">Trường thay đổi</th>
+                        <th className="py-2 px-3 text-left">Nội dung cũ</th>
+                        <th className="py-2 px-3 text-left">Nội dung mới đề xuất</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral">
+                      <tr>
+                        <td className="py-2.5 px-3 font-semibold text-primary">{selectedChangeModal.fieldChanged || selectedChangeModal.field}</td>
+                        <td className="py-2.5 px-3 text-textSecondary line-through">{selectedChangeModal.oldValue || '—'}</td>
+                        <td className="py-2.5 px-3 font-bold text-text bg-success-light/30">{selectedChangeModal.newValue || '—'}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-medium">
+                  Không có thay đổi hợp lệ để áp dụng. Bạn chỉ có thể từ chối yêu cầu này.
+                </div>
+              )}
             </div>
 
             {/* Tài liệu đính kèm */}
             <div className="space-y-2">
               <span className="font-bold uppercase tracking-wider text-[11px] text-textSecondary">Giấy tờ & Tài liệu pháp lý đính kèm</span>
-              <div className="p-3 rounded-xl border border-neutral bg-surface flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-base">description</span>
-                  <div>
-                    <p className="font-bold text-text">Giấy phép ĐKKD / Quyết định thay đổi</p>
-                    <p className="text-[10px] text-textSecondary">Định dạng PDF / Ảnh có công chứng</p>
-                  </div>
+              {detailLoading && attachedDocs.length === 0 ? (
+                <div className="p-3 rounded-xl border border-neutral bg-surface text-textSecondary">
+                  Đang tải tài liệu đính kèm...
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const url = resolveLegalChangeDocUrl(selectedChangeModal);
-                    if (!url) {
-                      toast.warn('Chưa có đường dẫn tài liệu pháp lý đính kèm.');
-                      return;
-                    }
-                    setPreviewDoc({
-                      title: `Tài liệu pháp lý · ${selectedChangeModal.orgName || selectedChangeModal.name || 'Tổ chức'}`,
-                      url,
-                    });
-                  }}
-                  className="px-2.5 py-1 text-xs border border-primary text-primary font-bold rounded-xl hover:bg-primary hover:text-white transition-colors"
-                >
-                  Xem tài liệu
-                </button>
-              </div>
+              ) : attachedDocs.length === 0 ? (
+                <div className="p-3 rounded-xl border border-neutral bg-surface text-textSecondary">
+                  Yêu cầu này không có tài liệu đính kèm.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {attachedDocs.map((doc) => (
+                    <div key={doc.url} className="p-3 rounded-xl border border-neutral bg-surface flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="material-symbols-outlined text-primary text-base shrink-0">description</span>
+                        <div className="min-w-0">
+                          <p className="font-bold text-text truncate">{doc.title}</p>
+                          <p className="text-[10px] text-textSecondary truncate">{doc.subtitle}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewDoc({
+                            title: `${doc.title} · ${selectedChangeModal.orgName || selectedChangeModal.name || 'Tổ chức'}`,
+                            url: doc.url,
+                          })
+                        }
+                        className="px-2.5 py-1 text-xs border border-primary text-primary font-bold rounded-xl hover:bg-primary hover:text-white transition-colors shrink-0"
+                      >
+                        Xem tài liệu
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Footer hành động trong Modal */}
@@ -810,6 +913,8 @@ export function VerificationLegalChanges({ legalChanges = [], handleApproveLegal
                   </Button>
                   <Button
                     variant="primary"
+                    disabled={!isSelectedValid}
+                    title={!isSelectedValid ? 'Không có thay đổi hợp lệ để duyệt' : undefined}
                     onClick={() => setApproveModalTarget(selectedChangeModal)}
                     className="rounded-xl font-bold"
                   >

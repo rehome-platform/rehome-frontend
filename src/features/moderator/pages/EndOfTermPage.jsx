@@ -64,9 +64,18 @@ function EndTermDetail({ sku, onClose, onChanged }) {
         </div>
       )}
 
-      {model.data && (
+      {model.data && (() => {
+        const resolvedMember = model.data.member || (
+          (model.data.memberFullName || model.data.memberName || model.data.memberCode)
+            ? {
+                fullName: model.data.memberFullName || model.data.memberName || null,
+                memberCode: model.data.memberCode || null,
+              }
+            : null
+        );
+        return (
         <div className="space-y-4">
-          {model.data.member && <MemberSummary member={model.data.member} />}
+          {resolvedMember && <MemberSummary member={resolvedMember} />}
 
           <EndTermProductSummary data={model.data} />
 
@@ -97,8 +106,8 @@ function EndTermDetail({ sku, onClose, onChanged }) {
                   <Link
                     className="text-primary font-medium underline inline-block mt-1"
                     to={
-                      model.data.member?.memberCode
-                        ? `/moderator/counter?memberCode=${encodeURIComponent(model.data.member.memberCode)}&refId=${encodeURIComponent(sku)}`
+                      resolvedMember?.memberCode
+                        ? `/moderator/counter?memberCode=${encodeURIComponent(resolvedMember.memberCode)}&refId=${encodeURIComponent(sku)}`
                         : '/moderator/counter'
                     }
                   >
@@ -125,7 +134,8 @@ function EndTermDetail({ sku, onClose, onChanged }) {
               <p className="text-textSecondary text-sm">Không có thao tác khả dụng ở trạng thái hiện tại.</p>
             )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Modal xác nhận */}
       <EndTermConfirmDialog

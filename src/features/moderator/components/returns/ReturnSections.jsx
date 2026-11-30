@@ -1159,6 +1159,30 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
   );
 }
 
+function getReturnWaybillHeading(item) {
+  const status = String(item?.status || '').trim().toUpperCase();
+  const rawStatus = String(item?.rawStatus || '').trim().toUpperCase();
+  if (status === 'PENDING_APPROVAL' || rawStatus === 'PENDING') {
+    return 'Vận đơn trả hàng sẽ tạo khi bấm duyệt';
+  }
+  if (rawStatus === 'CANCELLED' || rawStatus === 'REJECTED') {
+    return 'Thông tin thu hồi (yêu cầu đã bị từ chối / hủy)';
+  }
+  if (status === 'WAITING_BUYER_DISPATCH' || rawStatus === 'APPROVED') {
+    return 'Vận đơn trả hàng đã tạo · Chờ người mua bàn giao GHN';
+  }
+  if (status === 'RETURNING' || rawStatus === 'SHIPPED_BACK') {
+    return 'Vận đơn trả hàng · Đang chuyển về điểm ký gửi';
+  }
+  if (status === 'RECEIVED_INSPECT' || rawStatus === 'INSPECTING') {
+    return 'Vận đơn trả hàng · Hàng đã về điểm ký gửi';
+  }
+  if (rawStatus === 'LOST') {
+    return 'Vận đơn trả hàng · Thất lạc trong quá trình vận chuyển';
+  }
+  return 'Thông tin vận đơn trả hàng';
+}
+
 export function ReturnReviewDecision({
   selectedItem,
   handleApproveAndCreateWaybill,
@@ -1234,16 +1258,12 @@ export function ReturnReviewDecision({
           <span className="text-textSecondary">Lượt bị trả trước đây</span>
           <span className="text-text">{selectedItem?.prevReturns}</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-textSecondary">Tiền đã chia</span>
-          <span className="font-semibold text-primary">{selectedItem?.payoutStatus}</span>
-        </div>
       </div>
     
       {/* Box vận đơn trả */}
       <div className="border-2 border-neutral rounded-2xl p-4 bg-surface space-y-2 text-xs shadow-sm">
         <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
-          Vận đơn trả hàng sẽ tạo khi bấm duyệt
+          {getReturnWaybillHeading(selectedItem)}
         </div>
         <div className="text-xs text-text leading-relaxed">
           Lấy tại <strong className="font-semibold">{buyerLine}</strong>

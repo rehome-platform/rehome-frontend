@@ -15,6 +15,7 @@ const rows = [
   ['max_renewals', '4', 'INT', 0, 10],
   ['free_withdrawal_window_days', '9', 'INT', 0, 365],
   ['end_of_term_decision_days', '30', 'INT', 1, 365],
+  ['degraded_item_decision_days', '30', 'INT', 1, 365],
   ['bring_in_deadline_days', '7', 'INT', 1, 90],
   ['max_pending_forms_per_member', '5', 'INT', 1, 50],
   ['commission_rate_term1', '0.1234', 'DECIMAL', 0, 1],
@@ -63,6 +64,7 @@ describe('Admin system configuration HTTP contract', () => {
     expect(baseApi.get).toHaveBeenCalledWith('/api/admin/config');
     expect(screen.getByLabelText(/Độ dài một kỳ/)).toHaveValue(45);
     expect(screen.getByLabelText(/Hạn chọn xử lý cuối kỳ/)).toHaveValue(30);
+    expect(screen.getByLabelText(/Hạn chọn xử lý hàng xuống cấp/)).toHaveValue(30);
     expect(screen.getByLabelText(/Hạn mang đồ đến địa điểm ký gửi/)).toHaveValue(7);
     expect(screen.getByLabelText(/Số form đang chờ tối đa/)).toHaveValue(5);
     tab(/2\. Giá/);
@@ -82,9 +84,9 @@ describe('Admin system configuration HTTP contract', () => {
     expect(screen.getByLabelText(/Thời hạn đến địa điểm ký gửi nhận hàng trả/)).toHaveValue(10);
   });
 
-  it('enables all 25 catalog keys across all 5 tabs when returned by backend', async () => {
+  it('enables all 26 catalog keys across all 5 tabs when returned by backend', async () => {
     await mount();
-    for (const label of [/Hạn chọn xử lý/, /Hạn mang đồ/, /Số form đang chờ/]) {
+    for (const label of [/Hạn chọn xử lý cuối kỳ/, /Hạn chọn xử lý hàng xuống cấp/, /Hạn mang đồ/, /Số form đang chờ/]) {
       expect(screen.getByLabelText(label)).toBeEnabled();
     }
     tab(/2\. Giá/);
@@ -198,5 +200,19 @@ describe('Admin system configuration HTTP contract', () => {
     fireEvent.click(saveButton());
     await screen.findByText(/Đã đồng bộ tham số/);
     expect(baseApi.put).not.toHaveBeenCalledWith('/api/admin/config/min_payout_amount', expect.anything());
+  });
+
+  it('loads and saves degraded_item_decision_days (W13)', async () => {
+    render(<ConfigPage />);
+    const input = await screen.findByRole('spinbutton', { name: /Hạn chọn xử lý hàng xuống cấp/ });
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(input).toHaveValue(30);
+
+    fireEvent.click(screen.getByRole('button', { name: /Sửa: Hạn chọn xử lý hàng xuống cấp/ }));
+    fireEvent.change(input, { target: { value: '21' } });
+    fireEvent.click(saveButton());
+
+    await screen.findByText(/Đã đồng bộ tham số/);
+    expect(baseApi.put).toHaveBeenCalledWith('/api/admin/config/degraded_item_decision_days', { value: '21' });
   });
 });

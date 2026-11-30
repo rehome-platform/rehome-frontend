@@ -10,6 +10,7 @@ import { PackingWrongItemModal } from '../../src/features/moderator/components/p
 import { ReturnInspectionVerdict } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
 import { returnService } from '../../src/features/moderator/services/returnApi.js';
 import { VerificationLegalChanges } from '../../src/features/moderator/components/verification/VerificationSections.jsx';
+import orgVerificationService from '../../src/features/moderator/services/orgVerificationApi.js';
 
 describe('Track 2: Dead buttons, mock data removal, and modals', () => {
   beforeEach(() => {
@@ -100,9 +101,21 @@ describe('Track 2: Dead buttons, mock data removal, and modals', () => {
     );
   });
 
-  it('BUG-M3-006: VerificationLegalChanges opens protected legal document preview modal and revokes object URL on close', async () => {
+  it('BUG-M3-006: VerificationLegalChanges fetches getLegalChangeDetail, opens protected legal document preview modal, and revokes object URL on close', async () => {
     const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:legal-doc-1');
     const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const detailSpy = vi.spyOn(orgVerificationService, 'getLegalChangeDetail').mockResolvedValue({
+      id: 'chg-1',
+      status: 'PENDING',
+      proposedChanges: {
+        documents: [
+          {
+            docType: 'Giấy phép ĐKKD',
+            fileUrl: '/api/organizations/org-42/legal-files/documents/doc-1',
+          },
+        ],
+      },
+    });
     const getSpy = vi.spyOn(baseApi, 'get').mockResolvedValue({
       data: new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
       headers: { 'content-type': 'application/pdf' },
@@ -121,7 +134,6 @@ describe('Track 2: Dead buttons, mock data removal, and modals', () => {
               oldValue: 'Cũ',
               newValue: 'Mới',
               status: 'PENDING',
-              fileName: 'license.pdf',
             },
           ]}
         />
@@ -129,10 +141,13 @@ describe('Track 2: Dead buttons, mock data removal, and modals', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Xem chi tiết/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Xem tài liệu' }));
+    await waitFor(() => expect(detailSpy).toHaveBeenCalledWith('chg-1'));
+
+    const viewDocBtn = await screen.findByRole('button', { name: 'Xem tài liệu' });
+    fireEvent.click(viewDocBtn);
 
     await waitFor(() =>
-      expect(getSpy).toHaveBeenCalledWith('/api/organizations/org-42/legal-files/license.pdf', {
+      expect(getSpy).toHaveBeenCalledWith('/api/organizations/org-42/legal-files/documents/doc-1', {
         responseType: 'blob',
       })
     );

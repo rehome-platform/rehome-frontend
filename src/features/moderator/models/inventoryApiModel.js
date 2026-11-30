@@ -57,11 +57,16 @@ function inventoryActions(res) {
 export function inventoryDetail(res, sku) {
   if (!res) throw new Phase2Error(`Không tìm thấy sản phẩm Mã hàng hóa ${sku}`, 404);
   const { shelfLocation: _sl, shelf: _s, ...rest } = res;
+  const resolvedFullName = res.memberFullName || res.member?.fullName || res.memberName || null;
+  const resolvedMemberCode = res.memberCode || res.member?.memberCode || null;
   return {
     ...rest,
     sku: res.id || res.sku || sku,
     name: res.name || sku,
     status: res.status || 'ON_SALE',
+    memberFullName: resolvedFullName,
+    memberName: res.memberName || resolvedFullName,
+    memberCode: resolvedMemberCode,
     allowedActions: inventoryActions(res),
   };
 }

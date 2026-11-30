@@ -874,6 +874,34 @@ describe('ConsignmentDetailPage component behaviors', () => {
       expect(screen.getByText('Kỳ 1 · ngày 4 / 30 · hoa hồng 5%')).toBeInTheDocument();
     });
 
+    it('InventoryDetailPage: reads consignor name from backend memberFullName field', async () => {
+      vi.spyOn(inventoryService, 'read').mockResolvedValue({
+        id: 'Q7-AO-000999',
+        sku: 'Q7-AO-000999',
+        name: 'Áo sơ mi linen',
+        agreedPrice: 420000,
+        status: 'ON_SALE',
+        memberCode: 'MB-001',
+        memberFullName: 'Nguyễn Thị Mai',
+      });
+
+      render(
+        <StrictMode>
+          <MemoryRouter initialEntries={['/moderator/inventory/Q7-AO-000999']}>
+            <Phase2Provider>
+              <Routes>
+                <Route path="/moderator/inventory/:sku" element={<InventoryDetailPage />} />
+              </Routes>
+            </Phase2Provider>
+          </MemoryRouter>
+        </StrictMode>,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Áo sơ mi linen' })).toBeInTheDocument();
+      expect(screen.getByText(/Nguyễn Thị Mai/)).toBeInTheDocument();
+      expect(screen.getByText('MB-001')).toBeInTheDocument();
+    });
+
     it('InventoryDetailPage: handles 403 PRODUCT_NOT_IN_YOUR_WAREHOUSE gracefully', async () => {
       vi.spyOn(inventoryService, 'read').mockRejectedValue(
         new Phase2Error('Forbidden', 403, 'PRODUCT_NOT_IN_YOUR_WAREHOUSE'),

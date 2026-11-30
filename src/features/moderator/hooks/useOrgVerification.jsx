@@ -187,6 +187,9 @@ export function useOrgVerification() {
         const changeRequestId = item.requestId || item.refId || item.id;
         const formattedDate = item.submittedAt
           || (item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '—');
+        const rawFieldChanged = String(item.fieldChanged || item.field || '').trim();
+        const rawOld = item.oldValue != null ? String(item.oldValue).trim() : '';
+        const rawNew = item.newValue != null ? String(item.newValue).trim() : '';
 
         return {
           ...item,
@@ -195,9 +198,10 @@ export function useOrgVerification() {
           requestId: changeRequestId,
           refId: item.refId || changeRequestId,
           orgName: item.orgName || item.organizationName || 'Tổ chức',
-          fieldChanged: item.fieldChanged || item.field || 'Thông tin pháp lý',
-          oldValue: item.oldValue || '—',
-          newValue: item.newValue || '—',
+          fieldChanged: rawFieldChanged,
+          hasValidChange: Boolean(rawFieldChanged),
+          oldValue: rawOld,
+          newValue: rawNew,
           submittedAt: formattedDate,
           status: item.status || 'PENDING',
         };

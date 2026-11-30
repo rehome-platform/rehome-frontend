@@ -130,7 +130,6 @@ export function mapReturnItem(raw) {
     commissionRate: raw.commissionRate ?? null,
     degradedCompensationRate: raw.degradedCompensationRate ?? null,
     prevReturns: prevHistory.length > 0 ? `${prevHistory.length} lần` : 'Chưa có vi phạm',
-    payoutStatus: raw.payoutStatus || 'Chưa chia (chờ hết hạn trả hàng)',
     submittedAt,
     initialConsignmentPhotoUrls: stockInPhotos,
     stockInPhotos,

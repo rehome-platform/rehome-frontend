@@ -64,9 +64,45 @@ describe('Task 5: Return request detail, inspection checklist & post-refund outc
 
     expect(screen.queryByText(/đòi lại tiền đã trả/i)).toBeNull();
     expect(screen.queryByText(/Tiền người ký gửi chỉ chia/i)).toBeNull();
+    expect(screen.queryByText(/Tiền đã chia/i)).toBeNull();
     expect(screen.queryByText(/Địa chỉ do người mua nhập/i)).toBeNull();
     expect(screen.queryByText(/đọc lại trước khi bấm/i)).toBeNull();
+    expect(screen.getByText('Vận đơn trả hàng sẽ tạo khi bấm duyệt')).toBeTruthy();
     expect(screen.getAllByText('Áo khoác dạ')).toHaveLength(1);
+  });
+
+  it('ReturnReviewDecision updates waybill heading based on return status (W9)', () => {
+    const baseItem = {
+      orderNo: 'OD-2026-0001',
+      buyerName: 'Nguyễn Văn A',
+      buyerAddress: '123 Lê Lợi',
+      itemName: 'Áo khoác dạ',
+      amount: 250000,
+      senderCode: 'M-01',
+      prevReturns: 'Chưa có vi phạm',
+    };
+
+    const cases = [
+      [{ status: 'WAITING_BUYER_DISPATCH', rawStatus: 'APPROVED' }, 'Vận đơn trả hàng đã tạo · Chờ người mua bàn giao GHN'],
+      [{ status: 'RETURNING', rawStatus: 'SHIPPED_BACK' }, 'Vận đơn trả hàng · Đang chuyển về điểm ký gửi'],
+      [{ status: 'RECEIVED_INSPECT', rawStatus: 'INSPECTING' }, 'Vận đơn trả hàng · Hàng đã về điểm ký gửi'],
+      [{ status: 'RESOLVED', rawStatus: 'CANCELLED' }, 'Thông tin thu hồi (yêu cầu đã bị từ chối / hủy)'],
+      [{ status: 'RESOLVED', rawStatus: 'VALID' }, 'Thông tin vận đơn trả hàng'],
+    ];
+
+    for (const [override, expectedHeading] of cases) {
+      const { unmount } = render(
+        <ReturnReviewDecision
+          selectedItem={{ ...baseItem, ...override }}
+          handleApproveAndCreateWaybill={() => {}}
+          setIsRejectModalOpen={() => {}}
+          handleOpenOutcomeModal={() => {}}
+        />
+      );
+      expect(screen.getByText(expectedHeading)).toBeTruthy();
+      expect(screen.queryByText('Vận đơn trả hàng sẽ tạo khi bấm duyệt')).toBeNull();
+      unmount();
+    }
   });
 
   it('ReturnInspectionChecklist removes checkboxes while keeping all 4 checklist descriptions', () => {
