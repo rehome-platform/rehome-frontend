@@ -325,7 +325,7 @@ describe('TASK-01: Stop Sending Unsupported WAITING_END_OF_TERM Status', () => {
     expect(SUPPORTED_INVENTORY_STATUSES).not.toContain('PAID');
   });
 
-  it('WarehouseHomePage renders stock rows and displays "—" for WAITING_END_OF_TERM without querying it', async () => {
+  it('WarehouseHomePage renders ON_SALE count and never queries WAITING_END_OF_TERM or UNCLAIMED', async () => {
     const queriedStatuses = [];
 
     server.use(
@@ -350,16 +350,16 @@ describe('TASK-01: Stop Sending Unsupported WAITING_END_OF_TERM Status', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Chờ xử lý cuối kỳ')).toBeInTheDocument();
+      expect(screen.getByText('Sản phẩm đang bán')).toBeInTheDocument();
     });
 
-    // WAITING_END_OF_TERM metric shows "—"
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByText('Việc chờ xử lý')).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
 
-    // Verify WAITING_END_OF_TERM was never requested
+    // Verify WAITING_END_OF_TERM and UNCLAIMED were never requested
     expect(queriedStatuses).not.toContain('WAITING_END_OF_TERM');
+    expect(queriedStatuses).not.toContain('UNCLAIMED');
     expect(queriedStatuses).toContain('ON_SALE');
-    expect(queriedStatuses).toContain('UNCLAIMED');
   });
 
   it('WarehouseInventoryPage dropdown options contain only supported statuses', async () => {

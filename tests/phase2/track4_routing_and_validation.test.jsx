@@ -12,47 +12,39 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
   }),
 }));
 
-vi.mock('../../src/features/moderator/pages/index.js', () => ({
-  CounterPage: () => <div>CounterPage</div>,
-  ConsignmentListPage: () => <div>ConsignmentListPage</div>,
-  ConsignmentDetailPage: () => <div>ConsignmentDetailPage</div>,
-  ConsignmentPrintQueuePage: () => <div>ConsignmentPrintQueuePage</div>,
-  InventoryDetailPage: () => <div>InventoryDetailPage</div>,
-  EndOfTermPage: () => <div>EndOfTermPage</div>,
-  ConsignmentQueuePage: () => <div>ConsignmentQueuePage</div>,
-  WarehouseInventoryPage: () => <div>WarehouseInventoryPage</div>,
-  PackingOrdersPage: () => <div>PackingOrdersPage</div>,
-  ReturnProcessingPage: () => <div>ReturnProcessingPage</div>,
-  OrgVerificationPage: () => <div>OrgVerificationPage</div>,
-  ViolationReportsPage: () => <div>ViolationReportsPage</div>,
-  DonationsPage: () => <div>DonationsPage</div>,
-  CategoryBrandPage: () => <div>CategoryBrandPage</div>,
-  WarehouseInboxPage: () => <div>WarehouseInboxPage</div>,
-  WarehouseHomePage: () => <div>WarehouseHomePage</div>,
-  ReConsignNegotiationPage: () => <div>ReConsignNegotiationPage</div>,
+vi.mock('../../src/features/moderator/pages/ConsignmentQueuePage.jsx', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    default: () => <div>ConsignmentQueuePage</div>,
+  };
+});
+
+vi.mock('../../src/features/moderator/pages/ConsignmentDetailPage.jsx', () => ({
+  default: () => <div>ConsignmentDetailPage</div>,
 }));
 
 import AppRouter from '../../src/routes/AppRouter.jsx';
 import { ConsignmentInspectionForm } from '../../src/features/moderator/components/consignment/ConsignmentInspectionForm.jsx';
 
 describe('AppRouter static vs dynamic consignment routes (BUG-M1-001 / BUG-E2E-006)', () => {
-  it('routes /moderator/consignments/queue to ConsignmentQueuePage instead of ConsignmentDetailPage', () => {
+  it('routes /moderator/consignments/queue to ConsignmentQueuePage instead of ConsignmentDetailPage', async () => {
     render(
       <MemoryRouter initialEntries={['/moderator/consignments/queue']}>
         <AppRouter />
       </MemoryRouter>,
     );
-    expect(screen.getByText('ConsignmentQueuePage')).toBeTruthy();
+    expect(await screen.findByText('ConsignmentQueuePage')).toBeTruthy();
     expect(screen.queryByText('ConsignmentDetailPage')).toBeNull();
   });
 
-  it('routes /moderator/consignments/:formId to ConsignmentDetailPage for actual form IDs', () => {
+  it('routes /moderator/consignments/:formId to ConsignmentDetailPage for actual form IDs', async () => {
     render(
       <MemoryRouter initialEntries={['/moderator/consignments/form-123']}>
         <AppRouter />
       </MemoryRouter>,
     );
-    expect(screen.getByText('ConsignmentDetailPage')).toBeTruthy();
+    expect(await screen.findByText('ConsignmentDetailPage')).toBeTruthy();
   });
 });
 

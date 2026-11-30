@@ -86,7 +86,7 @@ describe('ConsignmentListPage & Flow separation', () => {
 
     // Nút "Chi tiết" hiển thị đầy đủ mã form và trạng thái nhận việc
     const targetRow = screen.getByText('Áo khoác dạ nữ').closest('tr');
-    fireEvent.click(within(targetRow).getByRole('button', { name: 'Chi tiết' }));
+    fireEvent.click(within(targetRow).getByRole('button', { name: 'Xem chi tiết' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('KG-F-002318')).toBeInTheDocument();
     expect(within(dialog).getByText('Bạn đang nhận việc này')).toBeInTheDocument();
