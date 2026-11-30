@@ -94,4 +94,50 @@ describe('view-model workflow fixtures (not live backend evidence)', () => {
     expect((await call('inventoryList')).totalElements).toBe(10);
     expect((await call('productRead', { ids: { sku: 'TEST-SKU-3' } })).status).toBe('DONATED');
   });
+
+  it('persists degraded case evidence and deadline and hides a fixture product after opening', async () => {
+    const degradedScope = { userId: 'mod-1', warehouseId: 'warehouse-degraded' };
+    const created = await fixtureRequest('degradedCaseCreate', {
+      scope: degradedScope,
+      data: { productId: 'RH-DG-ONSALE', notes: 'Damage note', photos: ['https://photos.test/damage'] },
+    });
+    expect(created.productId).toBe('RH-DG-ONSALE');
+    expect(created.id).not.toBe(created.productId);
+    expect(created.photos).toEqual(['https://photos.test/damage']);
+    expect(created.moderatorNote).toBe('Damage note');
+    expect(Date.parse(created.decisionDeadline) - Date.parse(created.receivedAt)).toBe(30 * 86400000);
+    expect(created.pickupDeadline).toBeNull();
+    expect((await fixtureRequest('productRead', { scope: degradedScope, ids: { sku: created.productId } })).status).toBe('WAREHOUSE');
+    expect((await fixtureRequest('degradedCaseRead', { scope: degradedScope, ids: { id: created.id } })).id).toBe(created.id);
+    expect(await fixtureRequest('degradedCaseList', { scope: degradedScope })).toEqual(expect.arrayContaining([created]));
+    await expect(fixtureRequest('degradedCaseCreate', { scope: degradedScope, data: { productId: created.productId } })).rejects.toThrow();
+  });
+
+  it('uses distinct decision and receipt IDs for end-of-term re-consignment, then reflects the new lifecycle', async () => {
+    const endTermScope = { userId: 'mod-1', warehouseId: 'warehouse-a' };
+    const pending = await fixtureRequest('endTermPendingPricing', { scope: endTermScope });
+    const request = pending.find((row) => row.productId === 'RH-M4T19B');
+    expect(request.decisionId).not.toBe(request.productId);
+    const result = await fixtureRequest('endTermReconsignTerms', {
+      scope: endTermScope,
+      ids: { decisionId: request.decisionId },
+      data: { agreedPrice: 300000 },
+    });
+    expect(result.newReceiptId).toBeTruthy();
+    expect(result.newReceiptId).not.toMatch(/^KG-/);
+    expect(await fixtureRequest('endTermPendingPricing', { scope: endTermScope })).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ productId: 'RH-M4T19B' })]),
+    );
+    await fixtureRequest('endTermConfirmReceipt', { scope: endTermScope, ids: { receiptId: result.newReceiptId } });
+    const product = await fixtureRequest('productRead', { scope: endTermScope, ids: { sku: 'RH-M4T19B' } });
+    expect(product).toMatchObject({
+      status: 'ON_SALE',
+      currentTerm: 1,
+      currentPrice: 300000,
+      receiptId: result.newReceiptId,
+      decisionId: null,
+    });
+    expect(Date.parse(product.endOfTermDeadline) - Date.parse(product.termStartedAt)).toBe(90 * 86400000);
+    expect(product.allowedActions).not.toContain('RE_CONSIGN');
+  });
 });

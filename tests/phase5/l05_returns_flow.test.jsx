@@ -923,8 +923,8 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
     fireEvent.click(screen.getByText(/Chờ xử lý món · 1/i));
     fireEvent.click(screen.getAllByRole('button', { name: /Chọn xử lý món/i })[0]);
     await screen.findByText(/Chọn phương án xử lý món hàng/i);
-    expect(screen.getByText(/Hoàn trả cho người ký gửi/i)).toBeInTheDocument();
-    expect(screen.getByText(/Loại bỏ \/ Tiêu hủy/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Hoàn trả cho người ký gửi/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Loại bỏ \/ Tiêu hủy/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(/Đăng bán lại \(Đăng bán liền\)/i));
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận xử lý' }));
 
@@ -1045,8 +1045,8 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
     // Open disposition modal & double-click confirm rapidly -> only 1 item-action call, 0 extra resolve calls
     fireEvent.click(screen.getByRole('button', { name: /Chọn xử lý món/i }));
     await screen.findByText(/Chọn phương án xử lý món hàng/i);
-    expect(screen.getByText(/Hoàn trả cho người ký gửi/i)).toBeInTheDocument();
-    expect(screen.getByText(/Loại bỏ \/ Tiêu hủy/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Hoàn trả cho người ký gửi/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Loại bỏ \/ Tiêu hủy/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(/Đăng bán lại \(Đăng bán liền\)/i));
 
     const confirmBtn = screen.getByRole('button', { name: 'Xác nhận xử lý' });
