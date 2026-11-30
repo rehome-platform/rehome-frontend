@@ -4,6 +4,7 @@ import {
   taskTypeLabel,
   queueItemMeta,
   formatWaitTime,
+  sortQueueItemsNewestFirst,
 } from '../../src/features/moderator/models/queueModel.js';
 
 describe('queue waits across whole days', () => {
@@ -17,8 +18,8 @@ describe('queue waits across whole days', () => {
   });
 });
 
-describe('Queue Model: taskTypeLabel & 7 Queue Types', () => {
-  it('maps all 7 backend QueueType enums to user-friendly Vietnamese labels', () => {
+describe('Queue Model: taskTypeLabel, Queue Types & sorting', () => {
+  it('maps backend QueueType enums to user-friendly Vietnamese labels', () => {
     expect(taskTypeLabel({ type: 'FORM_REVIEW' })).toBe('Duyệt form ký gửi');
     expect(taskTypeLabel({ type: 'INSPECTION' })).toBe('Kiểm định tại quầy');
     expect(taskTypeLabel({ type: 'PACKING' })).toBe('Đóng gói đơn hàng');
@@ -51,6 +52,28 @@ describe('Queue Model: taskTypeLabel & 7 Queue Types', () => {
   it('falls back to "Công việc điểm ký gửi" for unknown types', () => {
     expect(taskTypeLabel({ type: 'UNKNOWN_TYPE' })).toBe('Công việc điểm ký gửi');
     expect(taskTypeLabel(null, null)).toBe('Công việc điểm ký gửi');
+  });
+
+  it('sorts items descending by createdAt or queuedAt and places missing timestamps last', () => {
+    const items = [
+      { queueId: 'q-old', createdAt: '2026-11-18T08:00:00Z' },
+      { queueId: 'q-missing' },
+      { queueId: 'q-newest', createdAt: '2026-11-19T12:30:00Z' },
+      { queueId: 'q-mid', queuedAt: '2026-11-19T09:00:00Z' },
+      { queueId: 'q-invalid', createdAt: 'not-a-date' },
+    ];
+
+    const originalOrder = items.map((i) => i.queueId);
+    const sorted = sortQueueItemsNewestFirst(items);
+
+    expect(sorted.map((i) => i.queueId)).toEqual([
+      'q-newest',
+      'q-mid',
+      'q-old',
+      'q-missing',
+      'q-invalid',
+    ]);
+    expect(items.map((i) => i.queueId)).toEqual(originalOrder);
   });
 });
 

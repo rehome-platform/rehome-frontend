@@ -127,10 +127,14 @@ export const adminApi = {
     const res = await baseApi.get(API_ENDPOINTS.ADMIN.BAN_ACCOUNT_PREVIEW(accountId));
     const data = unwrap(res) || {};
     return {
-      pendingReportCount: Number(data.pendingReportCount ?? data.pendingReportsCount ?? 0),
-      pendingPickupDonationCount: Number(
-        data.pendingPickupDonationCount ?? data.pendingDonationsCount ?? data.pendingPickupCount ?? 0,
-      ),
+      accountId: data.accountId ?? accountId,
+      role: data.role ?? null,
+      status: data.status ?? null,
+      canBan: data.canBan !== false,
+      message: typeof data.message === 'string' ? data.message.trim() : '',
+      effects: Array.isArray(data.effects)
+        ? data.effects.filter((e) => typeof e === 'string' && e.trim()).map((e) => e.trim())
+        : [],
     };
   },
 

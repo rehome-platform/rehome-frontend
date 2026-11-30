@@ -201,10 +201,11 @@ describe('Donation ON_HOLD & Org Lock Review Flows', () => {
     expect(screen.getByRole('button', { name: /Xác nhận chuyển/i })).toBeDisabled();
   });
 
-  it('shows pending report and donation counts in Admin organization lock modal', async () => {
+  it('shows BE ban-preview message and effects in Admin organization lock modal', async () => {
     mockAdminApi.getBanPreview.mockResolvedValue({
-      pendingReportCount: 3,
-      pendingPickupDonationCount: 5,
+      canBan: true,
+      message: 'Tài khoản sẽ bị khóa và các phiên đăng nhập sẽ bị thu hồi.',
+      effects: ['Ẩn chiến dịch và bài viết của tổ chức.'],
     });
 
     const orgAccount = {
@@ -237,9 +238,10 @@ describe('Donation ON_HOLD & Org Lock Review Flows', () => {
 
     await waitFor(() => {
       expect(mockAdminApi.getBanPreview).toHaveBeenCalledWith('org-1');
-      expect(screen.getByText(/Sẽ tự đóng/i)).toBeInTheDocument();
-      expect(screen.getByText(/báo cáo đang chờ và tạm giữ/i)).toBeInTheDocument();
+      expect(screen.getByText(/Tài khoản sẽ bị khóa và các phiên đăng nhập/i)).toBeInTheDocument();
+      expect(screen.getByText('Ẩn chiến dịch và bài viết của tổ chức.')).toBeInTheDocument();
     });
+    expect(screen.queryByText(/báo cáo đang chờ và tạm giữ/i)).toBeNull();
   });
 
   it('shows auto-closed reason "Tổ chức đã bị khoá" on ViolationReportsPage', async () => {

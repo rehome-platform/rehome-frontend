@@ -66,6 +66,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
   const [loadError, setLoadError] = useState('');
 
   const reqSeqRef = useRef(0);
+  const banPreviewReqRef = useRef(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -289,8 +290,16 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
     }
   };
 
+  const closeBanModal = () => {
+    banPreviewReqRef.current += 1;
+    setBanModalTarget(null);
+    setBanPreview(null);
+    setBanPreviewLoading(false);
+  };
+
   // Mở Modal xác nhận khóa tài khoản
   const handleOpenBanModal = async (proposal) => {
+    const previewReqId = ++banPreviewReqRef.current;
     setBanModalTarget(proposal);
     setBanReason(
       `Khóa theo đề xuất của Moderator (${proposal.moderatorName}): ${proposal.proposeReason}`
@@ -300,18 +309,27 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
       setBanPreviewLoading(true);
       try {
         const preview = await adminApi.getBanPreview(proposal.accountId);
-        setBanPreview(preview);
+        if (mountedRef.current && previewReqId === banPreviewReqRef.current) {
+          setBanPreview(preview);
+        }
       } catch {
-        setBanPreview(null);
+        if (mountedRef.current && previewReqId === banPreviewReqRef.current) {
+          setBanPreview(null);
+        }
       } finally {
-        setBanPreviewLoading(false);
+        if (mountedRef.current && previewReqId === banPreviewReqRef.current) {
+          setBanPreviewLoading(false);
+        }
       }
+    } else {
+      setBanPreviewLoading(false);
     }
   };
 
   // Thực thi gọi API POST /api/admin/accounts/{id}/ban
   const handleConfirmBan = async () => {
     if (!banModalTarget) return;
+    if (banPreview?.canBan === false) return;
     if (!banReason.trim()) {
       toast.warn('Vui lòng nhập lý do khóa tài khoản.');
       return;
@@ -746,10 +764,14 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
       )}
 
       {/* ================= MODAL XÁC NHẬN KHÓA TÀI KHOẢN ================= */}
-      {banModalTarget && (
+      {banModalTarget && (() => {
+        const previewEffects = Array.isArray(banPreview?.effects) ? banPreview.effects : [];
+        const previewMessage =
+          banPreview?.message || (banPreview?.canBan === false ? 'Không thể khóa tài khoản này.' : '');
+        return (
         <div
           className="fixed inset-0 !mt-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setBanModalTarget(null)}
+          onClick={closeBanModal}
         >
           <div
             className="bg-white rounded-2xl border border-[#DDE5D9] max-w-md w-full p-6 shadow-2xl space-y-4"
@@ -769,17 +791,31 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[11px] text-[#92400E] leading-relaxed space-y-1">
+            <div
+              className={`p-3 rounded-xl border text-[11px] leading-relaxed space-y-1 ${
+                banPreview?.canBan === false
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                  : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+              }`}
+            >
               <p>
                 Khi bị khóa, tài khoản sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức và không thể tiếp tục hoạt động trên nền tảng.
               </p>
               {banPreviewLoading ? (
                 <p className="font-semibold">Đang kiểm tra báo cáo và lượt quyên góp liên quan...</p>
               ) : banPreview ? (
-                <p className="font-semibold">
-                  Sẽ tự đóng <strong>{banPreview.pendingReportCount}</strong> báo cáo đang chờ và tạm giữ{' '}
-                  <strong>{banPreview.pendingPickupDonationCount}</strong> lượt quyên góp chờ lấy.
-                </p>
+                (previewMessage || previewEffects.length > 0) && (
+                  <div className="space-y-1">
+                    {previewMessage && <p className="font-semibold">{previewMessage}</p>}
+                    {previewEffects.length > 0 && (
+                      <ul className="list-disc pl-4 space-y-0.5">
+                        {previewEffects.map((effect) => (
+                          <li key={effect}>{effect}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )
               ) : (
                 <p className="font-semibold">
                   Các báo cáo đang chờ liên quan đến tổ chức sẽ được đóng tự động và các lượt quyên góp chờ lấy sẽ chuyển sang trạng thái tạm giữ.
@@ -806,7 +842,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                 variant="outline"
                 size="sm"
                 disabled={banSubmitting}
-                onClick={() => setBanModalTarget(null)}
+                onClick={closeBanModal}
               >
                 Hủy
               </Button>
@@ -815,7 +851,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                 variant="danger"
                 size="sm"
                 loading={banSubmitting}
-                disabled={banSubmitting}
+                disabled={banSubmitting || banPreview?.canBan === false}
                 onClick={handleConfirmBan}
               >
                 {banSubmitting ? 'Đang khóa...' : 'Xác nhận Khóa'}
@@ -823,7 +859,8 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

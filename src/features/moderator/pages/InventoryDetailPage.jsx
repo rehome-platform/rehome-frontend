@@ -149,21 +149,14 @@ export default function InventoryDetailPage() {
 
   const handleConfirmRelist = async (outcome) => {
     const targetReturn = pendingReturn.data;
+    if (outcome !== 'RELIST') return;
     if (!targetReturn?.id || relistLock.current) return;
     relistLock.current = true;
     setRelistSubmitting(true);
     try {
       await returnService.applyItemAction(targetReturn.id, outcome);
       const itemSku = data?.sku || sku;
-      const outcomeMsg =
-        outcome === 'RELIST'
-          ? `Đã đăng bán lại sản phẩm ${itemSku} lên sàn.`
-          : outcome === 'RETURN_TO_SELLER'
-            ? `Đã chuyển sản phẩm ${itemSku} sang hoàn trả cho người ký gửi.`
-            : outcome === 'DISCARD'
-              ? `Đã ghi nhận loại bỏ / tiêu hủy sản phẩm ${itemSku}.`
-              : `Đã xử lý sản phẩm ${itemSku}.`;
-      toast.success(outcomeMsg);
+      toast.success(`Đã đăng bán lại sản phẩm ${itemSku} lên sàn.`);
       setRelistModalOpen(false);
       cache?.invalidate(['inventory:', 'returns:', 'end-of-term:', 'queue:', 'history:']);
       product.refresh();
