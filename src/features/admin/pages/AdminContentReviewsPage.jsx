@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Badge, Button, Modal, Table } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { formatDateTime } from '../../../utils/formatters.js';
@@ -20,6 +19,46 @@ function isConflictError(err) {
   return status === 409 || code === 'CONTENT_NOT_PENDING_REVIEW' || msg.includes('CONTENT_NOT_PENDING_REVIEW');
 }
 
+// Tô nổi bật các ký tự bị che (*) trong maskedContent so với nội dung gốc.
+function HighlightedContent({ content, maskedContent }) {
+  const text = content || '';
+  if (!text) return <span>—</span>;
+  if (!maskedContent || maskedContent.length !== text.length) return <>{text}</>;
+  const chunks = [];
+  let current = '';
+  let currentFlag = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const flagged = maskedContent[i] === '*' && text[i] !== '*';
+    if (i > 0 && flagged !== currentFlag) {
+      chunks.push({ text: current, flagged: currentFlag });
+      current = '';
+    }
+    current += text[i];
+    currentFlag = flagged;
+  }
+  chunks.push({ text: current, flagged: currentFlag });
+  return (
+    <>
+      {chunks.map((chunk, idx) =>
+        chunk.flagged ? (
+          <mark key={idx} className="bg-[#FEE4E2] text-[#B42318] font-semibold rounded px-0.5">
+            {chunk.text}
+          </mark>
+        ) : (
+          <React.Fragment key={idx}>{chunk.text}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
+const ROLE_LABELS = { MEMBER: 'Thành viên', ORGANIZATION: 'Tổ chức', MODERATOR: 'Moderator', ADMIN: 'Admin' };
+const ACTION_LABELS = {
+  AUTO_REJECT: 'Từ cấm (nghiêm trọng)',
+  AUTO_FLAG: 'Từ gắn cờ',
+  NOTIFY_ADMIN: 'Từ cần báo Admin',
+};
+
 export default function AdminContentReviewsPage() {
   const toast = useToast();
   const cacheActions = useAdminCacheActions();
@@ -31,6 +70,12 @@ export default function AdminContentReviewsPage() {
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [detailTarget, setDetailTarget] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const detailSeqRef = useRef(0);
 
   const [approveTarget, setApproveTarget] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
@@ -82,6 +127,34 @@ export default function AdminContentReviewsPage() {
     if (nextKind === kind) return;
     setKind(nextKind);
     setPage(0);
+  };
+
+  const openDetail = async (item) => {
+    const reqId = ++detailSeqRef.current;
+    setDetailTarget(item);
+    setDetail(null);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const data = await contentReviewAdminApi.getDetail(kind, item.id);
+      if (!mountedRef.current || reqId !== detailSeqRef.current) return;
+      setDetail(data);
+    } catch (err) {
+      if (!mountedRef.current || reqId !== detailSeqRef.current) return;
+      setDetailError(
+        err?.response?.data?.message || err?.message || 'Không thể tải chi tiết nội dung.'
+      );
+    } finally {
+      if (mountedRef.current && reqId === detailSeqRef.current) setDetailLoading(false);
+    }
+  };
+
+  const closeDetail = () => {
+    detailSeqRef.current += 1;
+    setDetailTarget(null);
+    setDetail(null);
+    setDetailError('');
+    setDetailLoading(false);
   };
 
   const openRejectModal = (item) => {
@@ -197,6 +270,9 @@ export default function AdminContentReviewsPage() {
       header: 'Thao tác',
       render: (row) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
+          <Button size="sm" variant="outline" onClick={() => openDetail(row)}>
+            Xem chi tiết
+          </Button>
           <Button
             size="sm"
             variant="primary"
@@ -219,23 +295,7 @@ export default function AdminContentReviewsPage() {
   return (
     <div className="space-y-5">
       <div className="bg-white p-6 rounded-xl border border-[#DDE5D9] space-y-4">
-        <div className="p-3.5 rounded-xl bg-[#F6F9F4] border border-[#006B2C]/20 text-xs text-[#1F2A37] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="space-y-1">
-            <div className="font-semibold text-[#006B2C]">Quy tắc tách luồng kiểm duyệt</div>
-            <p>
-              <strong>Từ vi phạm (Bài viết / Bình luận):</strong> Tự động ẩn và chuyển sang chờ Admin xử lý.{' '}
-              <strong>Chat:</strong> Tự động che <strong>***</strong> các từ nhạy cảm để giữ luồng trò chuyện mượt mà.
-            </p>
-          </div>
-          <Link
-            to="/admin/violation-words"
-            className="text-[#006B2C] font-semibold hover:underline shrink-0"
-          >
-            Quản lý từ ngữ vi phạm →
-          </Link>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {TABS.map((tab) => {
               const active = kind === tab.key;
@@ -325,6 +385,84 @@ export default function AdminContentReviewsPage() {
           </div>
         </div>
       </div>
+
+      {/* Modal chi tiết nội dung chờ duyệt */}
+      <Modal
+        isOpen={Boolean(detailTarget)}
+        onClose={closeDetail}
+        title={kind === 'POST' ? 'Chi tiết bài viết chờ duyệt' : 'Chi tiết bình luận chờ duyệt'}
+        size="lg"
+      >
+        <div className="space-y-4 text-sm text-[#1F2A37]">
+          {detailLoading && <p className="text-xs text-[#5B6776]">Đang tải...</p>}
+          {detailError && (
+            <p role="alert" className="text-xs text-[#D92D20] font-medium">
+              {detailError}
+            </p>
+          )}
+          {detail && (
+            <>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#5B6776]">
+                <span className="font-semibold text-[#1F2A37]">
+                  {detail.author?.displayName || detail.author?.email || '—'}
+                </span>
+                {detail.author?.type && (
+                  <span>({ROLE_LABELS[detail.author.type] || detail.author.type})</span>
+                )}
+                {detail.author?.email && <span>· {detail.author.email}</span>}
+                <span>· {formatDateTime(detail.createdAt)}</span>
+                {detail.moderationAction && (
+                  <Badge variant="warning">
+                    {ACTION_LABELS[detail.moderationAction] || detail.moderationAction}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#FFF5F5] border border-[#D92D20]/20 text-sm whitespace-pre-wrap break-words">
+                <HighlightedContent content={detail.content} maskedContent={detail.maskedContent} />
+              </div>
+
+              {Array.isArray(detail.photoUrls) && detail.photoUrls.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {detail.photoUrls.map((url) => (
+                    <img
+                      key={url}
+                      src={url}
+                      alt="Ảnh đính kèm bài viết"
+                      className="h-24 w-24 object-cover rounded-lg border border-[#DDE5D9]"
+                    />
+                  ))}
+                </div>
+              )}
+
+              {detail.campaignTitle && (
+                <p className="text-xs text-[#5B6776]">Chiến dịch: {detail.campaignTitle}</p>
+              )}
+
+              {detail.post && (
+                <div className="p-3 rounded-xl bg-[#F6F9F4] border border-[#DDE5D9] text-xs space-y-1">
+                  <div className="font-semibold text-[#1F2A37]">
+                    Bài viết gốc{detail.post.organizationName ? ` · ${detail.post.organizationName}` : ''}
+                  </div>
+                  <p className="whitespace-pre-wrap break-words">{detail.post.content || '—'}</p>
+                </div>
+              )}
+
+              {detail.parent && (
+                <div className="p-3 rounded-xl bg-[#F6F9F4] border border-[#DDE5D9] text-xs space-y-1">
+                  <div className="font-semibold text-[#1F2A37]">Đang trả lời bình luận</div>
+                  <p className="whitespace-pre-wrap break-words">{detail.parent.content || '—'}</p>
+                </div>
+              )}
+            </>
+          )}
+          <div className="flex justify-end pt-2">
+            <Button type="button" variant="secondary" onClick={closeDetail}>
+              Đóng
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Modal xác nhận duyệt hiển thị */}
       <Modal

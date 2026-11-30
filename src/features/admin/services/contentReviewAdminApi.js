@@ -13,6 +13,13 @@ export const contentReviewAdminApi = {
     return unwrap(res);
   },
 
+  async getDetail(kind, id) {
+    const res = await baseApi.get(
+      `/content-reviews/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`
+    );
+    return unwrap(res);
+  },
+
   async resolve(kind, id, { approved, version, reason } = {}) {
     const payload = {
       approved: Boolean(approved),
