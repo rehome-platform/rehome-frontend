@@ -204,6 +204,12 @@ export const inventoryService = {
       name: String(data?.name || '').trim(),
       photoUrls: Array.isArray(data?.photoUrls) ? data.photoUrls : [],
       ...(data?.categoryId ? { categoryId: data.categoryId } : {}),
+      ...(data?.color !== undefined
+        ? { color: data.color === null ? null : String(data.color).trim() }
+        : {}),
+      ...(data?.description !== undefined
+        ? { description: data.description === null ? null : String(data.description).trim() }
+        : {}),
     };
 
     const res = await callBackend(

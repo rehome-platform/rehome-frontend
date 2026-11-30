@@ -329,6 +329,7 @@ export default function InventoryDetailPage() {
                     {data.categoryName ? `${data.categoryName} · ` : ''}
                     {data.brandName || data.brand || 'ReHome'}
                     {data.size ? ` · Size ${data.size}` : ''}
+                    {data.color ? ` · Màu ${data.color}` : ''}
                   </p>
                   {data.tryonSlot && (() => {
                     const slotInfo = formatTryOnSlot(data.tryonSlot);
@@ -343,6 +344,13 @@ export default function InventoryDetailPage() {
                   })()}
                 </div>
               </div>
+
+              {data.description && (
+                <div className="p-3.5 rounded-xl border border-[#e0e0e0] bg-[#fafafa] space-y-1 text-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#5f5f5f]">Mô tả sản phẩm</p>
+                  <p className="text-[#191C19] whitespace-pre-line leading-relaxed">{data.description}</p>
+                </div>
+              )}
 
               {data.photos && data.photos.length > 0 && (
                 <div className="pt-2">

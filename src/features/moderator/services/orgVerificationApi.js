@@ -128,16 +128,17 @@ export const orgVerificationService = {
   },
 
   /**
-   * API 129 / F-138: Xác thực hồ sơ tổ chức thành công
+   * API 129 / F-138: Xác thực hồ sơ tổ chức thành công (B9: lưu ghi chú xác minh)
    */
   approveOrg: async (orgId, note, options = {}) => {
     if (isFixtureMode) return orgVerificationMockApi.approveOrg(orgId, note);
 
+    const trimmedNote = typeof note === 'string' ? note.trim() : '';
     const res = await callBackend(
       {
         method: 'post',
         url: API_ENDPOINTS.MODERATOR.APPROVE_ORG(orgId),
-        data: { note, auditNote: note },
+        data: trimmedNote ? { note: trimmedNote } : {},
       },
       { signal: options?.signal }
     );

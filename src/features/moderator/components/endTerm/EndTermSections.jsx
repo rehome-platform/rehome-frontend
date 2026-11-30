@@ -7,8 +7,6 @@ import Modal from "../../../../components/common/Modal.jsx";
 import { validMoney } from "../../models/warehouseModel.js";
 import { Field, Status, ResourceState, date, money } from "../WarehouseUi.jsx";
 
-import { CHARITY_PARTNER_SUGGESTIONS } from '../../pages/EndOfTermPage.config.js';
-
 const END_OF_TERM_DECISION_LABELS = {
   TAKE_BACK: 'Nhận lại tại điểm ký gửi',
   RE_CONSIGN: 'Ký gửi lại kỳ mới',
@@ -85,41 +83,89 @@ export function EndTermReconsignPanel({ sku, price, setPrice, resource, term, se
   );
 }
 
-export function EndTermTransferPanel({ partner, setPartner, partnerValidation, resource, setConfirm }) {
+export function EndTermTransferPanel({
+  selectedOrgId,
+  selectedOrganization,
+  onSelectOrganization,
+  orgSearch,
+  setOrgSearch,
+  verifiedOrganizations = [],
+  verifiedOrgsResource,
+  organizationValidation,
+  resource,
+  setConfirm,
+}) {
+  const options = React.useMemo(() => {
+    if (
+      selectedOrganization &&
+      !verifiedOrganizations.some((org) => org.id === selectedOrganization.id)
+    ) {
+      return [selectedOrganization, ...verifiedOrganizations];
+    }
+    return verifiedOrganizations;
+  }, [verifiedOrganizations, selectedOrganization]);
+
   return (
     <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
       <h3 className="font-semibold text-amber-900">Chuyển giao cho tổ chức từ thiện</h3>
       <p className="text-xs text-textSecondary">
-        Sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Vui lòng nhập tên đối tác từ thiện tiếp nhận để chuyển trạng thái sang <span className="font-semibold text-text">Đã quyên góp</span>.
+        Sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Chọn một tổ chức từ thiện đã xác minh để chuyển trạng thái sang{' '}
+        <span className="font-semibold text-text">Đã quyên góp</span>.
       </p>
-    
+
       <Field
-        label="Tên tổ chức đối tác nhận chuyển giao"
-        value={partner}
-        placeholder="VD: Quỹ Tình Thương TP.HCM, Mái Ấm Hy Vọng..."
-        onChange={(event) => setPartner(event.target.value)}
-        error={partner && !partnerValidation.valid ? partnerValidation.message : resource.error?.fields?.partnerOrganizationName}
+        label="Tìm tổ chức đã xác minh"
+        value={orgSearch}
+        placeholder="Nhập tên tổ chức để lọc danh sách..."
+        onChange={(event) => setOrgSearch(event.target.value)}
       />
-    
-      {/* Gợi ý tên đối tác phổ biến */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <span className="text-xs text-textSecondary">Gợi ý nhanh:</span>
-        {CHARITY_PARTNER_SUGGESTIONS.map((suggestion) => (
-          <button
-            key={suggestion}
-            type="button"
-            className="text-xs bg-white hover:bg-[#F6F9F4] hover:border-[#006B2C] px-2.5 py-1 rounded-xl border border-neutral transition-colors text-text"
-            onClick={() => setPartner(suggestion)}
-          >
-            {suggestion}
-          </button>
-        ))}
-      </div>
-    
+
+      <Field
+        label="Tổ chức từ thiện nhận chuyển giao"
+        error={
+          resource?.error?.fields?.organizationId ||
+          (verifiedOrgsResource?.error ? 'Không tải được danh sách tổ chức đã xác minh.' : null)
+        }
+      >
+        <select
+          aria-label="Tổ chức từ thiện nhận chuyển giao"
+          value={selectedOrgId}
+          disabled={verifiedOrgsResource?.loading && options.length === 0}
+          onChange={(event) => onSelectOrganization(event.target.value)}
+          className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
+        >
+          <option value="">
+            {verifiedOrgsResource?.loading
+              ? 'Đang tải danh sách tổ chức đã xác minh...'
+              : options.length === 0
+                ? 'Không có tổ chức đã xác minh phù hợp'
+                : 'Chọn tổ chức từ thiện đã xác minh'}
+          </option>
+          {options.map((org) => (
+            <option key={org.id} value={org.id}>
+              {org.displayName}
+              {org.operationScope ? ` · ${org.operationScope}` : ''}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      {selectedOrganization && (
+        <div className="rounded-xl border border-neutral bg-white p-3 text-xs space-y-1">
+          <p className="font-bold text-text">{selectedOrganization.displayName}</p>
+          {selectedOrganization.orgType && (
+            <p className="text-textSecondary">Loại hình: {selectedOrganization.orgType}</p>
+          )}
+          {selectedOrganization.donationPointAddress && (
+            <p className="text-textSecondary">Điểm tiếp nhận: {selectedOrganization.donationPointAddress}</p>
+          )}
+        </div>
+      )}
+
       <div className="pt-2">
         <Button
           variant="danger"
-          disabled={!partnerValidation.valid}
+          disabled={!organizationValidation?.valid || resource?.busy}
           onClick={() => setConfirm('TRANSFER')}
         >
           Chuyển giao hàng vô thừa nhận
