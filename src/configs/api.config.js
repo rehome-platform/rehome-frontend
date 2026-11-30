@@ -189,6 +189,8 @@ export const API_ENDPOINTS = {
     BAN_ACCOUNT: (id) => `/api/admin/accounts/${id}/ban`,
     BAN_ACCOUNT_PREVIEW: (id) => `/api/admin/accounts/${id}/ban-preview`,
     UNBAN_ACCOUNT: (id) => `/api/admin/accounts/${id}/unban`,
+    BAN_SUGGESTION_STATE: (accountId) => `/ban-suggestions/${encodeURIComponent(accountId)}`,
+    DISMISS_BAN_SUGGESTION: (accountId) => `/ban-suggestions/${encodeURIComponent(accountId)}/dismiss`,
     LOCK_USER: (id) => `/api/admin/accounts/${id}/ban`,
     UNLOCK_USER: (id) => `/api/admin/accounts/${id}/unban`,
 

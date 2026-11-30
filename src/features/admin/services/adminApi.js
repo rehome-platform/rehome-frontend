@@ -275,27 +275,26 @@ export const adminApi = {
     }
   },
 
-  getDismissedProposals() {
-    try {
-      const raw = localStorage.getItem('rehome_admin_dismissed_ban_proposals');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+  async getBanSuggestionState(accountId) {
+    if (!accountId) return { accountId: null, dismissed: false, dismissedAt: null, dismissedBy: null };
+    const res = await baseApi.get(API_ENDPOINTS.ADMIN.BAN_SUGGESTION_STATE(accountId));
+    const data = unwrap(res) || {};
+    return {
+      accountId: data.accountId || accountId,
+      dismissed: Boolean(data.dismissed),
+      dismissedAt: data.dismissedAt || null,
+      dismissedBy: data.dismissedBy || null,
+    };
   },
 
-  dismissBanProposal(proposalId) {
-    try {
-      const current = adminApi.getDismissedProposals();
-      if (!current.includes(String(proposalId))) {
-        const updated = [...current, String(proposalId)];
-        localStorage.setItem('rehome_admin_dismissed_ban_proposals', JSON.stringify(updated));
-        return updated;
-      }
-      return current;
-    } catch {
-      return [];
-    }
+  async dismissBanSuggestion(accountId) {
+    if (!accountId) throw new Error('Thiếu mã tài khoản để bỏ qua đề xuất khóa.');
+    const res = await baseApi.post(API_ENDPOINTS.ADMIN.DISMISS_BAN_SUGGESTION(accountId));
+    return unwrap(res);
+  },
+
+  async dismissBanProposal(accountId) {
+    return adminApi.dismissBanSuggestion(accountId);
   },
 };
 
