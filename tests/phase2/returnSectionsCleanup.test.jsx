@@ -117,7 +117,7 @@ describe('Task 5: Return request detail, inspection checklist & post-refund outc
     expect(screen.getByText('Đủ phụ kiện đi kèm nếu có')).toBeTruthy();
   });
 
-  it('ReturnOutcomeDialog limits disposition to single Đăng bán lại (Đăng bán liền) option and removes unsupported options', () => {
+  it('ReturnOutcomeDialog supports all 3 backend actions (RELIST, RETURN_TO_SELLER, DISCARD) without deprecated texts (W10)', () => {
     render(
       <ReturnOutcomeDialog
         isOutcomeModalOpen={true}
@@ -133,11 +133,11 @@ describe('Task 5: Return request detail, inspection checklist & post-refund outc
       />
     );
 
-    expect(screen.queryByText(/^Tiêu huỷ$/i)).toBeNull();
-    expect(screen.queryByText(/Hoàn trả cho người ký gửi/i)).toBeNull();
     expect(screen.queryByText(/không in lại/i)).toBeNull();
     expect(screen.queryByText(/theo quy định mục 11/i)).toBeNull();
     expect(screen.getByText(/Đăng bán lại \(Đăng bán liền\)/i)).toBeTruthy();
+    expect(screen.getByText(/Hoàn trả cho người ký gửi/i)).toBeTruthy();
+    expect(screen.getByText(/Loại bỏ \/ Tiêu hủy/i)).toBeTruthy();
   });
 
   it('computes waitTime and isOverdue from createdAt (W20) and prioritizes OD- orderNo over synthetic YC- UUID (W24)', () => {

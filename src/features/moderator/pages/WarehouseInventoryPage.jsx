@@ -250,12 +250,21 @@ export default function WarehouseInventoryPage() {
     setRelistSubmitting(true);
     try {
       await returnService.applyItemAction(relistTarget.id, outcome);
-      toast.success(`Đã đăng bán lại sản phẩm ${relistTarget.sku || relistTarget.itemName || ''} lên sàn.`);
+      const itemLabel = relistTarget.sku || relistTarget.itemName || '';
+      const outcomeMsg =
+        outcome === 'RELIST'
+          ? `Đã đăng bán lại sản phẩm ${itemLabel} lên sàn.`
+          : outcome === 'RETURN_TO_SELLER'
+            ? `Đã chuyển sản phẩm ${itemLabel} sang hoàn trả cho người ký gửi.`
+            : outcome === 'DISCARD'
+              ? `Đã ghi nhận loại bỏ / tiêu hủy sản phẩm ${itemLabel}.`
+              : `Đã xử lý sản phẩm ${itemLabel}.`;
+      toast.success(outcomeMsg);
       setRelistTarget(null);
       cache?.invalidate(['inventory:', 'returns:', 'queue:', 'history:']);
       resource.refresh();
     } catch (err) {
-      toast.error(err?.message || 'Không thể đăng bán lại sản phẩm. Vui lòng thử lại.');
+      toast.error(err?.message || 'Không thể xử lý món hàng. Vui lòng thử lại.');
     } finally {
       relistLock.current = false;
       setRelistSubmitting(false);

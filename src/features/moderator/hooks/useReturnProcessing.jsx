@@ -495,7 +495,12 @@ export function useReturnProcessing() {
       setViewMode('QUEUE');
       setSelectedItem(null);
       const confirmedRefund = res?.refundAmount ?? res?.result?.refundAmount ?? selectedItem.refundAmount ?? selectedItem.amount ?? 0;
-      const outcomeLabel = outcome === 'RELIST' ? 'Đăng bán lại' : 'Xử lý món hàng';
+      const OUTCOME_LABELS = {
+        RELIST: 'Đăng bán lại',
+        RETURN_TO_SELLER: 'Hoàn trả cho người ký gửi',
+        DISCARD: 'Loại bỏ / Tiêu hủy',
+      };
+      const outcomeLabel = OUTCOME_LABELS[outcome] || 'Xử lý món hàng';
       notify(
         'success',
         `Đã hoàn tất xử lý món hàng (${outcomeLabel})! Khoản hoàn ${formatCurrencyVND(

@@ -117,46 +117,73 @@ export function ReturnOutcomeDialog({
 
         {/* 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Cột trái (7 cols): Phương án duy nhất hiện được hỗ trợ */}
+          {/* Cột trái (7 cols): 3 phương án xử lý món hàng trả hợp lệ */}
           <div className="lg:col-span-7 space-y-3">
             <div className="font-bold text-sm text-[#191C19] flex items-center justify-between">
               <span>Món hàng này xử lý thế nào</span>
               <span className="text-[11px] font-semibold text-textSecondary">Bước 2 / 2</span>
             </div>
 
-            {/* Option 1: RELIST */}
-            <div
-              className={`p-3.5 rounded-xl border-2 transition-all ${
-                selectedOutcome === 'RELIST'
-                  ? 'border-[#006B2C] bg-[#F6F9F4] shadow-sm'
-                  : 'border-neutral bg-surface hover:bg-background'
-              }`}
-            >
-              <button
-                type="button"
-                disabled={submitting || alreadyProcessed}
-                onClick={() => setSelectedOutcome('RELIST')}
-                className="w-full text-left disabled:opacity-60"
-              >
-                <div className="flex items-start gap-2.5">
-                  <span
-                    className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                      selectedOutcome === 'RELIST' ? 'border-[#006B2C]' : 'border-[#8a8a8a]'
-                    }`}
+            {[
+              {
+                key: 'RELIST',
+                title: 'Đăng bán lại (Đăng bán liền)',
+                desc: 'Món còn tốt, đủ điều kiện lên sàn. Đưa sản phẩm quay lại trạng thái đang bán ngay trên sàn.',
+                activeBox: 'border-[#006B2C] bg-[#F6F9F4] shadow-sm',
+                activeBorder: 'border-[#006B2C]',
+                activeDot: 'bg-[#006B2C]',
+                titleClass: 'text-primary',
+              },
+              {
+                key: 'RETURN_TO_SELLER',
+                title: 'Hoàn trả cho người ký gửi',
+                desc: 'Rút món hàng khỏi sàn để bàn giao trả lại cho người ký gửi, không đăng bán tiếp.',
+                activeBox: 'border-[#175CD3] bg-[#EFF8FF] shadow-sm',
+                activeBorder: 'border-[#175CD3]',
+                activeDot: 'bg-[#175CD3]',
+                titleClass: 'text-[#175CD3]',
+              },
+              {
+                key: 'DISCARD',
+                title: 'Loại bỏ / Tiêu hủy',
+                desc: 'Món hàng hư hỏng nặng hoặc không còn giá trị sử dụng. Chuyển trạng thái đã tiêu hủy và không thể đăng bán lại.',
+                activeBox: 'border-[#B42318] bg-[#FEF3F2] shadow-sm',
+                activeBorder: 'border-[#B42318]',
+                activeDot: 'bg-[#B42318]',
+                titleClass: 'text-[#B42318]',
+              },
+            ].map((opt) => {
+              const isSelected = selectedOutcome === opt.key;
+              return (
+                <div
+                  key={opt.key}
+                  className={`p-3.5 rounded-xl border-2 transition-all ${
+                    isSelected ? opt.activeBox : 'border-neutral bg-surface hover:bg-background'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    disabled={submitting || alreadyProcessed}
+                    onClick={() => setSelectedOutcome(opt.key)}
+                    className="w-full text-left disabled:opacity-60"
                   >
-                    {selectedOutcome === 'RELIST' && (
-                      <span className="w-2 h-2 rounded-full bg-[#006B2C]" />
-                    )}
-                  </span>
-                  <div className="flex-1">
-                    <div className="font-bold text-sm text-primary">Đăng bán lại (Đăng bán liền)</div>
-                    <p className="text-[11px] text-textSecondary mt-0.5 leading-relaxed">
-                      Món còn tốt, đủ điều kiện lên sàn. Đưa sản phẩm quay lại trạng thái đang bán ngay trên sàn.
-                    </p>
-                  </div>
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          isSelected ? opt.activeBorder : 'border-[#8a8a8a]'
+                        }`}
+                      >
+                        {isSelected && <span className={`w-2 h-2 rounded-full ${opt.activeDot}`} />}
+                      </span>
+                      <div className="flex-1">
+                        <div className={`font-bold text-sm ${opt.titleClass}`}>{opt.title}</div>
+                        <p className="text-[11px] text-textSecondary mt-0.5 leading-relaxed">{opt.desc}</p>
+                      </div>
+                    </div>
+                  </button>
                 </div>
-              </button>
-            </div>
+              );
+            })}
           </div>
 
           {/* Cột phải (5 cols): Tóm tắt món đồ & Hệ quả */}
@@ -211,34 +238,88 @@ export function ReturnOutcomeDialog({
             )}
 
             {selectedOutcome === 'RELIST' && (
-              <div className="border-2 border-[#006B2C] rounded-xl p-3.5 bg-[#F6F9F4] space-y-2">
-                <div className="text-[10px] uppercase font-bold text-[#006B2C] tracking-wider">
-                  NẾU ĐĂNG BÁN LẠI
+              <>
+                <div className="border-2 border-[#006B2C] rounded-xl p-3.5 bg-[#F6F9F4] space-y-2">
+                  <div className="text-[10px] uppercase font-bold text-[#006B2C] tracking-wider">
+                    NẾU ĐĂNG BÁN LẠI
+                  </div>
+                  <div className="space-y-1.5 text-[11px]">
+                    <div className="flex justify-between">
+                      <span className="text-textSecondary">Giá bán:</span>
+                      <span className="font-bold text-[#191C19]">{price != null ? `${formatCurrencyVND(price)} · giữ nguyên` : '—'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-textSecondary">Hoa hồng:</span>
+                      <span className="font-bold text-[#191C19]">
+                        {commissionRate != null ? `${commissionRate}%` : '—'}{currentTerm != null ? ` · kỳ ${currentTerm}` : ''}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-textSecondary">Còn lại của kỳ:</span>
+                      <span className="font-semibold text-[#191C19]">
+                        {totalDaysInTerm != null && daysInTerm != null ? `${Math.max(0, totalDaysInTerm - daysInTerm)} ngày` : '—'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-1.5 text-[11px]">
-                  <div className="flex justify-between">
-                    <span className="text-textSecondary">Giá bán:</span>
-                    <span className="font-bold text-[#191C19]">{price != null ? `${formatCurrencyVND(price)} · giữ nguyên` : '—'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-textSecondary">Hoa hồng:</span>
-                    <span className="font-bold text-[#191C19]">
-                      {commissionRate != null ? `${commissionRate}%` : '—'}{currentTerm != null ? ` · kỳ ${currentTerm}` : ''}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-textSecondary">Còn lại của kỳ:</span>
-                    <span className="font-semibold text-[#191C19]">
-                      {totalDaysInTerm != null && daysInTerm != null ? `${Math.max(0, totalDaysInTerm - daysInTerm)} ngày` : '—'}
-                    </span>
-                  </div>
+
+                <div className="p-3 border border-dashed border-[#9a9a9a] rounded-xl text-[11px] leading-relaxed text-[#4a4a4a] bg-surface">
+                  Member nhận thông báo món đã trở lại sàn. Họ thấy món bị trả một lần trong lịch sử, nhưng <strong className="font-bold text-[#191C19]">người mua khác không thấy</strong> — món bị trả vì tranh chấp mô tả không phải lỗi của món.
                 </div>
-              </div>
+              </>
             )}
 
-            <div className="p-3 border border-dashed border-[#9a9a9a] rounded-xl text-[11px] leading-relaxed text-[#4a4a4a] bg-surface">
-              Member nhận thông báo món đã trở lại sàn. Họ thấy món bị trả một lần trong lịch sử, nhưng <strong className="font-bold text-[#191C19]">người mua khác không thấy</strong> — món bị trả vì tranh chấp mô tả không phải lỗi của món.
-            </div>
+            {selectedOutcome === 'RETURN_TO_SELLER' && (
+              <>
+                <div className="border-2 border-[#175CD3] rounded-xl p-3.5 bg-[#EFF8FF] space-y-2">
+                  <div className="text-[10px] uppercase font-bold text-[#175CD3] tracking-wider">
+                    NẾU HOÀN TRẢ NGƯỜI KÝ GỬI
+                  </div>
+                  <div className="space-y-1.5 text-[11px]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-textSecondary">Trạng thái sản phẩm:</span>
+                      <span className="font-bold text-[#191C19]">Đã rút hàng</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-textSecondary">Hiển thị trên sàn:</span>
+                      <span className="font-semibold text-[#191C19]">Gỡ khỏi sàn, không bán tiếp</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-textSecondary">Bước tiếp theo:</span>
+                      <span className="font-semibold text-[#175CD3]">Bàn giao trả lại cho người ký gửi</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3 border border-dashed border-[#175CD3]/40 rounded-xl text-[11px] leading-relaxed text-[#4a4a4a] bg-surface">
+                  Sản phẩm sẽ rời danh mục đang bán để chuẩn bị bàn giao trả lại cho người ký gửi.
+                </div>
+              </>
+            )}
+
+            {selectedOutcome === 'DISCARD' && (
+              <>
+                <div className="border-2 border-[#B42318] rounded-xl p-3.5 bg-[#FEF3F2] space-y-2">
+                  <div className="text-[10px] uppercase font-bold text-[#B42318] tracking-wider">
+                    NẾU LOẠI BỎ / TIÊU HỦY
+                  </div>
+                  <div className="space-y-1.5 text-[11px]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-textSecondary">Trạng thái sản phẩm:</span>
+                      <span className="font-bold text-[#B42318]">Đã tiêu hủy</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-textSecondary">Khôi phục / bán lại:</span>
+                      <span className="font-bold text-[#191C19]">Không thể khôi phục</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3 border border-dashed border-[#B42318]/50 rounded-xl text-[11px] leading-relaxed text-[#7A271A] bg-[#FEF3F2]/50">
+                  Thao tác này xóa vĩnh viễn món hàng khỏi tồn kho khả dụng và không thể mở bán lại về sau.
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -255,7 +336,7 @@ export function ReturnOutcomeDialog({
           </Button>
           <Button
             type="button"
-            variant="primary"
+            variant={selectedOutcome === 'DISCARD' ? 'danger' : 'primary'}
             loading={submitting}
             disabled={!selectedOutcome || submitting || alreadyProcessed}
             className="text-xs font-bold px-5 py-2 shadow-sm"
