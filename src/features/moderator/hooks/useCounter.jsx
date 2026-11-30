@@ -15,7 +15,7 @@ export function detectLookupKind(value) {
 
 export function useCounter() {
   const { identity, setIdentity, scope } = usePhase2();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const urlMemberCode = searchParams.get('memberCode')?.trim();
   const urlPhone = searchParams.get('phone')?.trim();
   const urlAccountId = searchParams.get('accountId')?.trim();
@@ -29,6 +29,8 @@ export function useCounter() {
   const [confirmHandover, setConfirmHandover] = useState(null);
   const [handoverLoading, setHandoverLoading] = useState(false);
   const [handoverFeedback, setHandoverFeedback] = useState(null);
+  const [identityVersion, setIdentityVersion] = useState(0);
+  const [identityNow, setIdentityNow] = useState(() => Date.now());
   const { recentServed, rememberServed } = useRecentServed(scope);
   const lookupRequestRef = useRef(null);
   const selectionVersionRef = useRef(0);
@@ -49,7 +51,7 @@ export function useCounter() {
       lookupRequestRef.current = request;
       setSubmitted(request);
     }
-  }, [urlMemberCode, urlPhone, urlAccountId]);
+  }, [urlMemberCode, urlPhone, urlAccountId, submitted]);
 
   useEffect(() => {
     if (!selected) {
@@ -75,9 +77,108 @@ export function useCounter() {
 
   const tasks = useResource(
     (options) => counterService.tasks(selected.memberId, options),
-    [selected?.memberId, identity?.identityToken],
-    { enabled: !!selected && identity?.memberId === selected.memberId },
+    [selected?.memberId, identityVersion],
+    { enabled: !!selected?.memberId },
   );
+
+  const tasksIdentityFlag =
+    tasks.data && !Array.isArray(tasks.data) && typeof tasks.data.identityConfirmed === 'boolean'
+      ? tasks.data.identityConfirmed
+      : null;
+  const tasksExpiresAt =
+    tasks.data && !Array.isArray(tasks.data) ? tasks.data.identityExpiresAt || null : null;
+  const tasksConfirmedAt =
+    tasks.data && !Array.isArray(tasks.data) ? tasks.data.identityConfirmedAt || null : null;
+  const tasksConfirmedBy =
+    tasks.data && !Array.isArray(tasks.data) ? tasks.data.identityConfirmedBy || null : null;
+
+  const isExpiryValid = (isoValue) => {
+    if (!isoValue) return true;
+    const ms = Date.parse(isoValue);
+    return Number.isFinite(ms) ? ms > identityNow : true;
+  };
+
+  // Trạng thái xác nhận danh tính do BE trả về qua GET /counter/members/{id}/tasks (hạn 15 phút),
+  // không lưu trên trình duyệt và không suy ra từ lastWarehouseVisit.
+  const localConfirmed = Boolean(
+    selected &&
+    identity?.memberId === selected.memberId &&
+    isExpiryValid(identity?.expiresAt),
+  );
+  const backendConfirmed = Boolean(
+    selected &&
+    tasksIdentityFlag === true &&
+    isExpiryValid(tasksExpiresAt),
+  );
+  const confirmed =
+    tasksIdentityFlag !== null
+      ? backendConfirmed
+      : localConfirmed;
+
+  // Đồng bộ proof trong bộ nhớ phiên (Phase2Provider) với trạng thái BE trả về sau F5 hoặc confirm.
+  useEffect(() => {
+    if (!selected?.memberId || tasksIdentityFlag === null) return;
+    if (backendConfirmed) {
+      setIdentity((prev) => {
+        if (
+          prev?.memberId === selected.memberId &&
+          prev?.expiresAt === tasksExpiresAt &&
+          prev?.confirmedAt === tasksConfirmedAt
+        ) {
+          return prev;
+        }
+        return {
+          memberId: selected.memberId,
+          accountId: selected.memberId,
+          memberCode: selected.memberCode,
+          fullName: selected.fullName || selected.name,
+          phone: selected.phone,
+          warehouseId: scope?.warehouseId || null,
+          identityToken: prev?.memberId === selected.memberId && prev?.identityToken
+            ? prev.identityToken
+            : `be-identity-${selected.memberId}`,
+          confirmedAt: tasksConfirmedAt,
+          expiresAt: tasksExpiresAt,
+          confirmedBy: tasksConfirmedBy,
+        };
+      });
+    } else if (tasksIdentityFlag === false) {
+      setIdentity((prev) => (prev?.memberId === selected.memberId ? null : prev));
+    }
+  }, [selected?.memberId, selected?.memberCode, selected?.fullName, selected?.name, selected?.phone, scope?.warehouseId, tasksIdentityFlag, backendConfirmed, tasksConfirmedAt, tasksExpiresAt, tasksConfirmedBy, setIdentity]);
+
+  // Tự động hết hạn phiên xác nhận đúng thời điểm identityExpiresAt do BE cấp
+  useEffect(() => {
+    const activeExpiry = tasksIdentityFlag === true ? tasksExpiresAt : identity?.expiresAt;
+    if (!confirmed || !activeExpiry) return undefined;
+    const expiresMs = Date.parse(activeExpiry);
+    if (!Number.isFinite(expiresMs)) return undefined;
+    const remainingMs = expiresMs - Date.now();
+    if (remainingMs <= 0) {
+      setIdentityNow(Date.now());
+      setIdentity((prev) => (prev?.memberId === selected?.memberId ? null : prev));
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setIdentityNow(Date.now());
+      setIdentity((prev) => (prev?.memberId === selected?.memberId ? null : prev));
+    }, Math.min(remainingMs + 250, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [confirmed, tasksIdentityFlag, tasksExpiresAt, identity?.expiresAt, selected?.memberId, setIdentity]);
+
+  const clearUrlMemberParams = () => {
+    setSearchParams((prev) => {
+      if (!prev.has('memberCode') && !prev.has('phone') && !prev.has('accountId') && !prev.has('refId')) {
+        return prev;
+      }
+      const next = new URLSearchParams(prev);
+      next.delete('memberCode');
+      next.delete('phone');
+      next.delete('accountId');
+      next.delete('refId');
+      return next;
+    }, { replace: true });
+  };
 
   const reset = () => {
     selectionVersionRef.current += 1;
@@ -89,6 +190,7 @@ export function useCounter() {
     setConfirmHandover(null);
     setHandoverFeedback(null);
     results.clearActionError();
+    clearUrlMemberParams();
   };
 
   const executeLookup = (lookupKind, value) => {
@@ -122,11 +224,21 @@ export function useCounter() {
     selectionVersionRef.current += 1;
     lookupRequestRef.current = null;
     selectedRef.current = member;
+    setIdentityNow(Date.now());
     setIdentity(null);
     setSelected(member);
     setConfirmHandover(null);
     setHandoverFeedback(null);
     results.clearActionError();
+    if (member?.memberCode) {
+      setSearchParams((prev) => {
+        if (prev.get('memberCode') === member.memberCode) return prev;
+        const next = new URLSearchParams(prev);
+        next.set('memberCode', member.memberCode);
+        next.delete('phone');
+        return next;
+      }, { replace: true });
+    }
   };
 
   const confirmIdentity = () => {
@@ -136,7 +248,15 @@ export function useCounter() {
     return results.mutate((options) => counterService.confirm(member.memberId, options), {
       onSuccess: (proof) => {
         if (selectionVersionRef.current !== version || proof?.memberId !== member.memberId) return;
-        setIdentity(proof);
+        setIdentityNow(Date.now());
+        setIdentity({
+          ...proof,
+          memberCode: member.memberCode,
+          fullName: member.fullName || member.name,
+          phone: member.phone,
+          warehouseId: scope?.warehouseId || null,
+        });
+        setIdentityVersion((v) => v + 1);
         rememberServed(member);
       },
     });
@@ -176,6 +296,10 @@ export function useCounter() {
               ? unpaidFeeMessage
               : (err.message || 'Không thể thực hiện bàn giao.'),
       });
+      if (err.code === 'COUNTER_IDENTITY_NOT_CONFIRMED') {
+        setIdentity(null);
+        setIdentityVersion((v) => v + 1);
+      }
       setConfirmHandover(null);
     } finally {
       handoverLockRef.current = false;
@@ -183,9 +307,9 @@ export function useCounter() {
     }
   };
 
-  const confirmed = !!selected && identity?.memberId === selected.memberId;
   const resultList = listItems(results.data);
   const taskGroups = normalizeMemberTasks(tasks.data);
+  const identityExpiresAt = tasksIdentityFlag === true ? tasksExpiresAt : identity?.expiresAt || null;
 
   useEffect(() => {
     if (!confirmHandover || confirmHandover.context !== 'ITEM_WITHDRAWAL') return;
@@ -211,6 +335,7 @@ export function useCounter() {
     selected,
     needsMemberLookup: Boolean(urlAccountId && !urlMemberCode && !urlPhone && !selected && !submitted),
     confirmed,
+    identityExpiresAt,
     reset,
     results,
     handleFormSubmit,

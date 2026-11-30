@@ -60,6 +60,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
   const [banModalTarget, setBanModalTarget] = useState(null);
   const [banReason, setBanReason] = useState('');
   const [banSubmitting, setBanSubmitting] = useState(false);
+  const [dismissingId, setDismissingId] = useState(null);
   const [banPreview, setBanPreview] = useState(null);
   const [banPreviewLoading, setBanPreviewLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -140,16 +141,39 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
         }
       });
 
-      const dismissedIds = adminApi.getDismissedProposals();
+      // Nếu tài khoản đề xuất không nằm trong trang đầu của /api/admin/accounts, tra cứu trực tiếp /ban-suggestions/{accountId}
+      const missingTargetIds = [
+        ...new Set(
+          rawLogs
+            .map((log) => String(log.targetId || '').trim())
+            .filter((tid) => tid && !accountMap.has(tid)),
+        ),
+      ];
+      const suggestionStateMap = new Map();
+      if (missingTargetIds.length > 0 && typeof adminApi.getBanSuggestionState === 'function') {
+        const states = await Promise.allSettled(
+          missingTargetIds.map((tid) => adminApi.getBanSuggestionState(tid)),
+        );
+        if (!mountedRef.current || reqId !== reqSeqRef.current) return;
+        states.forEach((entry, idx) => {
+          if (entry.status === 'fulfilled' && entry.value) {
+            suggestionStateMap.set(missingTargetIds[idx], entry.value);
+          }
+        });
+      }
 
       const mapped = rawLogs.map((log) => {
         const detailObj = typeof log.detail === 'object' && log.detail !== null ? log.detail : {};
         const targetId = String(log.targetId || '');
         const matchedAccount = accountMap.get(targetId);
+        const suggestionState = suggestionStateMap.get(targetId);
 
         const isBanned =
           matchedAccount?.status === 'BANNED' || matchedAccount?.status === 'LOCKED';
-        const isDismissed = dismissedIds.includes(String(log.id));
+        const isDismissed =
+          typeof matchedAccount?.banSuggestionDismissed === 'boolean'
+            ? matchedAccount.banSuggestionDismissed
+            : Boolean(suggestionState?.dismissed);
 
         let status = 'PENDING';
         if (isBanned) {
@@ -317,16 +341,34 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
     }
   };
 
-  // Thực thi Bỏ qua đề xuất
-  const handleDismissProposal = (proposal) => {
-    adminApi.dismissBanProposal(proposal.id);
-    toast.info(`Đã bỏ qua đề xuất khóa đối với [${proposal.orgName}].`);
+  // Thực thi Bỏ qua đề xuất (B15 / W22: lưu bền vững trên BE qua POST /ban-suggestions/{accountId}/dismiss)
+  const handleDismissProposal = async (proposal) => {
+    const accountId = proposal?.accountId || proposal?.targetId;
+    if (!accountId || dismissingId === proposal.id) return;
+    setDismissingId(proposal.id);
+    try {
+      const dismissFn =
+        typeof adminApi.dismissBanSuggestion === 'function'
+          ? adminApi.dismissBanSuggestion
+          : adminApi.dismissBanProposal;
+      await dismissFn(accountId);
+      toast.info(`Đã bỏ qua đề xuất khóa đối với [${proposal.orgName}].`);
 
-    if (selectedProposal?.id === proposal.id) {
-      setSelectedProposal((prev) => (prev ? { ...prev, status: 'DISMISSED' } : null));
+      if (selectedProposal?.id === proposal.id) {
+        setSelectedProposal((prev) => (prev ? { ...prev, status: 'DISMISSED' } : null));
+      }
+      cacheActions?.invalidate(['admin:ban-proposals:', 'admin:accounts:']);
+      await loadProposals({ force: true });
+    } catch (err) {
+      console.error('Lỗi khi bỏ qua đề xuất khóa:', err);
+      toast.error(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Không thể bỏ qua đề xuất khóa tài khoản. Vui lòng thử lại.',
+      );
+    } finally {
+      if (mountedRef.current) setDismissingId(null);
     }
-    cacheActions?.invalidate(['admin:ban-proposals:']);
-    loadProposals({ force: true });
   };
 
   // Đếm số lượng theo từng trạng thái
@@ -682,6 +724,8 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                     type="button"
                     variant="outline"
                     size="sm"
+                    loading={dismissingId === selectedProposal.id}
+                    disabled={dismissingId === selectedProposal.id}
                     onClick={() => handleDismissProposal(selectedProposal)}
                   >
                     Bỏ qua đề xuất

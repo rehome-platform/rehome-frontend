@@ -313,6 +313,14 @@ export default function InventoryDetailPage() {
                     Hoa hồng kỳ 1/2/3: {termAndRates.commissionTerm1}% / {termAndRates.commissionTerm2}% / {termAndRates.commissionTerm3}% · Đền xuống cấp (nhận lại): {termAndRates.degradedCompensationRatePercent}%
                   </span>
                 </div>
+                <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
+                  <span className="w-28 text-[#5f5f5f] flex-shrink-0">Trạng thái tem:</span>
+                  {data.labelPrintedAt ? (
+                    <span className="font-semibold text-[#006B2C]">Đã in lúc {date(data.labelPrintedAt)}</span>
+                  ) : (
+                    <span className="font-semibold text-[#B54708]">Chưa xác nhận in tem</span>
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-[#e5e5e5]">
@@ -329,6 +337,7 @@ export default function InventoryDetailPage() {
                     {data.categoryName ? `${data.categoryName} · ` : ''}
                     {data.brandName || data.brand || 'ReHome'}
                     {data.size ? ` · Size ${data.size}` : ''}
+                    {data.color ? ` · Màu ${data.color}` : ''}
                   </p>
                   {data.tryonSlot && (() => {
                     const slotInfo = formatTryOnSlot(data.tryonSlot);
@@ -343,6 +352,13 @@ export default function InventoryDetailPage() {
                   })()}
                 </div>
               </div>
+
+              {data.description && (
+                <div className="p-3.5 rounded-xl border border-[#e0e0e0] bg-[#fafafa] space-y-1 text-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#5f5f5f]">Mô tả sản phẩm</p>
+                  <p className="text-[#191C19] whitespace-pre-line leading-relaxed">{data.description}</p>
+                </div>
+              )}
 
               {data.photos && data.photos.length > 0 && (
                 <div className="pt-2">
@@ -524,7 +540,15 @@ export default function InventoryDetailPage() {
       })()}
 
           {/* Modal In tem mã vạch SKU */}
-          <BarcodePrintModal isOpen={print} onClose={() => setPrint(false)} item={data} />
+          <BarcodePrintModal
+            isOpen={print}
+            onClose={() => setPrint(false)}
+            item={data}
+            onMarkedPrinted={() => {
+              cache?.invalidate(['print-queue:', 'inventory:', 'history:']);
+              product.refresh();
+            }}
+          />
 
           {/* Modal Chỉnh sửa thông tin sản phẩm */}
           <ProductEditModal

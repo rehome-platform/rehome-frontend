@@ -49,7 +49,6 @@ export default function AdminModeratorsView({ onLogAction }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [changeWarehouseTarget, setChangeWarehouseTarget] = useState(null);
   const [selectedNewWarehouseId, setSelectedNewWarehouseId] = useState('');
-  const [actionSuccessMsg, setActionSuccessMsg] = useState('');
   const [detailTarget, setDetailTarget] = useState(null);
   const [toggleStatusTarget, setToggleStatusTarget] = useState(null);
   const [toggleStatusReason, setToggleStatusReason] = useState('');
@@ -154,9 +153,7 @@ export default function AdminModeratorsView({ onLogAction }) {
   }, [loadModerators]);
 
   const showNotification = (msg) => {
-    setActionSuccessMsg(msg);
     toast.success(msg);
-    setTimeout(() => setActionSuccessMsg(''), 4000);
   };
 
   const handleCreateSubmit = async (e) => {
@@ -331,14 +328,6 @@ export default function AdminModeratorsView({ onLogAction }) {
           <span>Tạo tài khoản nhân viên</span>
         </Button>
       </div>
-
-      {/* Action Toast */}
-      {actionSuccessMsg && (
-        <div className="p-3 bg-[#E8F5E9] border border-[#C8E6C9] text-[#006B2C] rounded-xl text-xs font-semibold flex items-center gap-2 animate-fade-in shadow-sm">
-          <span className="material-symbols-outlined text-base">check_circle</span>
-          <span>{actionSuccessMsg}</span>
-        </div>
-      )}
 
       {/* Filter Bar */}
       <div className="bg-white p-4 rounded-2xl border border-[#DDE5D9] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">

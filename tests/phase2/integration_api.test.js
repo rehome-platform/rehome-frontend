@@ -318,11 +318,12 @@ describe('real API mode never substitutes warehouse fixtures', () => {
     expect(res.allowedActions).toContain('TRANSFER');
   });
 
-  it('API 36: transfers unclaimed product to charity partner organization with exact payload and updates status to DONATED', async () => {
+  it('API 36 (B7/W32): transfers unclaimed product to verified charity organization with organizationId and updates status to DONATED', async () => {
+    const orgId = '11111111-1111-4111-8111-111111111111';
     server.use(
       http.post(`${API_BASE_URL}/products/sku-unclaimed-1/unclaimed/confirm-transfer`, async ({ request }) => {
         const body = await request.json();
-        expect(body).toEqual({ partnerOrganizationName: 'Quỹ Tình Thương TP.HCM' });
+        expect(body).toEqual({ organizationId: orgId });
         return HttpResponse.json({
           result: { id: 'sku-unclaimed-1', status: 'DONATED' },
           statusCode: 200,
@@ -330,11 +331,11 @@ describe('real API mode never substitutes warehouse fixtures', () => {
       }),
     );
 
-    const res = await endTermService.transfer('sku-unclaimed-1', '  Quỹ Tình Thương TP.HCM  ');
+    const res = await endTermService.transfer('sku-unclaimed-1', { organizationId: orgId });
     expect(res).toMatchObject({ id: 'sku-unclaimed-1', status: 'DONATED' });
   });
 
-  it('API 36: rejects transfer when charity partner name is empty or whitespace', async () => {
+  it('API 36 (B7/W32): rejects transfer when charity organizationId is empty or whitespace', async () => {
     await expect(endTermService.transfer('sku-unclaimed-1', '   ')).rejects.toMatchObject({
       status: 422,
     });

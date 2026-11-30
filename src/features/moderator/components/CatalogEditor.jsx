@@ -18,6 +18,7 @@ export default function CatalogEditor({ kind, item, slots = [], onClose, onSaved
 
   const [name, setName] = useState(item?.name || '');
   const [slot, setSlot] = useState(item?.slot || item?.tryonSlot || 'TOP');
+  const [country, setCountry] = useState(item?.country || item?.originCountry || '');
   const [slotTouched, setSlotTouched] = useState(Boolean(item));
   const [clientError, setClientError] = useState('');
   const mutation = useResource(async () => null, [], { enabled: false });
@@ -59,7 +60,9 @@ export default function CatalogEditor({ kind, item, slots = [], onClose, onSaved
           item?.id,
           {
             name: validation.value.name,
-            ...(isCategory ? { tryonSlot: validation.value.tryonSlot, slot: validation.value.tryonSlot } : {}),
+            ...(isCategory
+              ? { tryonSlot: validation.value.tryonSlot, slot: validation.value.tryonSlot }
+              : { country: country.trim() }),
             ...(item?.status ? { status: item.status } : {}),
           },
           options,
@@ -114,6 +117,19 @@ export default function CatalogEditor({ kind, item, slots = [], onClose, onSaved
             placeholder={`VD: ${isCategory ? 'Áo khoác dạ' : 'Uniqlo'}`}
           />
         </div>
+
+        {/* Quốc gia xuất xứ (cho Thương hiệu) */}
+        {!isCategory && (
+          <div>
+            <Field
+              label="Quốc gia xuất xứ (tuỳ chọn)"
+              value={country}
+              maxLength={100}
+              onChange={(event) => setCountry(event.target.value)}
+              placeholder="VD: Nhật Bản, Tây Ban Nha, Việt Nam..."
+            />
+          </div>
+        )}
 
         {/* Dropdown Slot thử đồ AI (DM-02) */}
         {isCategory && (

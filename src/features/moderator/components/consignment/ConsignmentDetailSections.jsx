@@ -8,9 +8,10 @@ import { consignmentService, queueService } from "../../services/warehouseApi.js
 import { Field, money, date } from "../WarehouseUi.jsx";
 
 import { CHECKLIST_ITEMS, SAMPLE_REASONS } from "../../pages/ConsignmentDetailPage.config.js";
-import { formatConditionLabel } from "../../models/consignmentModel.js";
+import { formatConditionLabel, normalizeConsignmentForm } from "../../models/consignmentModel.js";
+import { notifyWarehouseChanged } from "../../hooks/warehouseHooks.jsx";
 
-export function ConsignmentReturnPanel({ resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, onClose }) {
+export function ConsignmentReturnPanel({ resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, onClose, cache }) {
   return (
     <div className="rounded-2xl border border-[#BA1A1A] bg-white p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
@@ -38,7 +39,19 @@ export function ConsignmentReturnPanel({ resource, formId, proof, returnReason, 
                 opts,
               ),
             {
-              onSuccess: () => {
+              skipRefresh: true,
+              onSuccess: (returned) => {
+                resource.setData?.((prev) =>
+                  normalizeConsignmentForm({
+                    ...(prev || {}),
+                    ...(returned && typeof returned === 'object' ? returned : {}),
+                    status: returned?.status && returned.status !== 'INSPECTING' ? returned.status : 'RETURNED_ONSITE',
+                    resumeStep: 'COMPLETED',
+                    allowedActions: [],
+                  }),
+                );
+                cache?.evict(['consignments:', 'queue:', 'history:']);
+                notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
                 setFeedback({
                   type: 'success',
                   message: 'Đã xác nhận trả đồ tại chỗ cho Member.',
@@ -154,7 +167,7 @@ export function ConsignmentInspectionPanel({ allChecked, checkedCount, checklist
   );
 }
 
-export function ConsignmentStartPanel({ resource, formId, proof, setFeedback, onOpenReturn }) {
+export function ConsignmentStartPanel({ resource, formId, proof, setFeedback, onOpenReturn, cache }) {
   return (
     <div className="rounded-2xl border-2 border-[#2b2b2b] bg-white p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-2">
@@ -175,7 +188,19 @@ export function ConsignmentStartPanel({ resource, formId, proof, setFeedback, on
             resource.mutate(
               (opts) => consignmentService.start(formId, proof, opts),
               {
-                onSuccess: () => {
+                skipRefresh: true,
+                onSuccess: (started) => {
+                  resource.setData?.((prev) =>
+                    normalizeConsignmentForm({
+                      ...(prev || {}),
+                      ...(started && typeof started === 'object' ? started : {}),
+                      status: started?.status && started.status !== 'APPROVED' ? started.status : 'INSPECTING',
+                      resumeStep: started?.resumeStep || 'INSPECTION',
+                      allowedActions: ['COMPLETE_INSPECTION', 'RETURN_ONSITE'],
+                    }),
+                  );
+                  cache?.evict(['consignments:', 'queue:', 'history:']);
+                  notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
                   setFeedback({
                     type: 'success',
                     message: 'Đã bắt đầu kiểm định tại quầy. Mời đối chiếu sản phẩm theo checklist.',
@@ -202,7 +227,7 @@ export function ConsignmentStartPanel({ resource, formId, proof, setFeedback, on
   );
 }
 
-export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback }) {
+export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache }) {
   return (
     <div className="rounded-2xl border-2 border-[#2b2b2b] bg-white p-5 space-y-4 shadow-sm">
       <h3 className="text-sm font-bold text-[#191C19]">Kết luận duyệt form</h3>
@@ -293,8 +318,28 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
                   }
                 },
                 {
+                  skipRefresh: true,
                   onSuccess: (approved) => {
-                    const deadline = approved?.bringInDeadline || approved?.bringDeadline;
+                    const deadline = approved?.bringInDeadline || approved?.bringDeadline || null;
+                    resource.setData?.((prev) => {
+                      const base = prev || {};
+                      const approvedObj = approved && typeof approved === 'object' ? approved : {};
+                      const nextStatus =
+                        approvedObj.status && approvedObj.status !== 'PENDING'
+                          ? approvedObj.status
+                          : 'APPROVED';
+                      return normalizeConsignmentForm({
+                        ...base,
+                        ...approvedObj,
+                        status: nextStatus,
+                        resumeStep: approvedObj.resumeStep || 'START_INSPECTION',
+                        bringDeadline: deadline ?? approvedObj.bringDeadline ?? base.bringDeadline ?? null,
+                        bringInDeadline: deadline ?? approvedObj.bringInDeadline ?? base.bringInDeadline ?? null,
+                        allowedActions: ['START_INSPECTION'],
+                      });
+                    });
+                    cache?.evict(['consignments:', 'queue:', 'history:']);
+                    notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
                     setFeedback({
                       type: 'success',
                       message: deadline
@@ -318,7 +363,26 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
               resource.mutate(
                 (opts) => queueService.reject(formId, rejectReason.trim(), opts),
                 {
-                  onSuccess: () => {
+                  skipRefresh: true,
+                  onSuccess: (rejected) => {
+                    const reasonText = rejectReason.trim();
+                    resource.setData?.((prev) => {
+                      const base = prev || {};
+                      const rejectedObj = rejected && typeof rejected === 'object' ? rejected : {};
+                      return normalizeConsignmentForm({
+                        ...base,
+                        ...rejectedObj,
+                        status:
+                          rejectedObj.status && rejectedObj.status !== 'PENDING'
+                            ? rejectedObj.status
+                            : 'REJECTED',
+                        rejectReason: rejectedObj.rejectReason || reasonText,
+                        resumeStep: 'COMPLETED',
+                        allowedActions: [],
+                      });
+                    });
+                    cache?.evict(['consignments:', 'queue:', 'history:']);
+                    notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
                     setFeedback({
                       type: 'success',
                       message: 'Đã từ chối form ký gửi và gửi lý do đến khách hàng.',

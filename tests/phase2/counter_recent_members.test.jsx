@@ -58,7 +58,10 @@ describe('Member gần đây tại quầy', () => {
     expect(counterService.lookup).toHaveBeenLastCalledWith({ memberCode: member.memberCode }, expect.anything());
     await act(async () => pending.resolve([freshMember]));
     expect(await screen.findByRole('heading', { name: freshMember.fullName })).toBeInTheDocument();
-    expect(counterService.tasks).not.toHaveBeenCalled();
+    // B3/W3: FE reads GET /counter/members/{id}/tasks on selection to check BE identityConfirmed;
+    // when BE has not confirmed identity yet, profile stays unconfirmed until confirmIdentity succeeds.
+    expect(screen.queryByText('Đã xác nhận danh tính')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tôi đã đối chiếu đúng Member' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: 'Tôi đã đối chiếu đúng Member' }));
     await screen.findByText('Đã xác nhận danh tính');
     expect(counterService.confirm).toHaveBeenLastCalledWith(freshMember.memberId, expect.anything());
@@ -66,15 +69,16 @@ describe('Member gần đây tại quầy', () => {
     expect(screen.getAllByRole('button', { name: 'Mở lại' })).toHaveLength(1);
   });
 
-  it.each([403, 404])('does not remember or load tasks after confirmation returns %s', async (status) => {
+  it.each([403, 404])('does not remember or confirm identity after confirmation returns %s', async (status) => {
     counterService.confirm.mockRejectedValue(new Phase2Error(`Lỗi ${status}`, status));
     const { result } = renderHook(useCounter, { wrapper: Wrapper });
     act(() => result.current.choose(member));
+    const callsBeforeConfirm = counterService.tasks.mock.calls.length;
     await act(async () => result.current.sections.CounterIdentityPanel.confirmIdentity());
     expect(result.current.confirmed).toBe(false);
     expect(result.current.recentServed).toEqual([]);
     expect(result.current.results.error.status).toBe(status);
-    expect(counterService.tasks).not.toHaveBeenCalled();
+    expect(counterService.tasks).toHaveBeenCalledTimes(callsBeforeConfirm);
   });
 
   it.each([[], new Phase2Error('Không có quyền', 403), new Phase2Error('Không tìm thấy', 404)])('keeps the old profile closed when reopening fails (%s)', async (response) => {
@@ -99,10 +103,11 @@ describe('Member gần đây tại quầy', () => {
     act(() => { result.current.sections.CounterIdentityPanel.confirmIdentity(); });
     act(() => result.current.choose(freshMember));
     act(() => result.current.choose(member));
+    const callsBeforeLateResolve = counterService.tasks.mock.calls.length;
     await act(async () => pending.resolve({ memberId: member.memberId, identityToken: 'late' }));
     expect(result.current.confirmed).toBe(false);
     expect(result.current.recentServed).toEqual([]);
-    expect(counterService.tasks).not.toHaveBeenCalled();
+    expect(counterService.tasks).toHaveBeenCalledTimes(callsBeforeLateResolve);
   });
 
   it('ignores a late reopen lookup after another selection', async () => {

@@ -6,6 +6,7 @@ import { useToast } from '../../../context/ToastContext.jsx';
 import { consignmentService } from '../services/warehouseApi.js';
 import { useResource } from '../hooks/warehouseHooks.jsx';
 import { canStockIn, normalizeError } from '../models/warehouseModel.js';
+import { formatVndDigits, parseVndDigits } from '../../../utils/currencyInput.js';
 import { Card, ResourceState, DocumentLink, money, date } from './WarehouseUi.jsx';
 import StockInForm from './StockInForm.jsx';
 
@@ -98,7 +99,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
   };
 
   const openEditModal = () => {
-    setEditAgreedPrice(agreedPrice != null ? String(agreedPrice) : '');
+    setEditAgreedPrice(agreedPrice != null ? String(Math.round(Number(agreedPrice))) : '');
     setEditConditionNote(data?.conditionNote || '');
     setEditModeratorNote(data?.moderatorNote || '');
     setEditReason('');
@@ -449,12 +450,12 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
             </label>
             <input
               id="receipt-edit-price"
-              type="number"
-              min="1000"
-              step="1"
-              value={editAgreedPrice}
+              type="text"
+              inputMode="numeric"
+              value={formatVndDigits(editAgreedPrice)}
               disabled={savingEdit}
-              onChange={(e) => setEditAgreedPrice(e.target.value)}
+              onChange={(e) => setEditAgreedPrice(parseVndDigits(e.target.value))}
+              placeholder="VD: 350.000"
               className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none"
             />
             {previewFloorPrice != null && (

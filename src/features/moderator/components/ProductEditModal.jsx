@@ -54,6 +54,8 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [categoryTouched, setCategoryTouched] = useState(false);
+  const [color, setColor] = useState('');
+  const [description, setDescription] = useState('');
   const [existingPhotos, setExistingPhotos] = useState([]);
   const [uploadedPhotos, setUploadedPhotos] = useState([]);
   const [uploadPending, setUploadPending] = useState(false);
@@ -96,6 +98,8 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
     setName(item?.name || '');
     setCategoryId(item?.categoryId || '');
     setCategoryTouched(false);
+    setColor(item?.color || '');
+    setDescription(item?.description || '');
     setExistingPhotos((item?.photos || []).map(photoUrlOf).filter(Boolean));
     setUploadedPhotos([]);
     setUploadPending(false);
@@ -170,10 +174,18 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
     try {
       const categoryChanged =
         Boolean(categoryId) && categoryId !== resolvedInitialCategoryId;
+      const initialColor = String(item?.color || '').trim();
+      const nextColor = color.trim();
+      const colorChanged = nextColor !== initialColor;
+      const initialDescription = String(item?.description || '').trim();
+      const nextDescription = description.trim();
+      const descriptionChanged = nextDescription !== initialDescription;
       const updated = await inventoryService.update(sku, {
         name: name.trim(),
         photoUrls: combinedPhotos,
         ...(categoryChanged ? { categoryId } : {}),
+        ...(colorChanged ? { color: nextColor } : {}),
+        ...(descriptionChanged ? { description: nextDescription } : {}),
       });
       await onUpdated?.(updated);
       onClose?.();
@@ -293,6 +305,47 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
                 <span className="text-[#5B6776]">Chưa xác định</span>
               )}
             </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label htmlFor="edit-product-color" className="block font-bold text-[#191C19]">
+              Màu sắc
+            </label>
+            <input
+              id="edit-product-color"
+              type="text"
+              maxLength={100}
+              value={color}
+              disabled={submitting || !isOnSale}
+              onChange={(e) => setColor(e.target.value)}
+              placeholder="VD: Đen, Trắng, Xanh dương..."
+              className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
+                !isOnSale
+                  ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
+                  : 'border-[#8a8a8a] text-[#191C19] focus:border-[#006B2C]'
+              }`}
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="edit-product-description" className="block font-bold text-[#191C19]">
+              Mô tả bán hàng
+            </label>
+            <textarea
+              id="edit-product-description"
+              rows={2}
+              maxLength={10000}
+              value={description}
+              disabled={submitting || !isOnSale}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Mô tả chi tiết sản phẩm..."
+              className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
+                !isOnSale
+                  ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
+                  : 'border-[#8a8a8a] text-[#191C19] focus:border-[#006B2C]'
+              }`}
+            />
           </div>
         </div>
 

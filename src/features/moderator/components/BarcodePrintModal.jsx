@@ -1,12 +1,21 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Modal from '../../../components/common/Modal.jsx';
 import Button from '../../../components/common/Button.jsx';
-import { inventoryService } from '../services/warehouseApi.js';
+import { inventoryService, skuLabelService } from '../services/warehouseApi.js';
 import { useResource } from '../hooks/warehouseHooks.jsx';
-import { DocumentLink, ResourceState } from './WarehouseUi.jsx';
+import { DocumentLink, ResourceState, date } from './WarehouseUi.jsx';
 
-export default function BarcodePrintModal({ isOpen, onClose, item }) {
+export default function BarcodePrintModal({ isOpen, onClose, item, onMarkedPrinted }) {
   const sku = item?.sku || item?.id || '';
+  const [marking, setMarking] = useState(false);
+  const [markError, setMarkError] = useState('');
+  const [markedAt, setMarkedAt] = useState(item?.labelPrintedAt || null);
+
+  useEffect(() => {
+    setMarkedAt(item?.labelPrintedAt || null);
+    setMarkError('');
+  }, [item?.labelPrintedAt, sku, isOpen]);
+
   const label = useResource(
     (options) => inventoryService.label(sku, options),
     [sku, isOpen],
@@ -31,6 +40,22 @@ export default function BarcodePrintModal({ isOpen, onClose, item }) {
     }
   };
 
+  const handleMarkPrinted = async () => {
+    if (!sku || marking) return;
+    setMarking(true);
+    setMarkError('');
+    try {
+      const res = await skuLabelService.markPrinted([sku]);
+      const first = Array.isArray(res) ? res[0] : res;
+      setMarkedAt(first?.labelPrintedAt || new Date().toISOString());
+      onMarkedPrinted?.();
+    } catch (err) {
+      setMarkError(err?.message || 'Không thể lưu trạng thái đã in tem.');
+    } finally {
+      setMarking(false);
+    }
+  };
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Tem mã vạch Mã hàng hóa · ${sku}`}>
       <div className="space-y-4">
@@ -44,12 +69,35 @@ export default function BarcodePrintModal({ isOpen, onClose, item }) {
 
         {label.data?.labelPdfUrl && (
           <div className="space-y-3 pt-1">
-            <div className="p-3 bg-neutral-50 rounded-xl border border-neutral flex items-center justify-between">
+            <div className="p-3 bg-neutral-50 rounded-xl border border-neutral flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-textPrimary">File PDF tem mã vạch đã sẵn sàng</span>
-              <Button size="sm" onClick={handlePrintNow} className="text-xs font-bold bg-primary text-white">
-                In tem ngay
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button size="sm" onClick={handlePrintNow} className="text-xs font-bold bg-primary text-white">
+                  In tem ngay
+                </Button>
+                {!markedAt && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={marking}
+                    onClick={handleMarkPrinted}
+                    className="text-xs font-semibold border-[#006B2C] text-[#006B2C]"
+                  >
+                    Xác nhận đã in
+                  </Button>
+                )}
+              </div>
             </div>
+            {markedAt && (
+              <p className="text-xs font-semibold text-[#006B2C]">
+                Đã xác nhận in tem lúc {date(markedAt)}
+              </p>
+            )}
+            {markError && (
+              <p role="alert" className="text-xs text-error">
+                {markError}
+              </p>
+            )}
             <DocumentLink url={label.data.labelPdfUrl}>Mở PDF tem để xem và in</DocumentLink>
           </div>
         )}

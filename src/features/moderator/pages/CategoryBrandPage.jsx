@@ -50,7 +50,11 @@ export default function CategoryBrandPage() {
     let result = rawItems;
     if (keyword.trim()) {
       const q = keyword.trim().toLowerCase();
-      result = result.filter((item) => (item.name || '').toLowerCase().includes(q));
+      result = result.filter(
+        (item) =>
+          (item.name || '').toLowerCase().includes(q) ||
+          (!isCategory && (item.country || '').toLowerCase().includes(q)),
+      );
     }
     if (isCategory && slotFilter !== 'ALL') {
       result = result.filter((item) => {
@@ -329,7 +333,11 @@ export default function CategoryBrandPage() {
               <thead>
                 <tr className="bg-[#f4f4f4] border-b border-[#8a8a8a] text-xs font-semibold text-[#5f5f5f] whitespace-nowrap">
                   <th className="py-2.5 px-4">{isCategory ? 'Danh mục' : 'Thương hiệu'}</th>
-                  {isCategory && <th className="py-2.5 px-4">Slot thử đồ AI</th>}
+                  {isCategory ? (
+                    <th className="py-2.5 px-4">Slot thử đồ AI</th>
+                  ) : (
+                    <th className="py-2.5 px-4">Quốc gia</th>
+                  )}
                   <th className="py-2.5 px-4">{TABLE_COLUMN_LABELS.STATUS}</th>
                   <th className="py-2.5 px-4 text-right">{TABLE_COLUMN_LABELS.ACTIONS}</th>
                 </tr>
@@ -348,13 +356,17 @@ export default function CategoryBrandPage() {
                         <span className={isHidden ? 'line-through text-[#5B6776]' : ''}>{item.name}</span>
                       </td>
 
-                      {isCategory && (
+                      {isCategory ? (
                         <td className="py-3 px-4">
                           <span
                             className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${slotConfig.badgeClass}`}
                           >
                             {slotConfig.label}
                           </span>
+                        </td>
+                      ) : (
+                        <td className="py-3 px-4 text-[#5f5f5f]">
+                          {item.country || '—'}
                         </td>
                       )}
 

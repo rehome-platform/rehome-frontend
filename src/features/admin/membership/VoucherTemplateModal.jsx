@@ -7,6 +7,7 @@ import {
   TIER_LABELS,
   VOUCHER_TYPE_LABELS,
 } from './membershipConstants.js';
+import { formatVndDigits, parseVndDigits } from '../../../utils/currencyInput.js';
 
 const ORDER_DISCOUNT_NOTE =
   'Voucher giảm đơn hàng bắt buộc theo phần trăm; phần giảm giá do nền tảng chịu (không trừ vào tiền người ký gửi) và bị chặn trần theo hoa hồng kỳ ký gửi.';
@@ -33,7 +34,16 @@ function toApiRatio(percent) {
 
 // Thẻ 1 trường số, có nút Sửa/Xong (chỉ xem tới khi bấm Sửa) + tô vàng khi khác giá trị đã lưu —
 // cùng kiểu với trang Cấu hình tham số hệ thống và modal Chỉnh sửa gói thành viên.
-function NumberFieldCard({ id, label, value, onChange, error, editing, dirty, onToggleEdit, ...inputProps }) {
+function NumberFieldCard({ id, label, value, onChange, error, editing, dirty, onToggleEdit, currency = false, ...inputProps }) {
+  const { min, max, step, ...restProps } = inputProps;
+  const displayValue = currency ? formatVndDigits(value) : value;
+  const handleChange = (e) => {
+    if (currency) {
+      onChange({ ...e, target: { ...e.target, value: parseVndDigits(e.target.value) } });
+    } else {
+      onChange(e);
+    }
+  };
   return (
     <div
       className={`rounded-2xl border p-4 flex flex-col gap-2.5 transition-colors ${
@@ -65,11 +75,13 @@ function NumberFieldCard({ id, label, value, onChange, error, editing, dirty, on
 
       <input
         id={id}
-        type="number"
+        type={currency ? 'text' : 'number'}
+        inputMode={currency ? 'numeric' : undefined}
         readOnly={!editing}
-        value={value}
-        onChange={onChange}
-        {...inputProps}
+        value={displayValue}
+        onChange={handleChange}
+        {...(currency ? {} : { min, max, step })}
+        {...restProps}
         className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold font-mono outline-none transition-all ${
           editing
             ? 'border-[#006B2C] bg-white text-[#1F2A37] focus:ring-2 focus:ring-[#006B2C]/15'
@@ -454,11 +466,12 @@ export default function VoucherTemplateModal({
           <NumberFieldCard
             id="voucher-discount-value"
             label={effectiveKind === 'PERCENT' ? 'Mức giảm (%)' : 'Mức giảm (đ)'}
+            currency={effectiveKind !== 'PERCENT'}
             step={effectiveKind === 'PERCENT' ? 'any' : '1000'}
             value={discountValue}
             onChange={(e) => setDiscountValue(e.target.value)}
             error={errors.discountValue}
-            placeholder={effectiveKind === 'PERCENT' ? 'Ví dụ: 10' : 'Ví dụ: 15000'}
+            placeholder={effectiveKind === 'PERCENT' ? 'Ví dụ: 10' : 'Ví dụ: 15.000'}
             editing={editingKeys.has('discountValue')}
             dirty={isDirty('discountValue', discountValue)}
             onToggleEdit={() => toggleEditing('discountValue')}
@@ -468,10 +481,11 @@ export default function VoucherTemplateModal({
             <NumberFieldCard
               id="voucher-max-discount"
               label="Giảm tối đa (đ)"
+              currency
               value={maxDiscountAmount}
               onChange={(e) => setMaxDiscountAmount(e.target.value)}
               error={errors.maxDiscountAmount}
-              placeholder="Ví dụ: 50000"
+              placeholder="Ví dụ: 50.000"
               editing={editingKeys.has('maxDiscountAmount')}
               dirty={isDirty('maxDiscountAmount', maxDiscountAmount)}
               onToggleEdit={() => toggleEditing('maxDiscountAmount')}
@@ -483,9 +497,11 @@ export default function VoucherTemplateModal({
           <NumberFieldCard
             id="voucher-min-order"
             label="Đơn tối thiểu (đ)"
+            currency
             value={minOrderAmount}
             onChange={(e) => setMinOrderAmount(e.target.value)}
             error={errors.minOrderAmount}
+            placeholder="Ví dụ: 100.000"
             editing={editingKeys.has('minOrderAmount')}
             dirty={isDirty('minOrderAmount', minOrderAmount)}
             onToggleEdit={() => toggleEditing('minOrderAmount')}

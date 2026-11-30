@@ -6,6 +6,13 @@ const loadNotificationApi = () =>
   Promise.all([import('../services/baseApi.js'), import('../configs/api.config.js')]);
 
 const NotificationContext = createContext();
+const SELF_ACTION_TARGET_WINDOW_MS = 4000;
+const SELF_ACTION_GENERIC_WINDOW_MS = 2500;
+
+export function emitSelfNotificationAction(detail = {}) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('rehome:self-action', { detail }));
+}
 
 export const normalizeNotification = (item) => {
   if (!item) return item;
@@ -48,7 +55,30 @@ export const NotificationProvider = ({ children }) => {
 
   const notificationsRef = useRef(notifications);
   notificationsRef.current = notifications;
+  const userRef = useRef(user);
+  userRef.current = user;
+  const recentSelfActionsRef = useRef([]);
   const fetchSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const recordSelfAction = (event) => {
+      const detail = event?.detail || {};
+      const now = Date.now();
+      const targetId = detail.targetId != null ? String(detail.targetId) : null;
+      const targetType = detail.targetType ? String(detail.targetType).toUpperCase() : null;
+      recentSelfActionsRef.current = [
+        ...recentSelfActionsRef.current.filter((entry) => now - entry.ts < SELF_ACTION_TARGET_WINDOW_MS),
+        { ts: now, targetId, targetType },
+      ];
+    };
+    window.addEventListener('rehome:self-action', recordSelfAction);
+    window.addEventListener('warehouse:changed', recordSelfAction);
+    return () => {
+      window.removeEventListener('rehome:self-action', recordSelfAction);
+      window.removeEventListener('warehouse:changed', recordSelfAction);
+    };
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated || isAdmin) return;
@@ -274,8 +304,46 @@ export const NotificationProvider = ({ children }) => {
       type: normalized.type || null,
     };
 
+    const currentUser = userRef.current;
+    const currentUserIds = [currentUser?.id, currentUser?.accountId]
+      .filter((v) => v != null && String(v).trim() !== '')
+      .map((v) => String(v));
+    const actorCandidate =
+      normalized.actorId ??
+      normalized.triggeredBy ??
+      normalized.createdBy ??
+      normalized.senderId ??
+      normalized.moderatorId ??
+      null;
+    const isSelfByActor =
+      actorCandidate != null &&
+      currentUserIds.length > 0 &&
+      currentUserIds.includes(String(actorCandidate));
+
+    const now = Date.now();
+    recentSelfActionsRef.current = recentSelfActionsRef.current.filter(
+      (entry) => now - entry.ts < SELF_ACTION_TARGET_WINDOW_MS
+    );
+    const notifTargetId = normalized.targetId != null ? String(normalized.targetId) : null;
+    const isSelfByRecentMutation = recentSelfActionsRef.current.some((entry) => {
+      if (entry.targetId && notifTargetId) {
+        return entry.targetId === notifTargetId && now - entry.ts < SELF_ACTION_TARGET_WINDOW_MS;
+      }
+      return now - entry.ts < SELF_ACTION_GENERIC_WINDOW_MS;
+    });
+
+    if (isSelfByActor || isSelfByRecentMutation) {
+      return;
+    }
+
     setActiveToasts((prev) => {
-      if (prev.some((t) => String(t.id) === String(toast.id))) {
+      if (
+        prev.some(
+          (t) =>
+            String(t.id) === String(toast.id) ||
+            (t.title && t.message && t.title === toast.title && t.message === toast.message)
+        )
+      ) {
         return prev;
       }
       return [...prev, toast];

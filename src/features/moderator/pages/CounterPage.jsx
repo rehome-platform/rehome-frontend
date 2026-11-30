@@ -138,7 +138,7 @@ export default function CounterPage() {
           {/* BƯỚC 3: HỒ SƠ MEMBER & VIỆC CẦN XỬ LÝ (QT-03) */}
           {model.selected && model.confirmed && (
             <div className="space-y-5">
-              <CounterMemberSummary selected={model.selected} />
+              <CounterMemberSummary selected={model.selected} expiresAt={model.identityExpiresAt} />
 
               {model.handoverFeedback && (
                 <div
