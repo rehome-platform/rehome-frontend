@@ -2,6 +2,7 @@ import DegradedCaseDetails from '../DegradedCaseDetails.jsx';
 import { DEGRADED_DECISION_POLICY } from '../../models/degradedCaseModel.js';
 import { ReturnQueueRow } from './ReturnQueueRow.jsx';
 import { getReturnPrimaryLabel, needsItemAction } from '../../services/returnApi.js';
+import { resolveReturnResultMeta } from '../../models/historyTableModel.js';
 import React from "react";
 import { Link } from "react-router-dom";
 import { Button, Modal, ImageLightbox, ZoomableImage } from "../../../../components/common/index.js";
@@ -1454,7 +1455,9 @@ export function ReturnQuickDetailModal({ item, onClose, onOpenFullReview }) {
     WAITING_BUYER_DISPATCH: 'Chờ người mua gửi',
     RETURNING: 'Đang về điểm ký gửi',
     RECEIVED_INSPECT: 'Hàng đã về, chờ kiểm',
-    RESOLVED: needsItemAction(item) ? 'Đã hoàn tiền · Chờ xử lý món' : 'Đã xong',
+    RESOLVED: needsItemAction(item)
+      ? 'Hợp lệ · Chờ xử lý món'
+      : resolveReturnResultMeta(item).label,
   };
   return (
     <Modal

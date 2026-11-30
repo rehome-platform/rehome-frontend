@@ -1,7 +1,16 @@
 import React from "react";
 import { getReturnPrimaryLabel, needsItemAction } from "../../services/returnApi.js";
+import { resolveReturnResultMeta } from "../../models/historyTableModel.js";
 import Button from "../../../../components/common/Button.jsx";
 import TableActionButton from "../../../../components/common/TableActionButton.jsx";
+
+const RESULT_TONE_CLASSES = {
+  success: 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]',
+  warning: 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]',
+  danger: 'bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]',
+  info: 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]',
+  neutral: 'bg-[#F2F4F7] text-[#344054] border-[#D0D5DD]',
+};
 
 export function ReturnQueueRow({
   r,
@@ -45,9 +54,15 @@ export function ReturnQueueRow({
                   Chờ chọn phương án xử lý
                 </span>
               </div>
-            ) : (
-              <span className="font-semibold text-text">Đã xong</span>
-            )
+            ) : (() => {
+              const meta = resolveReturnResultMeta(r);
+              const toneCls = RESULT_TONE_CLASSES[meta.tone] || RESULT_TONE_CLASSES.neutral;
+              return (
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${toneCls}`}>
+                  {meta.label}
+                </span>
+              );
+            })()
           )}
           {r.ghnFallbackUsed && (r.status === 'WAITING_BUYER_DISPATCH' || r.status === 'RETURNING') && (
             <span
