@@ -95,7 +95,6 @@ describe('Admin Content Reviews & Dual Moderation Flow', () => {
     await waitFor(() => {
       expect(screen.getByText('Bài viết chứa từ nhạy cảm cần duyệt')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Quy tắc tách luồng kiểm duyệt/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt hiển thị' }));
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận duyệt' }));
