@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import { useToast } from '../../../context/ToastContext.jsx';
 import { Button, Spinner } from '../../../components/common/index.js';
 import {
   DEFAULT_SYSTEM_CONFIGS,
@@ -14,8 +13,10 @@ import {
   useAdminCache,
   useAdminCacheActions,
 } from '../hooks/useAdminQuery.jsx';
+import { formatVndDigits, parseVndDigits } from '../../../utils/currencyInput.js';
 
 const CONFIG_CACHE_KEY = 'admin:config:all';
+const CURRENCY_CONFIG_FIELDS = new Set(['withdrawalFee', 'minWithdrawalAmount', 'vndPerPoint']);
 
 /**
  * Trang Cấu Hình Tham Số Hệ Thống ReHome
@@ -140,7 +141,6 @@ const formatNumber = (value) => {
 export default function ConfigPage() {
   const { user } = useAuth();
   const { onLogAction } = useOutletContext() || {};
-  const toast = useToast();
   const cache = useAdminCache();
   const cacheActions = useAdminCacheActions();
   const initialCached = cache?.read(CONFIG_CACHE_KEY)?.data || null;
@@ -360,7 +360,6 @@ export default function ConfigPage() {
       cacheActions?.invalidate(['admin:config:', 'admin:audit-logs:']);
       await fetchBackendConfigs({ applyDraft: 'force' });
       setSavedSuccess(true);
-      toast.success('Đã lưu cấu hình tham số hệ thống thành công!');
 
       if (onLogAction) {
         onLogAction({
@@ -374,7 +373,6 @@ export default function ConfigPage() {
     } catch (err) {
       const errMsg = err.response?.data?.message || err.message || 'Lỗi khi cập nhật cấu hình tham số.';
       setErrorMessage(errMsg);
-      toast.error(`Cập nhật cấu hình thất bại: ${errMsg}`);
     } finally {
       setSaving(false);
     }
@@ -396,6 +394,7 @@ export default function ConfigPage() {
     const disabled = loading || saving || !loaded || !spec;
     const value = loaded && spec ? configs[group][field] : '';
     const savedValue = loaded && spec ? savedConfigs[group][field] : '';
+    const isCurrencyField = CURRENCY_CONFIG_FIELDS.has(field);
     const min = spec ? Number((Number(spec.min) * scale).toPrecision(15)) : undefined;
     const max = spec ? Number((Number(spec.max) * scale).toPrecision(15)) : undefined;
     const step = spec?.type === 'INT' ? 1 : 'any';
@@ -448,14 +447,15 @@ export default function ConfigPage() {
 
         <input
           id={inputId}
-          type="number"
-          value={value}
+          type={isCurrencyField ? 'text' : 'number'}
+          inputMode={isCurrencyField ? 'numeric' : undefined}
+          value={isCurrencyField ? formatVndDigits(value) : value}
           readOnly={!editing}
           disabled={disabled}
-          min={min}
-          max={max}
-          step={step}
-          onChange={(e) => handleFieldChange(group, field, e.target.value)}
+          min={isCurrencyField ? undefined : min}
+          max={isCurrencyField ? undefined : max}
+          step={isCurrencyField ? undefined : step}
+          onChange={(e) => handleFieldChange(group, field, isCurrencyField ? parseVndDigits(e.target.value) : e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();

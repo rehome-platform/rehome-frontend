@@ -8,6 +8,7 @@ import { endTermService } from '../services/endTermApi.js';
 import { pricingForProduct } from '../services/endTermPricingApi.js';
 import { useResource } from '../hooks/warehouseHooks.jsx';
 import { resolveInventoryTermAndRates, validMoney } from '../models/warehouseModel.js';
+import { formatVndDigits, parseVndDigits } from '../../../utils/currencyInput.js';
 import {
   RECONSIGN_STATUS,
   RECONSIGN_STATUS_META,
@@ -472,10 +473,10 @@ function Negotiation({ sku }) {
                             id="reconsign-repropose-price"
                             type="text"
                             inputMode="numeric"
-                            value={reproposePrice}
+                            value={formatVndDigits(reproposePrice)}
                             disabled={resource.busy}
                             onChange={(e) => {
-                              const next = e.target.value.replace(/\D/g, '');
+                              const next = parseVndDigits(e.target.value);
                               setReproposePrice(next);
                               if (!reproposeFloorDirty.current && next) {
                                 setReproposeFloorPrice(String(Math.round(Number(next) * (floorPricePercent / 100))));
@@ -496,11 +497,11 @@ function Negotiation({ sku }) {
                             id="reconsign-repropose-floor"
                             type="text"
                             inputMode="numeric"
-                            value={reproposeFloorPrice}
+                            value={formatVndDigits(reproposeFloorPrice)}
                             disabled={resource.busy}
                             onChange={(e) => {
                               reproposeFloorDirty.current = true;
-                              setReproposeFloorPrice(e.target.value.replace(/\D/g, ''));
+                              setReproposeFloorPrice(parseVndDigits(e.target.value));
                             }}
                             placeholder="Tự tính theo tỷ lệ giá sàn nếu để trống"
                             className="w-full text-base font-mono p-2.5 rounded-xl border border-neutral bg-white"
@@ -569,11 +570,11 @@ function Negotiation({ sku }) {
                       id="reconsign-proposed-price"
                       type="text"
                       inputMode="numeric"
-                      value={proposedPrice}
+                      value={formatVndDigits(proposedPrice)}
                       disabled={!eligible || resource.busy}
                       onChange={(event) => {
                         dirty.current = true;
-                        const next = event.target.value.replace(/\D/g, '');
+                        const next = parseVndDigits(event.target.value);
                         setProposedPrice(next);
                         if (!floorDirty.current && next) {
                           setProposedFloorPrice(String(Math.round(Number(next) * (floorPricePercent / 100))));
@@ -595,11 +596,11 @@ function Negotiation({ sku }) {
                       id="reconsign-floor-price"
                       type="text"
                       inputMode="numeric"
-                      value={proposedFloorPrice}
+                      value={formatVndDigits(proposedFloorPrice)}
                       disabled={!eligible || resource.busy}
                       onChange={(event) => {
                         floorDirty.current = true;
-                        setProposedFloorPrice(event.target.value.replace(/\D/g, ''));
+                        setProposedFloorPrice(parseVndDigits(event.target.value));
                       }}
                       className="w-full text-lg font-mono p-2.5 rounded-xl border border-neutral disabled:bg-background"
                     />

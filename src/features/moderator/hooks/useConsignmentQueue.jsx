@@ -6,10 +6,8 @@ import { useSearchParams } from "react-router-dom";
 import { queueService } from "../services/warehouseApi.js";
 import { usePhase2, useResource } from "./warehouseHooks.jsx";
 import { listItems } from "../models/warehouseModel.js";
-import { useToast } from "../../../context/ToastContext.jsx";
 
 export function useConsignmentQueue() {
-  const toast = useToast();
   const phase2 = usePhase2();
   const scope = phase2?.scope || 'warehouse';
   const [search, setSearch] = useSearchParams();
@@ -47,7 +45,6 @@ export function useConsignmentQueue() {
       setClaimTarget(null);
       setReleaseTarget(null);
       setFeedback({ type: 'error', message: msg });
-      toast.error(msg);
       resource.clearActionError();
     }
   }, [resource.actionError]);
@@ -115,7 +112,6 @@ export function useConsignmentQueue() {
           type: 'success',
           message: msg,
         });
-        toast.success(msg);
       },
     });
   };
@@ -130,7 +126,6 @@ export function useConsignmentQueue() {
       onSuccess: (updated) => {
         const msg = 'Đã duyệt yêu cầu rút hàng. Yêu cầu đã chuyển sang bước bàn giao tại quầy.';
         setFeedback({ type: 'success', message: msg });
-        toast.success(msg);
         const applyApproved = (prev) => (prev ? {
           ...prev,
           status: updated?.status || 'PENDING_PICKUP',
@@ -151,7 +146,6 @@ export function useConsignmentQueue() {
       onSuccess: () => {
         const msg = 'Đã từ chối yêu cầu rút hàng.';
         setFeedback({ type: 'success', message: msg });
-        toast.success(msg);
         setWithdrawalCheckTarget(null);
         setDetailTarget((prev) => (prev && (prev.refId === withdrawalId || prev.id === withdrawalId) ? null : prev));
       },

@@ -3,6 +3,7 @@ import { Button, Input, Modal } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { membershipAdminApi } from '../services/membershipAdminApi.js';
 import { TIER_LABELS } from './membershipConstants.js';
+import { formatVndDigits, parseVndDigits } from '../../../utils/currencyInput.js';
 
 // RT = thử đồ "real-time" qua camera (khác với "Phối đồ AI" là ghép ảnh tĩnh, không cần camera)
 // Chỉ còn hạn mức theo NGÀY: trần theo tháng backend vẫn hỗ trợ (tùy chọn, mặc định null = không
@@ -295,21 +296,21 @@ export default function PlanEditModal({ isOpen, plan, onClose, onSuccess }) {
             <Input
               id="plan-price-month"
               label="Giá / tháng (VNĐ)"
-              type="number"
-              min={0}
-              value={form.pricePerMonth}
-              onChange={(e) => handleNumberChange('pricePerMonth', e.target.value)}
+              type="text"
+              inputMode="numeric"
+              value={formatVndDigits(form.pricePerMonth)}
+              onChange={(e) => handleNumberChange('pricePerMonth', parseVndDigits(e.target.value))}
               error={errors.pricePerMonth}
             />
             <div>
               <Input
                 id="plan-price-year"
                 label="Giá / năm (VNĐ)"
-                type="number"
-                min={0}
+                type="text"
+                inputMode="numeric"
                 disabled={form.pricePerYear === null}
-                value={form.pricePerYear === null ? '' : form.pricePerYear}
-                onChange={(e) => handleNumberChange('pricePerYear', e.target.value)}
+                value={form.pricePerYear === null ? '' : formatVndDigits(form.pricePerYear)}
+                onChange={(e) => handleNumberChange('pricePerYear', parseVndDigits(e.target.value))}
                 error={errors.pricePerYear}
               />
               <label className="inline-flex items-center gap-2 text-xs text-[#5B6776] cursor-pointer -mt-1">

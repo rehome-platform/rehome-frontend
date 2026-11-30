@@ -1,18 +1,44 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 
 const ToastContext = createContext(null);
+const DEDUPE_WINDOW_MS = 1500;
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const recentToastsRef = useRef(new Map());
 
   const dismissToast = useCallback((id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => {
+      const removed = prev.find((t) => t.id === id);
+      if (removed) {
+        const key = `${removed.type}::${String(removed.message || '').trim()}`;
+        recentToastsRef.current.delete(key);
+      }
+      return prev.filter((t) => t.id !== id);
+    });
   }, []);
 
   const showToast = useCallback(({ type = 'info', message = '', duration = 4000 }) => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const trimmed = String(message || '').trim();
+    const dedupeKey = `${type}::${trimmed}`;
+    const now = Date.now();
+    const existingRecord = recentToastsRef.current.get(dedupeKey);
+    if (existingRecord && now - existingRecord.ts < DEDUPE_WINDOW_MS) {
+      return existingRecord.id;
+    }
+
+    const id = `toast-${now}-${Math.random().toString(36).substring(2, 7)}`;
+    recentToastsRef.current.set(dedupeKey, { id, ts: now });
     const newToast = { id, type, message, duration };
-    setToasts((prev) => [...prev, newToast]);
+    setToasts((prev) => {
+      if (prev.some((t) => t.type === type && String(t.message || '').trim() === trimmed)) {
+        return prev;
+      }
+      return [...prev, newToast];
+    });
+    if (type === 'success' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('rehome:self-action', { detail: { source: 'toast' } }));
+    }
     return id;
   }, []);
 

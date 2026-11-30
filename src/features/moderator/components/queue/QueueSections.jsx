@@ -375,7 +375,7 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
           : ''
         } ${isFocused ? 'bg-[#EBF1E8] ring-2 ring-inset ring-primary' : ''}`}
     >
-      <td className="py-3 px-4 font-semibold text-text whitespace-nowrap align-middle">
+      <td className="py-3 px-3 xl:px-4 font-semibold text-text align-middle">
         <div className="flex flex-wrap items-center gap-1.5">
           <span>{item.typeLabel}</span>
           {isPackedAwaitingHandover && (
@@ -390,9 +390,9 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
           )}
         </div>
       </td>
-      <td className="py-3 px-3 text-text font-medium align-middle">
+      <td className="py-3 px-2.5 xl:px-3 text-text font-medium align-middle break-words">
         {isReturnShipBack ? (
-          <div className="space-y-0.5 min-w-[220px]">
+          <div className="space-y-0.5">
             <p className="font-bold text-text">
               {item.orderNo || '—'} · <span className="font-mono">{item.sku || '—'}</span>
             </p>
@@ -411,18 +411,18 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
             )}
           </div>
         ) : (
-          <span className="whitespace-nowrap">{subjectName}</span>
+          <span className="break-words">{subjectName}</span>
         )}
       </td>
-      <td className="py-3 px-3 text-textSecondary whitespace-nowrap align-middle">
+      <td className="hidden xl:table-cell py-3 px-3 text-textSecondary whitespace-nowrap align-middle">
         {item.formattedTime}
       </td>
-      <td className="py-3 px-3 whitespace-nowrap align-middle">
+      <td className="py-3 px-2.5 xl:px-3 whitespace-nowrap align-middle">
         <span className={`font-semibold ${item.isOverdue ? 'text-error' : 'text-text'}`}>
           {item.waitTimeFormatted || formatElapsedHours(item.hours ?? 0)}
         </span>
       </td>
-      <td className="py-3 px-3 text-textSecondary whitespace-nowrap align-middle">
+      <td className="py-3 px-2.5 xl:px-3 text-textSecondary xl:whitespace-nowrap align-middle">
         {isMine ? (
           <span className="font-bold text-[#006B2C]">Bạn đang nhận việc này</span>
         ) : isClaimedByOther ? (
@@ -431,7 +431,7 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
           <span>chưa ai nhận</span>
         )}
       </td>
-      <td className="py-3 px-3 text-center whitespace-nowrap align-middle">
+      <td className="py-3 px-2 xl:px-3 text-center whitespace-nowrap align-middle">
         {onViewDetail ? (
           <TableActionButton
             action="view"
@@ -441,14 +441,14 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
           <span className="text-textSecondary">—</span>
         )}
       </td>
-      <td className="py-3 px-4 text-left align-middle whitespace-nowrap">
-        <div className="grid grid-cols-[140px_112px] items-center justify-items-start gap-2">
+      <td className="py-3 px-3 xl:px-4 text-left align-middle">
+        <div className="flex flex-wrap xl:grid xl:grid-cols-[140px_112px] items-center justify-items-start gap-1.5 xl:gap-2">
           {/* Slot 1: Nhận việc / Nhả việc / Đã có người nhận */}
           {!item.claimedBy ? (
             <Button
               size="sm"
               variant="primary"
-              className={`${QUEUE_PRIMARY_BTN_CLASS} w-full`}
+              className={`${QUEUE_PRIMARY_BTN_CLASS} w-auto xl:w-full`}
               loading={resource.busy}
               onClick={() => (setClaimTarget ? setClaimTarget(item) : handleClaim(item))}
             >
@@ -458,7 +458,7 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
             <Button
               size="sm"
               variant="outline"
-              className={`${QUEUE_SECONDARY_BTN_CLASS} w-full`}
+              className={`${QUEUE_SECONDARY_BTN_CLASS} w-auto xl:w-full`}
               onClick={() => {
                 setFeedback?.(null);
                 setReleaseTarget(item);
@@ -471,7 +471,7 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
               size="sm"
               disabled
               variant="outline"
-              className={`${QUEUE_ACTION_BTN_CLASS} w-full opacity-50 cursor-not-allowed`}
+              className={`${QUEUE_ACTION_BTN_CLASS} w-auto xl:w-full opacity-50 cursor-not-allowed`}
             >
               Đã có người nhận
             </Button>
@@ -481,13 +481,13 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
             <Button
               size="sm"
               variant="primary"
-              className={`${QUEUE_PRIMARY_BTN_CLASS} w-full`}
+              className={`${QUEUE_PRIMARY_BTN_CLASS} w-auto xl:w-full`}
               onClick={() => onCheckWithdrawal(item)}
             >
               Duyệt yêu cầu
             </Button>
           ) : isMine && linkTarget ? (
-            <Link to={linkTarget} className={`${QUEUE_PRIMARY_LINK_CLASS} w-full`}>
+            <Link to={linkTarget} className={`${QUEUE_PRIMARY_LINK_CLASS} w-auto xl:w-full`}>
               {item.type === 'PACKING'
                 ? (isPackedAwaitingHandover ? 'Bàn giao GHN' : 'Đóng gói')
                 : item.type === 'RETURN_SHIP_BACK'
@@ -497,7 +497,7 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
                     : 'Mở việc'}
             </Link>
           ) : (
-            <span aria-hidden="true" />
+            <span aria-hidden="true" className="hidden xl:block" />
           )}
         </div>
       </td>
@@ -536,29 +536,29 @@ export function ReturnShipBackQueueRow({
         isFocused ? 'bg-[#EBF1E8] ring-2 ring-inset ring-primary' : ''
       }`}
     >
-      <td className="py-3 px-4 align-middle">
+      <td className="py-3 px-3 xl:px-4 align-middle break-words">
         <p className="font-mono font-bold text-text">{item.orderNo || '—'}</p>
         <p className="font-mono text-[11px] font-semibold text-[#006B2C]">{item.sku || '—'}</p>
         <p className="text-xs font-medium text-text">
           {item.productName || (item.targetName && item.targetName !== item.orderNo ? item.targetName : null) || (item.name && item.name !== item.orderNo ? item.name : null) || '—'}
         </p>
       </td>
-      <td className="py-3 px-3 align-middle">
+      <td className="py-3 px-2.5 xl:px-3 align-middle break-words">
         <p className="font-semibold text-text">{recipient}</p>
         <p className="text-[11px] text-textSecondary">{item.shippingProvinceName || '—'}</p>
       </td>
-      <td className="py-3 px-3 align-middle whitespace-nowrap">
+      <td className="hidden xl:table-cell py-3 px-3 align-middle whitespace-nowrap">
         <p className="font-bold text-[#006B2C]">{money(item.shipBackFee ?? item.feeCharged ?? 0)}</p>
         <p className="text-[11px] text-textSecondary">
           {item.shipBackFeePaidAt ? date(item.shipBackFeePaidAt) : '—'}
         </p>
       </td>
-      <td className="py-3 px-3 align-middle whitespace-nowrap">
+      <td className="py-3 px-2.5 xl:px-3 align-middle">
         <span className={`font-semibold ${nearDeadline ? 'text-[#B42318] font-bold' : 'text-text'}`}>
           {item.shipBackDeadline ? formatDeadlineWithCountdown(item.shipBackDeadline) : '—'}
         </span>
       </td>
-      <td className="py-3 px-3 text-textSecondary whitespace-nowrap align-middle">
+      <td className="py-3 px-2.5 xl:px-3 text-textSecondary xl:whitespace-nowrap align-middle">
         {isMine ? (
           <span className="font-bold text-[#006B2C]">Bạn đang nhận việc này</span>
         ) : isClaimedByOther ? (
@@ -567,20 +567,20 @@ export function ReturnShipBackQueueRow({
           <span>chưa ai nhận</span>
         )}
       </td>
-      <td className="py-3 px-3 text-center whitespace-nowrap align-middle">
+      <td className="py-3 px-2 xl:px-3 text-center whitespace-nowrap align-middle">
         {onViewDetail ? (
           <TableActionButton action="view" onClick={() => onViewDetail(item)} />
         ) : (
           <span className="text-textSecondary">—</span>
         )}
       </td>
-      <td className="py-3 px-4 text-left align-middle whitespace-nowrap">
-        <div className="grid grid-cols-[140px_112px] items-center justify-items-start gap-2">
+      <td className="py-3 px-3 xl:px-4 text-left align-middle">
+        <div className="flex flex-wrap xl:grid xl:grid-cols-[140px_112px] items-center justify-items-start gap-1.5 xl:gap-2">
           {!item.claimedBy ? (
             <Button
               size="sm"
               variant="primary"
-              className={`${QUEUE_PRIMARY_BTN_CLASS} w-full`}
+              className={`${QUEUE_PRIMARY_BTN_CLASS} w-auto xl:w-full`}
               loading={resource.busy}
               onClick={() => (setClaimTarget ? setClaimTarget(item) : handleClaim(item))}
             >
@@ -590,7 +590,7 @@ export function ReturnShipBackQueueRow({
             <Button
               size="sm"
               variant="outline"
-              className={`${QUEUE_SECONDARY_BTN_CLASS} w-full`}
+              className={`${QUEUE_SECONDARY_BTN_CLASS} w-auto xl:w-full`}
               onClick={() => {
                 setFeedback?.(null);
                 setReleaseTarget(item);
@@ -603,17 +603,17 @@ export function ReturnShipBackQueueRow({
               size="sm"
               disabled
               variant="outline"
-              className={`${QUEUE_ACTION_BTN_CLASS} w-full opacity-50 cursor-not-allowed`}
+              className={`${QUEUE_ACTION_BTN_CLASS} w-auto xl:w-full opacity-50 cursor-not-allowed`}
             >
               Đã có người nhận
             </Button>
           )}
           {isMine && linkTarget ? (
-            <Link to={linkTarget} className={`${QUEUE_PRIMARY_LINK_CLASS} w-full`}>
+            <Link to={linkTarget} className={`${QUEUE_PRIMARY_LINK_CLASS} w-auto xl:w-full`}>
               Gửi hàng
             </Link>
           ) : (
-            <span aria-hidden="true" />
+            <span aria-hidden="true" className="hidden xl:block" />
           )}
         </div>
       </td>

@@ -82,7 +82,7 @@ it('keeps the entered price and note through manual refresh and a temporary netw
   await waitFor(() => expect(inventoryService.read).toHaveBeenCalledTimes(2));
   fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
   await waitFor(() => expect(screen.queryByText('Network interrupted')).not.toBeInTheDocument());
-  expect(screen.getByLabelText(/Giá bán đề xuất/)).toHaveValue('350000');
+  expect(screen.getByLabelText(/Giá bán đề xuất/)).toHaveValue('350.000');
   expect(screen.getByLabelText(/Ghi chú của Moderator/)).toHaveValue('Giá đã trao đổi');
 });
 

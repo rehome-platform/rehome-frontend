@@ -754,10 +754,10 @@ export default function DonationsPage() {
 
                   {onHoldDonations.length > 0 && (
                     <div className="overflow-x-auto rounded-xl border border-neutral">
-                      <table className="w-full min-w-[760px] text-left text-xs">
+                      <table className="w-full text-left text-xs">
                         <thead>
-                          <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary whitespace-nowrap">
-                            <th className="py-2.5 px-3 w-10">
+                          <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary">
+                            <th className="py-2.5 px-2.5 xl:px-3 w-10">
                               <input
                                 type="checkbox"
                                 aria-label="Chọn tất cả lượt tạm giữ"
@@ -770,11 +770,11 @@ export default function DonationsPage() {
                                 className="rounded border-neutral text-[#006B2C] focus:ring-[#006B2C]"
                               />
                             </th>
-                            <th className="py-2.5 px-3">Thời gian đã tạm giữ</th>
-                            <th className="py-2.5 px-3">Chiến dịch cũ</th>
-                            <th className="py-2.5 px-3">Lý do tạm giữ</th>
-                            <th className="py-2.5 px-3">Ảnh món / hiện vật</th>
-                            <th className="py-2.5 px-3">Trạng thái</th>
+                            <th className="py-2.5 px-2 xl:px-3">Thời gian tạm giữ</th>
+                            <th className="py-2.5 px-2 xl:px-3">Chiến dịch cũ</th>
+                            <th className="py-2.5 px-2 xl:px-3">Lý do tạm giữ</th>
+                            <th className="py-2.5 px-2 xl:px-3">Ảnh món / hiện vật</th>
+                            <th className="py-2.5 px-2 xl:px-3 whitespace-nowrap">Trạng thái</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-neutral">
@@ -790,7 +790,7 @@ export default function DonationsPage() {
                                   isFocused ? 'bg-[#EBF1E8] ring-2 ring-inset ring-primary' : ''
                                 }`}
                               >
-                                <td className="py-3 px-3 align-top">
+                                <td className="py-3 px-2.5 xl:px-3 align-top">
                                   <input
                                     type="checkbox"
                                     aria-label={`Chọn lượt tạm giữ ${row.id}`}
@@ -799,20 +799,20 @@ export default function DonationsPage() {
                                     className="rounded border-neutral text-[#006B2C] focus:ring-[#006B2C]"
                                   />
                                 </td>
-                                <td className="py-3 px-3 align-top whitespace-nowrap">
+                                <td className="py-3 px-2.5 xl:px-3 align-top whitespace-nowrap">
                                   <p className="font-semibold text-text text-[11px]">{date(row.heldAt || row.createdAt)}</p>
                                   {elapsed && <p className="text-[10px] font-bold text-amber-800">{elapsed}</p>}
                                 </td>
-                                <td className="py-3 px-3 align-top">
+                                <td className="py-3 px-2 xl:px-3 align-top break-words">
                                   <p className="font-semibold text-text">{row.campaignTitle || row.campaignId || '—'}</p>
                                   {row.organizationName && (
                                     <p className="text-[11px] text-textSecondary">{row.organizationName}</p>
                                   )}
                                 </td>
-                                <td className="py-3 px-3 align-top text-text">
+                                <td className="py-3 px-2 xl:px-3 align-top text-text break-words">
                                   <p className="text-[11px] font-medium">{row.holdReason || 'Chiến dịch tạm ngừng tiếp nhận'}</p>
                                 </td>
-                                <td className="py-3 px-3 align-top space-y-1.5">
+                                <td className="py-3 px-2.5 xl:px-3 align-top space-y-1.5 break-words">
                                   {row.isConsignedItem && (
                                     <div className="flex items-start gap-2">
                                       {row.productPhotoUrl && (
@@ -837,7 +837,7 @@ export default function DonationsPage() {
                                         </button>
                                       )}
                                       <div className="space-y-0.5 min-w-0">
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 whitespace-nowrap">
+                                        <span className="inline-flex flex-wrap items-center gap-1 rounded-full bg-amber-100 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
                                           Món ký gửi · Mã hàng hóa {row.sku || '—'}
                                         </span>
                                         {row.productName && <p className="font-semibold text-text">{row.productName}</p>}
@@ -986,16 +986,16 @@ export default function DonationsPage() {
                         </div>
 
                         <div className="overflow-x-auto">
-                          <table className="w-full min-w-[760px] text-left text-xs">
+                          <table className="w-full text-left text-xs">
                             <thead>
-                              <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary whitespace-nowrap">
-                                <th className="py-2 px-3 w-8">Chọn</th>
-                                <th className="py-2 px-3">Thời gian</th>
-                                <th className="py-2 px-3">Chiến dịch / Tổ chức</th>
-                                <th className="py-2 px-3">Người góp</th>
-                                <th className="py-2 px-3">Ghi chú & Món ký gửi</th>
-                                <th className="py-2 px-3">Moderator ghi nhận</th>
-                                <th className="py-2 px-3">Trạng thái</th>
+                              <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary">
+                                <th className="py-2 px-2.5 xl:px-3 w-8 whitespace-nowrap">Chọn</th>
+                                <th className="py-2 px-2.5 xl:px-3 whitespace-nowrap">Thời gian</th>
+                                <th className="hidden xl:table-cell py-2 px-3">Chiến dịch / Tổ chức</th>
+                                <th className="py-2 px-2.5 xl:px-3">Người góp</th>
+                                <th className="py-2 px-2.5 xl:px-3">Ghi chú & Món ký gửi</th>
+                                <th className="hidden xl:table-cell py-2 px-3 whitespace-nowrap">Moderator ghi nhận</th>
+                                <th className="py-2 px-2.5 xl:px-3 whitespace-nowrap">Trạng thái</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-neutral">
@@ -1019,7 +1019,7 @@ export default function DonationsPage() {
                                       isFocused ? 'bg-[#EBF1E8] ring-2 ring-inset ring-primary' : ''
                                     }`}
                                   >
-                                    <td className="py-3 px-3 align-top">
+                                    <td className="py-3 px-2.5 xl:px-3 align-top">
                                       {isPending && (
                                         <input
                                           type="checkbox"
@@ -1036,10 +1036,10 @@ export default function DonationsPage() {
                                         />
                                       )}
                                     </td>
-                                    <td className="py-3 px-3 align-top text-[11px] text-textSecondary whitespace-nowrap">
+                                    <td className="py-3 px-2.5 xl:px-3 align-top text-[11px] text-textSecondary whitespace-nowrap">
                                       {date(row.createdAt)}
                                     </td>
-                                    <td className="py-3 px-3 align-top">
+                                    <td className="hidden xl:table-cell py-3 px-3 align-top break-words">
                                       <p className="font-semibold text-text">
                                         {row.campaignTitle || campaignObj?.title || row.campaignId || '—'}
                                       </p>
@@ -1047,14 +1047,14 @@ export default function DonationsPage() {
                                         {row.organizationName || campaignObj?.organizationName || ''}
                                       </p>
                                     </td>
-                                    <td className="py-3 px-3 align-top">
+                                    <td className="py-3 px-2.5 xl:px-3 align-top break-words">
                                       {row.isAnonymous ? (
                                         <span className="text-textSecondary italic">Ẩn danh</span>
                                       ) : (
                                         <span className="font-semibold text-text">{row.donorName || '—'}</span>
                                       )}
                                     </td>
-                                    <td className="py-3 px-3 align-top space-y-1.5 min-w-[240px]">
+                                    <td className="py-3 px-2.5 xl:px-3 align-top space-y-1.5 break-words">
                                       {row.isConsignedItem && (
                                         <div className="flex items-start gap-2.5">
                                           {row.productPhotoUrl && (
@@ -1079,7 +1079,7 @@ export default function DonationsPage() {
                                             </button>
                                           )}
                                           <div className="space-y-1 min-w-0">
-                                            <div className="inline-flex items-center rounded-full bg-amber-100 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 whitespace-nowrap">
+                                            <div className="inline-flex flex-wrap items-center rounded-full bg-amber-100 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
                                               <span>Món ký gửi · Mã hàng hóa {row.sku || '—'}</span>
                                             </div>
                                             {row.productName && (
@@ -1144,10 +1144,10 @@ export default function DonationsPage() {
                                         );
                                       })()}
                                     </td>
-                                    <td className="py-3 px-3 align-top text-[11px] font-mono text-textSecondary">
+                                    <td className="hidden xl:table-cell py-3 px-3 align-top text-[11px] font-mono text-textSecondary">
                                       {row.recordedBy || (row.isConsignedItem ? 'Hệ thống' : '—')}
                                     </td>
-                                    <td className="py-3 px-3 align-top">
+                                    <td className="py-3 px-2.5 xl:px-3 align-top">
                                       {row.status === 'ON_HOLD' ? (
                                         <div className="space-y-1">
                                           <span className="inline-block rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 whitespace-nowrap">
