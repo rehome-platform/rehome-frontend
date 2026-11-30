@@ -730,14 +730,13 @@ function LockAccountModal({
   const [previewLoading, setPreviewLoading] = useState(false);
 
   useEffect(() => {
-    if (!lockModalAccount?.id || !isOrgAccount) {
+    if (!lockModalAccount?.id) {
       setBanPreview(null);
       return undefined;
     }
     let cancelled = false;
     setPreviewLoading(true);
-    adminApi
-      .getBanPreview(lockModalAccount.id)
+    Promise.resolve(adminApi.getBanPreview(lockModalAccount.id))
       .then((res) => {
         if (!cancelled) setBanPreview(res);
       })
@@ -750,7 +749,12 @@ function LockAccountModal({
     return () => {
       cancelled = true;
     };
-  }, [lockModalAccount?.id, isOrgAccount]);
+  }, [lockModalAccount?.id]);
+
+  const previewEffects = Array.isArray(banPreview?.effects) ? banPreview.effects : [];
+  const previewMessage =
+    banPreview?.message || (banPreview?.canBan === false ? 'Không thể khóa tài khoản này.' : '');
+  const hasPreviewBody = Boolean(previewMessage || previewEffects.length > 0);
 
   return (
     <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
@@ -793,15 +797,31 @@ function LockAccountModal({
           </span>
         </div>
 
-        {isOrgAccount && (
-          <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed">
+        {(previewLoading || hasPreviewBody || (!banPreview && isOrgAccount)) && (
+          <div
+            className={`p-3 rounded-xl border text-xs leading-relaxed ${
+              banPreview?.canBan === false
+                ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+            }`}
+          >
             {previewLoading ? (
-              <span>Đang kiểm tra báo cáo và lượt quyên góp liên quan...</span>
-            ) : banPreview ? (
               <span>
-                Sẽ tự đóng <strong>{banPreview.pendingReportCount}</strong> báo cáo đang chờ và tạm giữ{' '}
-                <strong>{banPreview.pendingPickupDonationCount}</strong> lượt quyên góp chờ lấy.
+                {isOrgAccount
+                  ? 'Đang kiểm tra báo cáo và lượt quyên góp liên quan...'
+                  : 'Đang kiểm tra tác động của thao tác khóa...'}
               </span>
+            ) : banPreview ? (
+              <div className="space-y-1">
+                {previewMessage && <p className="font-semibold">{previewMessage}</p>}
+                {previewEffects.length > 0 && (
+                  <ul className="list-disc pl-4 space-y-0.5">
+                    {previewEffects.map((effect) => (
+                      <li key={effect}>{effect}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             ) : (
               <span>
                 Các báo cáo đang chờ liên quan đến tổ chức sẽ được đóng tự động và các lượt quyên góp chờ lấy sẽ chuyển sang trạng thái tạm giữ.
@@ -869,8 +889,10 @@ function LockAccountModal({
             variant="danger"
             size="sm"
             loading={isLocking}
-            onClick={handleConfirmLock}
-            disabled={isLocking}
+            onClick={() => {
+              if (banPreview?.canBan !== false) handleConfirmLock();
+            }}
+            disabled={isLocking || banPreview?.canBan === false}
             className="gap-1.5"
           >
             {isLocking ? (

@@ -21,13 +21,13 @@ function renderWithAuth(ui, initialEntry = '/moderator/inventory') {
   );
 }
 
-describe('Task 5: Returned item ("Đã bàn giao") management in WarehouseInventoryPage & InventoryDetailPage', () => {
+describe('Task 5: Returned item ("Chờ phân loại hoàn") management in WarehouseInventoryPage & InventoryDetailPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(window, 'alert').mockImplementation(() => {});
   });
 
-  it('WarehouseInventoryPage includes "Đã bàn giao" tab querying status RETURNED, distinguishes ownership, and supports relist with double-submit protection', async () => {
+  it('WarehouseInventoryPage includes "Chờ phân loại hoàn" tab querying status RETURNED, distinguishes ownership, and supports relist with double-submit protection', async () => {
     const returnedPendingItem = {
       id: 'RH-RET-01',
       sku: 'RH-RET-01',
@@ -96,11 +96,11 @@ describe('Task 5: Returned item ("Đã bàn giao") management in WarehouseInvent
     expect(within(lostRow).queryByText('Chờ chọn phương án xử lý')).not.toBeInTheDocument();
     expect(within(lostRow).queryByRole('button', { name: 'Đăng bán lại' })).not.toBeInTheDocument();
 
-    // Open relist modal, verify all 3 options, select RELIST, double-click confirm -> single applyItemAction call
+    // Open relist modal, verify only RELIST is offered (W36), select RELIST, double-click confirm -> single applyItemAction call
     fireEvent.click(relistBtn);
     await screen.findByText(/Chọn phương án xử lý món hàng/i);
-    expect(screen.getByText(/Hoàn trả cho người ký gửi/i)).toBeInTheDocument();
-    expect(screen.getByText(/Loại bỏ \/ Tiêu hủy/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Hoàn trả cho người ký gửi/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Loại bỏ \/ Tiêu hủy/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(/Đăng bán lại \(Đăng bán liền\)/i));
 
     const confirmBtn = screen.getByRole('button', { name: 'Xác nhận xử lý' });

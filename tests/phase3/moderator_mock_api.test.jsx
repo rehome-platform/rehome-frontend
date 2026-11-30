@@ -158,7 +158,7 @@ describe('P3: Moderator Domain MockAPI Services', () => {
   });
 
   describe('3. Violation Report Service (violationReportService)', () => {
-    it('propagates error when endpoint is 404 without fallback', async () => {
+    it('propagates error when violation-reports endpoint is 404 without fallback', async () => {
       server.use(
         http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.VIOLATION_REPORTS}`, () => {
           return new HttpResponse(null, { status: 404 });
@@ -209,7 +209,7 @@ describe('P3: Moderator Domain MockAPI Services', () => {
   });
 
   describe('4. Warehouse Inbox Service (warehouseInboxService)', () => {
-    it('propagates error when endpoint is 404 without fallback', async () => {
+    it('propagates error when inbox conversations endpoint is 404 without fallback', async () => {
       server.use(
         http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.WAREHOUSE_INBOX}`, () => {
           return new HttpResponse(null, { status: 404 });

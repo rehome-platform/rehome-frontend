@@ -225,6 +225,11 @@ describe('WarehouseInventoryPage UI & QueueType coverage', () => {
     await waitFor(() => {
       expect(queried).toContain('RESERVED');
     });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đã hoàn trả người bán' }));
+    await waitFor(() => {
+      expect(queried).toContain('WITHDRAWN');
+    });
   });
 
   it('covers all 13 backend QueueType values including RECONSIGN_COUNTER, RETURN_SHIP_BACK, DONATION_PREP and LEGAL_CHANGE', () => {

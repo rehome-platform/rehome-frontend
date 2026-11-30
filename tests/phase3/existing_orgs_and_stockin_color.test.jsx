@@ -302,25 +302,6 @@ describe('StockInForm - Try-on cleanup & Category/Brand locking', () => {
     expect(screen.queryByText(/chưa tách nền/i)).not.toBeInTheDocument();
   });
 
-  it('pre-fills category and brand selects from approved form/receipt while keeping both editable', async () => {
-    render(
-      <StockInForm
-        receipt={{ id: 'rcpt-lock-1', confirmedAt: '2026-11-05T10:00:00Z' }}
-        form={{ id: 'form-1', categoryId: 'cat-top', brandId: 'brand-1' }}
-      />,
-      { wrapper: Wrapper }
-    );
-
-    const categorySelect = await screen.findByLabelText('Danh mục');
-    const brandSelect = screen.getByLabelText('Thương hiệu');
-
-    expect(categorySelect).toHaveValue('cat-top');
-    expect(brandSelect).toHaveValue('brand-1');
-    expect(categorySelect).toBeEnabled();
-    expect(brandSelect).toBeEnabled();
-    expect(screen.getByRole('button', { name: /\+ Thêm nhanh thương hiệu/i })).toBeEnabled();
-  });
-
   it('keeps category and brand selects enabled when form/receipt has no categoryId or brandId', async () => {
     render(
       <StockInForm

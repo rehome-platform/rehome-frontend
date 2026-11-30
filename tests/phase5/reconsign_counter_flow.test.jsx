@@ -332,4 +332,50 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     const respondLink = screen.getByRole('link', { name: 'Phản hồi giá' });
     expect(respondLink).toHaveAttribute('href', '/moderator/inventory/SKU-RC-1/re-consign');
   });
+
+  it('shows inline error and disables submit when proposedPrice is below 1000 VND (BUG-M2-018)', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}/products/SKU-VAL-1`, () =>
+        HttpResponse.json({
+          result: {
+            id: 'SKU-VAL-1',
+            name: 'Áo khoác dạ',
+            status: 'WAITING_END_OF_TERM',
+            currentPrice: 200000,
+            floorPrice: 100000,
+            currentTerm: 3,
+          },
+          isSuccess: true,
+          statusCode: 200,
+        }),
+      ),
+      http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.PENDING_PRICING}`, () =>
+        HttpResponse.json({
+          result: [{ productId: 'SKU-VAL-1', decisionId: 'dec-val-1', currentPrice: 200000 }],
+          isSuccess: true,
+          statusCode: 200,
+        }),
+      ),
+    );
+
+    render(
+      <Wrapper initialEntries={['/moderator/inventory/SKU-VAL-1/re-consign']}>
+        <Routes>
+          <Route path="/moderator/inventory/:sku/re-consign" element={<ReConsignNegotiationPage />} />
+        </Routes>
+      </Wrapper>,
+    );
+
+    const input = await screen.findByLabelText(/Giá bán đề xuất ký gửi lại/i);
+    await waitFor(() => expect(input.value).toBe('200.000'));
+
+    fireEvent.change(input, { target: { value: '500' } });
+    expect(screen.getByText('Giá tối thiểu phải từ 1.000đ')).toBeTruthy();
+    const submitBtn = screen.getByRole('button', { name: /Gửi đề xuất giá mới cho Member/i });
+    expect(submitBtn.disabled).toBe(true);
+
+    fireEvent.change(input, { target: { value: '1000' } });
+    expect(screen.queryByText('Giá tối thiểu phải từ 1.000đ')).toBeNull();
+    expect(submitBtn.disabled).toBe(false);
+  });
 });

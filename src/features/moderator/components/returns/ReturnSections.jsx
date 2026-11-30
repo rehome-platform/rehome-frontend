@@ -117,7 +117,7 @@ export function ReturnOutcomeDialog({
 
         {/* 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Cột trái (7 cols): 3 phương án xử lý món hàng trả hợp lệ */}
+          {/* Cột trái (7 cols): phương án xử lý món hàng trả hợp lệ (chỉ Đăng bán lại) */}
           <div className="lg:col-span-7 space-y-3">
             <div className="font-bold text-sm text-[#191C19] flex items-center justify-between">
               <span>Món hàng này xử lý thế nào</span>
@@ -133,24 +133,6 @@ export function ReturnOutcomeDialog({
                 activeBorder: 'border-[#006B2C]',
                 activeDot: 'bg-[#006B2C]',
                 titleClass: 'text-primary',
-              },
-              {
-                key: 'RETURN_TO_SELLER',
-                title: 'Hoàn trả cho người ký gửi',
-                desc: 'Rút món hàng khỏi sàn để bàn giao trả lại cho người ký gửi, không đăng bán tiếp.',
-                activeBox: 'border-[#175CD3] bg-[#EFF8FF] shadow-sm',
-                activeBorder: 'border-[#175CD3]',
-                activeDot: 'bg-[#175CD3]',
-                titleClass: 'text-[#175CD3]',
-              },
-              {
-                key: 'DISCARD',
-                title: 'Loại bỏ / Tiêu hủy',
-                desc: 'Món hàng hư hỏng nặng hoặc không còn giá trị sử dụng. Chuyển trạng thái đã tiêu hủy và không thể đăng bán lại.',
-                activeBox: 'border-[#B42318] bg-[#FEF3F2] shadow-sm',
-                activeBorder: 'border-[#B42318]',
-                activeDot: 'bg-[#B42318]',
-                titleClass: 'text-[#B42318]',
               },
             ].map((opt) => {
               const isSelected = selectedOutcome === opt.key;
@@ -269,57 +251,6 @@ export function ReturnOutcomeDialog({
               </>
             )}
 
-            {selectedOutcome === 'RETURN_TO_SELLER' && (
-              <>
-                <div className="border-2 border-[#175CD3] rounded-xl p-3.5 bg-[#EFF8FF] space-y-2">
-                  <div className="text-[10px] uppercase font-bold text-[#175CD3] tracking-wider">
-                    NẾU HOÀN TRẢ NGƯỜI KÝ GỬI
-                  </div>
-                  <div className="space-y-1.5 text-[11px]">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-textSecondary">Trạng thái sản phẩm:</span>
-                      <span className="font-bold text-[#191C19]">Đã rút hàng</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-textSecondary">Hiển thị trên sàn:</span>
-                      <span className="font-semibold text-[#191C19]">Gỡ khỏi sàn, không bán tiếp</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-textSecondary">Bước tiếp theo:</span>
-                      <span className="font-semibold text-[#175CD3]">Bàn giao trả lại cho người ký gửi</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-3 border border-dashed border-[#175CD3]/40 rounded-xl text-[11px] leading-relaxed text-[#4a4a4a] bg-surface">
-                  Sản phẩm sẽ rời danh mục đang bán để chuẩn bị bàn giao trả lại cho người ký gửi.
-                </div>
-              </>
-            )}
-
-            {selectedOutcome === 'DISCARD' && (
-              <>
-                <div className="border-2 border-[#B42318] rounded-xl p-3.5 bg-[#FEF3F2] space-y-2">
-                  <div className="text-[10px] uppercase font-bold text-[#B42318] tracking-wider">
-                    NẾU LOẠI BỎ / TIÊU HỦY
-                  </div>
-                  <div className="space-y-1.5 text-[11px]">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-textSecondary">Trạng thái sản phẩm:</span>
-                      <span className="font-bold text-[#B42318]">Đã tiêu hủy</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-textSecondary">Khôi phục / bán lại:</span>
-                      <span className="font-bold text-[#191C19]">Không thể khôi phục</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-3 border border-dashed border-[#B42318]/50 rounded-xl text-[11px] leading-relaxed text-[#7A271A] bg-[#FEF3F2]/50">
-                  Thao tác này xóa vĩnh viễn món hàng khỏi tồn kho khả dụng và không thể mở bán lại về sau.
-                </div>
-              </>
-            )}
           </div>
         </div>
 
@@ -336,7 +267,7 @@ export function ReturnOutcomeDialog({
           </Button>
           <Button
             type="button"
-            variant={selectedOutcome === 'DISCARD' ? 'danger' : 'primary'}
+            variant="primary"
             loading={submitting}
             disabled={!selectedOutcome || submitting || alreadyProcessed}
             className="text-xs font-bold px-5 py-2 shadow-sm"

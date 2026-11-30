@@ -80,12 +80,7 @@ export default function ReturnShipBackDetailPage() {
     (labelSize === 'A5'
       ? validGhnPrintUrl(createdResult?.shipBackPrintUrl) || validGhnPrintUrl(item?.shipBackPrintUrl)
       : '');
-  const isUnpaidShipBack = Boolean(
-    item &&
-      !item.shipBackPaidAt &&
-      !item.shipBackFeePaidAt &&
-      String(item.shipBackStatus || '').toUpperCase() !== 'PAID',
-  );
+  const canCreateShipment = String(item?.shipBackStatus || '').toUpperCase() === 'PAID';
 
   const photos =
     item?.packingPhotoUrls?.length
@@ -97,13 +92,11 @@ export default function ReturnShipBackDetailPage() {
   const nearDeadline = isShipBackDeadlineNear(item?.shipBackDeadline);
 
   const handleCreateShipment = async () => {
-    if (!skuChecked || !packedChecked || submitting || trackingCode) return;
+    if (!canCreateShipment || !skuChecked || !packedChecked || submitting || trackingCode) return;
     setSubmitting(true);
     setShipError('');
     try {
-      const res = isUnpaidShipBack
-        ? await returnService.createReshipment(returnId)
-        : await returnService.shipBack(returnId);
+      const res = await returnService.shipBack(returnId);
       setCreatedResult(res);
       const urlFromRes = validGhnPrintUrl(res?.shipBackPrintUrl || res?.printUrl);
       if (urlFromRes) {
@@ -277,6 +270,15 @@ export default function ReturnShipBackDetailPage() {
               <Card title="Xác nhận & Tạo vận đơn GHN">
                 {!trackingCode ? (
                   <div className="space-y-4 text-xs">
+                    {!canCreateShipment && (
+                      <div
+                        role="status"
+                        className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-[#92400E] space-y-1"
+                      >
+                        <p className="font-bold">Chờ người mua trả phí</p>
+                        <p>Chỉ tạo vận đơn GHN sau khi người mua đã thanh toán phí gửi lại.</p>
+                      </div>
+                    )}
                     <div className="space-y-2.5 rounded-xl border border-neutral bg-background p-3.5">
                       <label className="flex items-center gap-2.5 cursor-pointer font-semibold text-text">
                         <input
@@ -312,7 +314,7 @@ export default function ReturnShipBackDetailPage() {
                       variant="primary"
                       className="w-full py-2.5 font-bold"
                       loading={submitting}
-                      disabled={!skuChecked || !packedChecked || submitting}
+                      disabled={!canCreateShipment || !skuChecked || !packedChecked || submitting}
                       onClick={handleCreateShipment}
                     >
                       Tạo vận đơn GHN

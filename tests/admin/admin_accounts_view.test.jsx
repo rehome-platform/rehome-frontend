@@ -12,8 +12,9 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
 vi.mock('../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getBanPreview: vi.fn().mockResolvedValue({
-      pendingReportCount: 0,
-      pendingPickupDonationCount: 0,
+      canBan: true,
+      message: '',
+      effects: [],
     }),
   },
 }));
