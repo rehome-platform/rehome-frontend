@@ -12,6 +12,45 @@ import { latestDegradedCase } from '../models/degradedCaseModel.js';
 import { Phase2Error } from '../models/warehouseModel.js';
 import { formatDeadlineWithCountdown } from '../components/WarehouseUi.jsx';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SYNTHETIC_YC_RE = /^YC-[0-9A-F]{8}$/i;
+
+export function getReturnPrimaryLabel(item) {
+  if (!item) return '—';
+  const orderNo = item.orderNo && !UUID_RE.test(String(item.orderNo).trim()) ? String(item.orderNo).trim() : '';
+  if (orderNo) return orderNo;
+  const orderId = item.orderId && !UUID_RE.test(String(item.orderId).trim()) ? String(item.orderId).trim() : '';
+  if (orderId) return orderId;
+  if (item.sku && !UUID_RE.test(String(item.sku).trim())) return String(item.sku).trim();
+  if (item.code && !SYNTHETIC_YC_RE.test(String(item.code).trim())) return String(item.code).trim();
+  return '—';
+}
+
+function getReturnElapsedMinutes(createdAt, resolvedAt, status) {
+  if (!createdAt) return null;
+  const startMs = Date.parse(createdAt);
+  if (!Number.isFinite(startMs)) return null;
+  if (status === 'RESOLVED') {
+    if (!resolvedAt) return null;
+    const endMs = Date.parse(resolvedAt);
+    if (!Number.isFinite(endMs)) return null;
+    return Math.max(0, Math.floor((endMs - startMs) / 60000));
+  }
+  return Math.max(0, Math.floor((Date.now() - startMs) / 60000));
+}
+
+function formatReturnWaitTime(createdAt, resolvedAt, status) {
+  const mins = getReturnElapsedMinutes(createdAt, resolvedAt, status);
+  if (mins == null) return null;
+  if (mins < 1) return 'Vừa xong';
+  if (mins < 60) return `${mins} phút`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} giờ`;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return remHours > 0 ? `${days} ngày ${remHours} giờ` : `${days} ngày`;
+}
+
 export function needsItemAction(item) {
   return Boolean(
     item &&
@@ -30,7 +69,8 @@ export function pendingReturnFromInventory(item) {
   if (!id) return null;
   return {
     id,
-    code: `YC-${String(id).replace(/-/g, '').substring(0, 8).toUpperCase()}`,
+    code: item.orderNo || item.sku || null,
+    orderNo: item.orderNo || null,
     rawStatus: 'VALID',
     status: 'RESOLVED',
     itemAction: null,
@@ -49,8 +89,7 @@ export function pendingReturnFromInventory(item) {
 export function mapReturnItem(raw) {
   if (!raw) return null;
   const id = raw.id || raw.returnId;
-  const shortId = id ? String(id).replace(/-/g, '').substring(0, 8).toUpperCase() : '00000';
-  const code = raw.code || (raw.returnCode ? raw.returnCode : `YC-${shortId}`);
+  const code = raw.code || raw.returnCode || raw.orderNo || null;
 
   // Mapping status: Backend uses PENDING, APPROVED, SHIPPED_BACK, INSPECTING, VALID, INVALID, LOST, CANCELLED
   // Frontend tabs: PENDING_APPROVAL, WAITING_BUYER_DISPATCH, RETURNING, RECEIVED_INSPECT, RESOLVED
@@ -93,6 +132,11 @@ export function mapReturnItem(raw) {
   ].filter(Boolean).join(', ');
   const shipBackAddress = raw.shipBackAddress || composedShipBackAddress || null;
   const shipBackStatus = raw.shipBackStatus || null;
+  const elapsedMinutes = getReturnElapsedMinutes(raw.createdAt, raw.resolvedAt, status);
+  const waitTime = raw.waitTime || formatReturnWaitTime(raw.createdAt, raw.resolvedAt, status);
+  const isOverdue = typeof raw.isOverdue === 'boolean'
+    ? raw.isOverdue
+    : Boolean(status === 'PENDING_APPROVAL' && elapsedMinutes != null && elapsedMinutes >= 24 * 60);
 
   return {
     id,
@@ -100,6 +144,8 @@ export function mapReturnItem(raw) {
     rawOrderId: raw.orderId || null,
     orderId: raw.orderNo || raw.orderId || null,
     orderNo: raw.orderNo || raw.orderId || null,
+    waitTime,
+    isOverdue,
     sku: raw.sku || raw.productId || null,
     productId: raw.productId || null,
     resolvedAt: raw.resolvedAt || null,
@@ -482,47 +528,6 @@ export const returnService = {
           counterfeitSuspected: inspectionData.counterfeitSuspected ?? false,
           conditionNote: inspectionData.conditionNote || 'Đã kiểm tra hàng về điểm kí gửi',
           evidenceImageUrls,
-        },
-      },
-      { signal: options?.signal }
-    );
-    return res?.data || res;
-  },
-
-  /**
-   * API 86 / F-134: Đánh dấu nghi vấn hàng giả (Gắn cờ yêu cầu Moderator 2 kiểm định chéo)
-   */
-  flagCounterfeit: async (retId, options = {}) => {
-    const fallback = () => returnMockApi.flagCounterfeit(retId);
-    if (isFixtureMode) return fallback();
-
-    const res = await callBackend(
-      {
-        method: 'post',
-        url: API_ENDPOINTS.MODERATOR.FLAG_COUNTERFEIT(retId),
-      },
-      { signal: options?.signal }
-    );
-    return res?.data || res;
-  },
-
-  /**
-   * API 87 / F-135: Moderator thứ hai kết luận cuối cùng về nghi vấn hàng giả
-   */
-  counterfeitConclusion: async (retId, conclusionData = {}, options = {}) => {
-    const fallback = () => returnMockApi.counterfeitConclusion(retId, conclusionData);
-    if (isFixtureMode) return fallback();
-
-    const conclusion = conclusionData.verdict || conclusionData.conclusion || 'CONFIRMED';
-    const res = await callBackend(
-      {
-        method: 'post',
-        url: API_ENDPOINTS.MODERATOR.COUNTERFEIT_CONCLUSION(retId),
-        data: {
-          conclusion,
-          verdict: conclusion,
-          note: conclusionData.note || '',
-          secondModerator: conclusionData.secondModerator || '',
         },
       },
       { signal: options?.signal }

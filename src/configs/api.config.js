@@ -135,9 +135,6 @@ export const API_ENDPOINTS = {
     INSPECT_RETURN: (id) => `/return-requests/${moderatorId(id)}/inspect`,
     RESOLVE_RETURN: (id) => `/return-requests/${moderatorId(id)}/resolve`,
     RETURN_ITEM_ACTION: (id) => `/return-requests/${moderatorId(id)}/item-action`,
-    REPORT_COUNTERFEIT: (id) => `/return-requests/${moderatorId(id)}/flag-counterfeit`,
-    FLAG_COUNTERFEIT: (id) => `/return-requests/${moderatorId(id)}/flag-counterfeit`,
-    COUNTERFEIT_CONCLUSION: (id) => `/return-requests/${moderatorId(id)}/counterfeit-conclusion`,
     MARK_LOST: (id) => `/return-requests/${moderatorId(id)}/mark-lost`,
     SHIP_BACK_RETURN: (id) => `/return-requests/${moderatorId(id)}/ship-back/ship`,
     SHIP_BACK_LABEL: (id) => `/return-requests/${moderatorId(id)}/ship-back/label`,
@@ -169,14 +166,11 @@ export const API_ENDPOINTS = {
     WAREHOUSE_INBOX_DETAIL: (id) => `/conversations/${moderatorId(id)}`,
     WAREHOUSE_INBOX_MESSAGES: (id) => `/conversations/${moderatorId(id)}/messages`,
     SEND_INBOX_MESSAGE: (id) => `/conversations/${moderatorId(id)}/messages`,
-    MARK_INBOX_DONE: (id) => `/conversations/${moderatorId(id)}/done`,
   },
 
   // 3. Admin (Quản trị viên nền tảng ReHome)
   ADMIN: {
     DASHBOARD: "/api/admin/dashboard",
-    DASHBOARD_STATS: "/api/admin/dashboard/stats",
-    DASHBOARD_FUND: "/api/admin/dashboard/fund",
     EXPORT_EXCEL: "/api/admin/dashboard/export",
     REVENUE_TREND: "/api/admin/dashboard/revenue-trend",
     REVENUE_ITEMS: "/api/admin/revenue/items",
@@ -194,7 +188,6 @@ export const API_ENDPOINTS = {
 
     MODERATORS: "/api/admin/moderators",
     CREATE_MODERATOR: "/api/admin/moderators",
-    UPDATE_MODERATOR: (id) => `/api/admin/moderators/${id}`,
     CHANGE_WAREHOUSE: (id) => `/api/admin/moderators/${id}/warehouse`,
     ASSIGN_WAREHOUSE: (id) => `/api/admin/moderators/${id}/warehouse`,
 

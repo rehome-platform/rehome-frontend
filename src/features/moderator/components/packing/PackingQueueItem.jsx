@@ -26,7 +26,7 @@ export function PackingQueueItem({
     >
       {/* 1. Mã đơn */}
       <td className="py-3 px-3 font-mono font-bold text-[#191C19] whitespace-nowrap">
-        {item.orderNo || targetOrderId}
+        {item.orderNo || (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(targetOrderId || '').trim()) ? 'Đơn hàng' : targetOrderId)}
       </td>
 
       {/* 2. Người mua */}

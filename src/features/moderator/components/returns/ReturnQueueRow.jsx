@@ -1,5 +1,5 @@
 import React from "react";
-import { needsItemAction } from "../../services/returnApi.js";
+import { getReturnPrimaryLabel, needsItemAction } from "../../services/returnApi.js";
 import Button from "../../../../components/common/Button.jsx";
 import TableActionButton from "../../../../components/common/TableActionButton.jsx";
 
@@ -22,6 +22,7 @@ export function ReturnQueueRow({
         isOverdueItem ? 'border-l-4 border-l-secondary bg-[#FFFDF5]' : ''
       }`}
     >
+      <td className="py-3 px-3.5 font-mono font-bold text-text whitespace-nowrap">{getReturnPrimaryLabel(r)}</td>
       <td className="py-3 px-3.5 font-medium text-text whitespace-nowrap">{r.buyerName || '—'}</td>
       <td className="py-3 px-3.5 text-textSecondary whitespace-nowrap">{r.itemCount ?? 1} món</td>
       <td className="py-3 px-3.5 text-textSecondary whitespace-nowrap">{r.submittedAt || '—'}</td>

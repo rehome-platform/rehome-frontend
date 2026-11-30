@@ -2,6 +2,7 @@ import { useReturnProcessing } from '../hooks/useReturnProcessing.jsx';
 import { useModerationShortcuts } from '../hooks/useModerationShortcuts.js';
 import { WarehouseHistoryTabs } from '../components/WarehouseHistoryTabs.jsx';
 import { mapReturnHistoryRow } from '../models/historyTableModel.js';
+import { getReturnPrimaryLabel } from '../services/returnApi.js';
 import {
   ReturnCompareDialog,
   ReturnOutcomeDialog,
@@ -104,7 +105,7 @@ export default function ReturnProcessingPage() {
                     type="text"
                     value={model.searchQuery}
                     onChange={(e) => model.setSearchQuery(e.target.value)}
-                    placeholder="Tìm theo mã yêu cầu, mã đơn, Mã hàng hóa hoặc người mua..."
+                    placeholder="Tìm theo mã đơn (OD-...), Mã hàng hóa hoặc người mua..."
                     className="w-full text-xs py-2 px-3 rounded-xl border border-neutral bg-surface text-text placeholder:text-textSecondary focus:outline-none focus:border-primary"
                   />
                   {model.searchQuery && (
@@ -168,7 +169,7 @@ export default function ReturnProcessingPage() {
                 </Tooltip>
                 <div>
                   <span className="text-xs text-textSecondary">Yêu cầu trả hàng · </span>
-                  <span className="text-sm font-bold text-text">{model.selectedItem.code}</span>
+                  <span className="text-sm font-bold text-text">{getReturnPrimaryLabel(model.selectedItem)}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -214,7 +215,7 @@ export default function ReturnProcessingPage() {
                 <div>
                   <span className="text-xs text-textSecondary">Yêu cầu trả hàng · </span>
                   <span className="text-sm font-bold text-text">
-                    {model.selectedItem.code} · kiểm tra hàng về điểm kí gửi
+                    {getReturnPrimaryLabel(model.selectedItem)} · kiểm tra hàng về điểm kí gửi
                   </span>
                 </div>
               </div>
@@ -228,11 +229,8 @@ export default function ReturnProcessingPage() {
               {/* Cột trái (6 cols): Đối chiếu hàng về */}
               <ReturnInspectionProduct {...model.sections.ReturnInspectionProduct} />
 
-              {/* Cột phải (6 cols): Kết luận & Hoàn tiền (ẩn nhánh nghi hàng giả theo C.1 #4 do BE chưa có API) */}
-              <ReturnInspectionVerdict
-                {...model.sections.ReturnInspectionVerdict}
-                handleFlagCounterfeit={null}
-              />
+              {/* Cột phải (6 cols): Kết luận & Hoàn tiền */}
+              <ReturnInspectionVerdict {...model.sections.ReturnInspectionVerdict} />
             </div>
           </div>
         )}

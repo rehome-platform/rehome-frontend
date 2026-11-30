@@ -44,8 +44,27 @@ export const TIER_HEX_COLOR = {
 export const SUBSCRIPTION_STATUS_LABELS = {
   ACTIVE: 'Đang hoạt động',
   EXPIRED: 'Đã hết hạn',
+  REPLACED: 'Đã thay thế',
   CANCELLED: 'Đã hủy',
   PENDING_PAYMENT: 'Chờ thanh toán',
+};
+
+export const PAYMENT_STATUS_LABELS = {
+  PENDING: 'Chờ thanh toán',
+  SUCCESS: 'Thành công',
+  FAILED: 'Thất bại',
+};
+
+export const PAYMENT_STATUS_VARIANTS = {
+  PENDING: 'warning',
+  SUCCESS: 'success',
+  FAILED: 'danger',
+};
+
+export const VOUCHER_STATUS_LABELS = {
+  UNUSED: 'Chưa sử dụng',
+  USED: 'Đã sử dụng',
+  EXPIRED: 'Đã hết hạn',
 };
 
 export const MEMBERSHIP_PAYMENT_METHODS = ['WALLET', 'VNPAY'];

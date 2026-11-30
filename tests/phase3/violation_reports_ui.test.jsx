@@ -148,7 +148,8 @@ describe('ViolationReportsPage UI & Design Tokens', () => {
     await waitFor(() => {
       expect(screen.getByText(/Chi tiết báo cáo & quyết định/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/CHỜ XỬ LÝ \(PENDING\)/i)).toBeInTheDocument();
+    expect(screen.getByText('Chờ xử lý')).toBeInTheDocument();
+    expect(screen.queryByText(/\b(PENDING|RESOLVED|DISMISSED)\b/)).not.toBeInTheDocument();
     expect(screen.getByText(/Nội dung bị báo cáo \(Bài viết\)/i)).toBeInTheDocument();
     expect(screen.getByText('Bài viết quảng cáo đánh bạc trái phép')).toBeInTheDocument();
     expect(screen.getByText(/Danh sách các lượt báo cáo từ Member \(2\)/i)).toBeInTheDocument();

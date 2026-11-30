@@ -121,16 +121,6 @@ export function CounterHandoverDialog({
                   : 'border-[#2b2b2b] bg-white text-[#191C19]'
               }`}
             />
-            {targetSku && !isSkuMatched && (
-              <Button
-                type="button"
-                variant="outline"
-                className="text-xs px-2.5 py-1 whitespace-nowrap"
-                onClick={() => setSkuInput(targetSku)}
-              >
-                Khớp nhanh
-              </Button>
-            )}
           </div>
           {targetSku && (
             <p className="text-[11px] text-[#5B6776]">

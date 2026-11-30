@@ -457,12 +457,6 @@ export function VerificationDocuments({ selectedOrg, setViewingDoc }) {
       </div>
 
       <div className="border border-neutral rounded-xl divide-y divide-neutral bg-surface text-xs">
-        {selectedOrg?.id && (
-          <div className="p-2.5 flex gap-3">
-            <span className="w-28 text-textSecondary shrink-0">Mã hồ sơ</span>
-            <span className="font-mono font-semibold text-text break-all">{selectedOrg.id}</span>
-          </div>
-        )}
         <div className="p-2.5 flex gap-3">
           <span className="w-28 text-textSecondary shrink-0">Tên theo giấy tờ</span>
           <span className="font-bold text-text">{orgName}</span>
@@ -1136,10 +1130,6 @@ export function VerificationQueueTable({ loading, orgsQueue = [], handleOpenDeta
         {detailOrg && (
           <div className="space-y-4 text-xs text-textSecondary font-sans">
             <div className="rounded-xl border border-neutral bg-[#F6F9F4] p-3.5 space-y-2">
-              <div className="flex justify-between gap-4">
-                <span className="font-semibold shrink-0">Mã hồ sơ:</span>
-                <span className="font-mono font-bold text-text text-right break-all">{detailOrg.id}</span>
-              </div>
               <div className="flex justify-between gap-4">
                 <span className="font-semibold shrink-0">Tên theo giấy tờ:</span>
                 <span className="font-bold text-text text-right">

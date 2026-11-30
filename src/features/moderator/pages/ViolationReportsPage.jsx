@@ -40,13 +40,32 @@ const ACTION_LABEL_MAP = {
   DISMISS: 'Bác bỏ báo cáo — Không vi phạm',
 };
 
+const POST_STATUS_LABELS = {
+  VISIBLE: 'Đang hiển thị',
+  PENDING_REVIEW: 'Chờ kiểm duyệt',
+  REMOVED: 'Đã gỡ',
+};
+
+const CAMPAIGN_STATUS_LABELS = {
+  OPEN: 'Đang mở',
+  CLOSED: 'Đã đóng',
+  HIDDEN: 'Đã ẩn',
+};
+
+const ORG_VERIFICATION_STATUS_LABELS = {
+  VERIFIED: 'Đã xác thực',
+  PENDING: 'Chờ xác thực',
+  REJECTED: 'Bị từ chối',
+  UNVERIFIED: 'Chưa xác thực',
+};
+
 function getActionOptions(targetType) {
   if (targetType === 'POST') {
     return [
       {
         id: 'REMOVE_POST',
         label: 'Gỡ bài viết',
-        desc: 'Chuyển bài viết sang trạng thái REMOVED và ẩn khỏi cộng đồng.',
+        desc: 'Chuyển bài viết sang trạng thái đã gỡ và ẩn khỏi cộng đồng.',
       },
       {
         id: 'DISMISS',
@@ -60,7 +79,7 @@ function getActionOptions(targetType) {
       {
         id: 'HIDE_CAMPAIGN',
         label: 'Ẩn chiến dịch',
-        desc: 'Chuyển chiến dịch sang trạng thái HIDDEN, tạm dừng tiếp nhận quyên góp.',
+        desc: 'Chuyển chiến dịch sang trạng thái đã ẩn, tạm dừng tiếp nhận quyên góp.',
       },
       {
         id: 'DISMISS',
@@ -79,7 +98,7 @@ function getActionOptions(targetType) {
       {
         id: 'PROPOSE_BAN',
         label: 'Đề xuất Admin khóa tài khoản',
-        desc: 'Chuyển đề xuất tới Admin để khóa tài khoản tổ chức (PROPOSE_BAN).',
+        desc: 'Chuyển đề xuất tới Admin để xem xét khóa tài khoản tổ chức.',
       },
       {
         id: 'DISMISS',
@@ -580,13 +599,13 @@ export default function ViolationReportsPage() {
 
               {/* Status Badge */}
               {selectedReport?.status === 'RESOLVED' && (
-                <Badge variant="success">ĐÃ XỬ LÝ (RESOLVED)</Badge>
+                <Badge variant="success">Đã xử lý</Badge>
               )}
               {selectedReport?.status === 'DISMISSED' && (
-                <Badge variant="neutral">ĐÃ BÁC BỎ (DISMISSED)</Badge>
+                <Badge variant="neutral">Đã bác bỏ</Badge>
               )}
               {selectedReport?.status === 'PENDING' && (
-                <Badge variant="warning">CHỜ XỬ LÝ (PENDING)</Badge>
+                <Badge variant="warning">Chờ xử lý</Badge>
               )}
             </div>
 
@@ -662,7 +681,7 @@ export default function ViolationReportsPage() {
                         )}
 
                         <div className="flex items-center justify-between text-textSecondary text-[11px] pt-1">
-                          <span>Trạng thái bài viết: <strong className="text-text">{targetSnapshot?.postStatus || '—'}</strong></span>
+                          <span>Trạng thái bài viết: <strong className="text-text">{POST_STATUS_LABELS[targetSnapshot?.postStatus] || targetSnapshot?.postStatus || '—'}</strong></span>
                         </div>
                       </div>
                     )}
@@ -710,7 +729,7 @@ export default function ViolationReportsPage() {
                           </p>
                         </div>
                         <div className="flex items-center justify-between text-textSecondary text-[11px] pt-2 border-t border-neutral">
-                          <span>Trạng thái chiến dịch: <strong className="text-text">{targetSnapshot?.campaignStatus || '—'}</strong></span>
+                          <span>Trạng thái chiến dịch: <strong className="text-text">{CAMPAIGN_STATUS_LABELS[targetSnapshot?.campaignStatus] || targetSnapshot?.campaignStatus || '—'}</strong></span>
                         </div>
                       </div>
                     )}
@@ -753,7 +772,7 @@ export default function ViolationReportsPage() {
                             <div className="text-textSecondary">
                               Trạng thái xác thực:{' '}
                               <Badge variant={targetSnapshot?.organizationVerificationStatus === 'VERIFIED' ? 'success' : 'neutral'}>
-                                {targetSnapshot?.organizationVerificationStatus || 'UNVERIFIED'}
+                                {ORG_VERIFICATION_STATUS_LABELS[targetSnapshot?.organizationVerificationStatus] || ORG_VERIFICATION_STATUS_LABELS.UNVERIFIED}
                               </Badge>
                             </div>
                           </div>
@@ -858,8 +877,8 @@ export default function ViolationReportsPage() {
                         <span>✓</span>
                         <span>
                           {selectedReport.status === 'RESOLVED'
-                            ? 'Báo cáo vi phạm này đã được xử lý (RESOLVED)'
-                            : 'Báo cáo vi phạm này đã bị bác bỏ (DISMISSED)'}
+                            ? 'Báo cáo vi phạm này đã được xử lý'
+                            : 'Báo cáo vi phạm này đã bị bác bỏ'}
                         </span>
                       </div>
                       <div className="space-y-1 text-textSecondary">

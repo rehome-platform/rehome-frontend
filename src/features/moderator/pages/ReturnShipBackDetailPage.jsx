@@ -178,9 +178,6 @@ export default function ReturnShipBackDetailPage() {
                     <p className="text-textSecondary">
                       Mã đơn: <strong className="font-mono text-text">{item.orderNo || item.orderId || '—'}</strong>
                     </p>
-                    <p className="text-textSecondary">
-                      Mã yêu cầu trả: <strong className="font-mono text-text">{item.code || item.id}</strong>
-                    </p>
                   </div>
                 </div>
               </Card>

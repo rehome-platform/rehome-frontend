@@ -163,7 +163,7 @@ export function ExistingOrganizationsSection({
 
               {!loading &&
                 filteredOrgs.map((org) => {
-                  const orgName = org.displayName || org.name || org.legalName || org.id;
+                  const orgName = org.displayName || org.name || org.legalName || 'Tổ chức từ thiện';
                   const legalName = org.legalName && org.legalName !== orgName ? org.legalName : null;
                   const orgType = org.orgType || org.type || 'Tổ chức từ thiện';
                   const initials = orgName
@@ -214,9 +214,6 @@ export function ExistingOrganizationsSection({
                                 {legalName}
                               </span>
                             )}
-                            <span className="text-[10px] text-textSecondary/80 font-mono">
-                              ID: {org.id}
-                            </span>
                           </div>
                         </div>
                       </td>
@@ -339,8 +336,6 @@ export function ExistingOrganizationsSection({
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-3 text-[11px] text-textSecondary pt-1">
-                  <span>Mã tổ chức: <strong className="font-mono text-text">{selectedOrg.id}</strong></span>
-                  <span>•</span>
                   <span>Loại hình: <strong className="text-primary">{selectedOrg.orgType || selectedOrg.type || 'Tổ chức từ thiện'}</strong></span>
                   {selectedOrg.followerCount != null && (
                     <>

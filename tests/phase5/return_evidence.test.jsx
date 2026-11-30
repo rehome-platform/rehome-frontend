@@ -21,7 +21,6 @@ beforeEach(() => {
   vi.spyOn(returnService, 'inspect').mockResolvedValue({});
   vi.spyOn(returnService, 'resolveValid').mockResolvedValue({});
   vi.spyOn(returnService, 'resolveInvalid').mockResolvedValue({});
-  vi.spyOn(returnService, 'flagCounterfeit').mockResolvedValue({});
   vi.spyOn(window, 'alert').mockImplementation(() => {});
 });
 
@@ -46,7 +45,7 @@ it('does not invent a product brand, size or SKU when the backend omits them', (
   expect(mapped.size).toBeNull();
 });
 
-it.each(['VALID', 'INVALID', 'DEGRADED', 'COUNTERFEIT'])('requires uploaded evidence and preserves its URLs for %s inspection', async path => {
+it.each(['VALID', 'INVALID', 'DEGRADED'])('requires uploaded evidence and preserves its URLs for %s inspection', async path => {
   vi.spyOn(inventoryService, 'upload').mockResolvedValueOnce({ url: 'https://photos.test/a' }).mockRejectedValueOnce(new Error('Upload failed')).mockResolvedValueOnce({ url: 'https://photos.test/b' });
   const { result } = renderHook(() => useReturnProcessing(), { wrapper });
   await waitFor(() => expect(result.current.loading).toBe(false));
@@ -62,7 +61,6 @@ it.each(['VALID', 'INVALID', 'DEGRADED', 'COUNTERFEIT'])('requires uploaded evid
   await act(async () => { await result.current.retryEvidence(); });
   await act(async () => {
     if (path === 'DEGRADED') await result.current.handleCreateDegradedCase({ notes: 'Damaged' });
-    else if (path === 'COUNTERFEIT') await result.current.handleFlagCounterfeit();
     else await result.current.handleSaveInspection();
   });
   expect(returnService.inspect).toHaveBeenCalledWith(item.id, expect.objectContaining({ evidenceImageUrls: ['https://photos.test/a', 'https://photos.test/b'] }));

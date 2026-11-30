@@ -1,7 +1,7 @@
 import DegradedCaseDetails from '../DegradedCaseDetails.jsx';
 import { DEGRADED_DECISION_POLICY } from '../../models/degradedCaseModel.js';
 import { ReturnQueueRow } from './ReturnQueueRow.jsx';
-import { needsItemAction } from '../../services/returnApi.js';
+import { getReturnPrimaryLabel, needsItemAction } from '../../services/returnApi.js';
 import React from "react";
 import { Link } from "react-router-dom";
 import { Button, Modal, ImageLightbox, ZoomableImage } from "../../../../components/common/index.js";
@@ -103,7 +103,7 @@ export function ReturnOutcomeDialog({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral pb-3">
           <div>
             <div className="text-sm font-bold text-[#191C19]">
-              {selectedItem?.code || 'YC-00084'} · Quyết định xử lý món hàng
+              {getReturnPrimaryLabel(selectedItem)} · Quyết định xử lý món hàng
             </div>
             <p className="text-[11px] text-textSecondary mt-0.5">
               Người mua đã được hoàn tiền. Xác nhận phương án xử lý món hàng bên dưới.
@@ -330,8 +330,8 @@ export function DegradedCaseModal({
         {/* Thông tin món hàng */}
         <div className="rounded-xl border border-neutral bg-background p-3 space-y-1">
           <div className="flex justify-between">
-            <span className="text-[#5f5f5f]">Yêu cầu trả:</span>
-            <span className="font-bold text-[#191C19]">{selectedItem.code || selectedItem.returnCode}</span>
+            <span className="text-[#5f5f5f]">Đơn hàng trả:</span>
+            <span className="font-bold text-[#191C19]">{getReturnPrimaryLabel(selectedItem)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-[#5f5f5f]">Món hàng:</span>
@@ -539,7 +539,7 @@ export function DegradedCaseViewTH07({ selectedItem, onBackToQueue, onNavigateTo
   return (
     <div className="space-y-4 rounded-2xl border border-neutral bg-surface p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold">Biên bản hàng xuống cấp · {selectedItem.code || selectedItem.id}</h2>
+        <h2 className="text-base font-bold">Biên bản hàng xuống cấp · {getReturnPrimaryLabel(selectedItem)}</h2>
         <Button variant="outline" onClick={onBackToQueue}>Về hàng đợi trả hàng</Button>
       </div>
       <DegradedCaseDetails
@@ -608,7 +608,7 @@ export function ReturnMarkLostDialog({ markLostTarget, onClose, onConfirm, submi
     >
       <div className="space-y-4 text-xs font-sans">
         <p className="text-text leading-relaxed">
-          Xác nhận bưu kiện trả hàng <strong>{markLostTarget?.code}</strong> đã thất lạc bởi bên vận chuyển?
+          Xác nhận bưu kiện trả hàng đơn <strong>{getReturnPrimaryLabel(markLostTarget)}</strong> đã thất lạc bởi bên vận chuyển?
         </p>
         <p className="text-textSecondary leading-relaxed">
           Hệ thống sẽ hoàn tiền cho người mua và tạo khiếu nại bảo hiểm với đơn vị giao vận.
@@ -697,7 +697,6 @@ export function ReturnInspectionVerdict({
   invalidReason,
   setInvalidReason,
   handleSaveInspection,
-  handleFlagCounterfeit,
   handleOpenDegradedCase,
   handleReleaseReturn,
   releasingReturn = false,
@@ -728,21 +727,12 @@ export function ReturnInspectionVerdict({
         </div>
       )}
 
-      {/* Các trường hợp đặc biệt: Nghi hàng giả (F-134) & Hàng xuống cấp (KG-16) */}
+      {/* Trường hợp đặc biệt: Hàng xuống cấp (KG-16) */}
       <div className="rounded-2xl border border-neutral bg-background p-3.5 space-y-2">
         <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
           Quy trình phát hiện bất thường
         </div>
         <div className="flex flex-wrap gap-2">
-          {handleFlagCounterfeit && (
-            <button
-              type="button"
-              onClick={handleFlagCounterfeit}
-              className="px-3.5 py-2 rounded-xl border border-error bg-error-light text-error text-xs font-bold hover:bg-red-100 transition-colors"
-            >
-              Báo nghi hàng giả
-            </button>
-          )}
           {handleOpenDegradedCase && (
             <button
               type="button"
@@ -1436,15 +1426,9 @@ export function ReturnQuickDetailModal({ item, onClose, onOpenFullReview }) {
       <div className="space-y-4 text-xs text-textSecondary font-sans">
         <div className="rounded-xl border border-neutral bg-[#F6F9F4] p-3.5 space-y-2">
           <div className="flex justify-between gap-4">
-            <span className="font-semibold shrink-0">Mã yêu cầu:</span>
-            <span className="font-mono font-bold text-text text-right">{item.code || item.id}</span>
+            <span className="font-semibold shrink-0">Mã đơn hàng:</span>
+            <span className="font-mono font-bold text-text text-right">{getReturnPrimaryLabel(item)}</span>
           </div>
-          {(item.orderNo || item.orderId) && (
-            <div className="flex justify-between gap-4">
-              <span className="font-semibold shrink-0">Mã đơn hàng:</span>
-              <span className="font-mono font-bold text-text text-right">{item.orderNo || item.orderId}</span>
-            </div>
-          )}
           <div className="flex justify-between gap-4">
             <span className="font-semibold shrink-0">Người mua:</span>
             <span className="font-bold text-text text-right">{item.buyerName || '—'}</span>
@@ -1574,6 +1558,7 @@ export function ReturnQueueTable({
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-background border-b border-neutral text-[10px] uppercase font-bold text-textSecondary tracking-wider whitespace-nowrap">
+              <th className="py-3 px-3.5">Mã đơn</th>
               <th className="py-3 px-3.5">Tên người mua</th>
               <th className="py-3 px-3.5">Số món</th>
               <th className="py-3 px-3.5">Gửi lúc</th>
@@ -1585,14 +1570,14 @@ export function ReturnQueueTable({
           <tbody className="divide-y divide-neutral">
             {loading && (
               <tr>
-                <td colSpan="6" className="py-8 text-center text-textSecondary">
+                <td colSpan="7" className="py-8 text-center text-textSecondary">
                   Đang tải danh sách yêu cầu trả hàng...
                 </td>
               </tr>
             )}
             {!loading && filteredRequests.length === 0 && (
               <tr>
-                <td colSpan="6" className="py-8 text-center text-textSecondary">
+                <td colSpan="7" className="py-8 text-center text-textSecondary">
                   {emptyText}
                 </td>
               </tr>

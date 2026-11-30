@@ -17,7 +17,6 @@ const bundle = await build({
     import { MemoryRouter } from 'react-router-dom';
     import AppRouter from './src/routes/AppRouter.jsx';
     import Barcode from './src/features/moderator/components/BarcodePrintModal.jsx';
-    import Counterfeit from './src/features/moderator/components/SuspiciousCounterfeitModal.jsx';
     import { DEFAULT_SYSTEM_CONFIGS } from './src/configs/systemParams.config.js';
     window.defaults = DEFAULT_SYSTEM_CONFIGS;
     window.alerts = [];
@@ -29,8 +28,7 @@ const bundle = await build({
       window.fixtureRole = role;
       window.fixtureAuthenticated = authenticated;
       const item = { id: 'fixture-item', sku: 'SKU-TEST', name: 'Test item', itemName: 'Test item', brand: 'Test brand', sellingPrice: 120000 };
-      const content = path === 'barcode' ? <Barcode isOpen item={item} onClose={() => {}} />
-        : path === 'counterfeit' ? <Counterfeit isOpen returnItem={item} onClose={() => {}} /> : <AppRouter />;
+      const content = path === 'barcode' ? <Barcode isOpen item={item} onClose={() => {}} /> : <AppRouter />;
       root.render(<MemoryRouter key={version++} initialEntries={[path.startsWith('/') ? path : '/']}>{content}</MemoryRouter>);
     };
     window.showPage('/admin/configs');
@@ -152,7 +150,7 @@ const checks = async function () {
       verify(path + ': visible feature codes absent', !/\bf\s*[-–]\s*\d{3}/i.test(visibleText()));
       verify(path + ': content rendered', !!doc.querySelector('main'));
     }
-    for (const path of ['barcode', 'counterfeit']) {
+    for (const path of ['barcode']) {
       win.showPage(path, 'staff');
       await delay(60);
       verify(path + ': modal title cleaned', !!doc.querySelector('[role="dialog"]') && !/\bF-\d{3}/.test(visibleText()));

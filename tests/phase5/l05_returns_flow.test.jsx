@@ -194,30 +194,6 @@ beforeEach(() => {
       });
     }),
 
-    // POST /return-requests/:id/flag-counterfeit
-    http.post(`${API_BASE_URL}/return-requests/:id/flag-counterfeit`, async ({ params }) => {
-      return HttpResponse.json({
-        result: { id: params.id, suspectedCounterfeit: true },
-        isSuccess: true,
-        statusCode: 200,
-      });
-    }),
-
-    // POST /return-requests/:id/counterfeit-conclusion
-    http.post(`${API_BASE_URL}/return-requests/:id/counterfeit-conclusion`, async ({ params, request }) => {
-      const body = await request.json();
-      const item = moderatorMockData.returnRequests.find((r) => String(r.id) === String(params.id));
-      if (item) {
-        item.status = 'RESOLVED';
-        item.counterfeitVerdict = body.verdict;
-      }
-      return HttpResponse.json({
-        result: { id: params.id, ...body },
-        isSuccess: true,
-        statusCode: 200,
-      });
-    }),
-
     // POST /return-requests/:id/mark-lost
     http.post(`${API_BASE_URL}/return-requests/:id/mark-lost`, async ({ params }) => {
       const item = moderatorMockData.returnRequests.find((r) => String(r.id) === String(params.id));

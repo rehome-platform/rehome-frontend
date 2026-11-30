@@ -142,8 +142,9 @@ describe('Member selection', () => {
     await user.click(handoverButtons[0]);
 
     expect(await screen.findByText('Xác nhận bàn giao hiện vật tại quầy')).toBeInTheDocument();
-    const quickMatch = screen.queryByText('Khớp nhanh');
-    if (quickMatch) await user.click(quickMatch);
+    expect(screen.queryByRole('button', { name: 'Khớp nhanh' })).not.toBeInTheDocument();
+    const skuInput = document.getElementById('counter-sku-verify');
+    if (skuInput) await user.type(skuInput, 'Q7-AK-001');
     const idCheckbox = screen.queryByLabelText(/Tôi đã hỏi và xác nhận đúng người nhận/i);
     if (idCheckbox) await user.click(idCheckbox);
     const feeCheckbox = screen.queryByLabelText(/Xác nhận đã thu phí rút hàng/i);
@@ -1109,8 +1110,9 @@ describe('ConsignmentDetailPage component behaviors', () => {
       const openBtn = screen.getByRole('button', { name: 'Mở xử lý' });
       await user.click(openBtn);
 
-      // Verify detail section rendered
-      expect(await screen.findByText(/Chuyển giao cho tổ chức từ thiện \(API 36\)/)).toBeInTheDocument();
+      // Verify detail section rendered without raw API numbers or enum codes
+      expect(await screen.findByText(/Chuyển giao cho tổ chức từ thiện/)).toBeInTheDocument();
+      expect(screen.queryByText(/API 36|API 72|\bUNCLAIMED\b|\bDONATED\b/)).not.toBeInTheDocument();
       const transferBtn = screen.getByRole('button', { name: 'Chuyển giao hàng vô thừa nhận' });
       expect(transferBtn).toBeDisabled();
 

@@ -31,6 +31,7 @@ const BILLING_CYCLE_LABELS = {
 const STATUS_VARIANTS = {
   ACTIVE: 'success',
   EXPIRED: 'default',
+  REPLACED: 'default',
   CANCELLED: 'danger',
   PENDING_PAYMENT: 'warning',
 };

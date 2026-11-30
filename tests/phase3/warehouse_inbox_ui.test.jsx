@@ -11,7 +11,6 @@ vi.mock('../../src/features/moderator/services/warehouseInboxApi.js', () => ({
     getMessages: vi.fn(),
     sendMessage: vi.fn(),
     uploadImage: vi.fn(),
-    markAsDone: vi.fn(),
   },
 }));
 

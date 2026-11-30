@@ -25,6 +25,7 @@ import {
   formatHistoryTarget,
   formatHistoryValue,
 } from '../../src/utils/formatHistoryValue.js';
+import { resolveWarehouseHistoryDetailHref } from '../../src/features/moderator/models/historyTableModel.js';
 import { WarehouseHistoryTabs } from '../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
 import { warehouseHistoryService } from '../../src/features/moderator/services/warehouseHistoryApi.js';
 import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
@@ -156,6 +157,14 @@ describe('formatHistoryValue & domain formatters', () => {
     expect(formatHistoryTarget({ target: 'DEGRADED_ITEM_CASE RH-01' })).toBe('Hồ sơ hàng xuống cấp RH-01');
     expect(formatHistoryTarget({ targetType: 'ORDER', targetLabel: 'DH-0' })).toBe('Đơn hàng DH-0');
     expect(formatHistoryTarget({ targetLabel: 'DH-ONLY' })).toBe('DH-ONLY');
+    expect(formatHistoryTarget({
+      target: 'ORDER 550e8400-e29b-41d4-a716-446655440000',
+      targetId: '550e8400-e29b-41d4-a716-446655440000',
+    })).toBe('Đơn hàng');
+    expect(resolveWarehouseHistoryDetailHref({
+      target: 'ORDER 550e8400-e29b-41d4-a716-446655440000',
+      targetId: '550e8400-e29b-41d4-a716-446655440000',
+    })).toBe('/moderator/packing?orderId=550e8400-e29b-41d4-a716-446655440000');
     expect(formatHistoryTarget({})).toBe(HISTORY_EMPTY_FALLBACK);
   });
 

@@ -152,9 +152,10 @@ describe('Luồng Hết hạn 3 kỳ (TK-02 & BG-01)', () => {
     expect(await screen.findByText('Xác nhận bàn giao hiện vật tại quầy')).toBeInTheDocument();
     expect(screen.getByText('Nhận lại cuối kỳ')).toBeInTheDocument();
 
-    // Fast-match SKU button or type into SKU verification input
-    const quickMatchBtn = screen.getByRole('button', { name: 'Khớp nhanh' });
-    await user.click(quickMatchBtn);
+    // Type SKU into verification input (no quick-match shortcut)
+    expect(screen.queryByRole('button', { name: 'Khớp nhanh' })).not.toBeInTheDocument();
+    const skuInput = document.getElementById('counter-sku-verify');
+    await user.type(skuInput, 'RH-T3N77F');
 
     const checkbox = screen.getByRole('checkbox', { name: /Tôi đã hỏi và xác nhận đúng người nhận/ });
     await user.click(checkbox);

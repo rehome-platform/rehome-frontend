@@ -194,22 +194,6 @@ export const warehouseInboxService = {
     const url = res?.url || res?.fileUrl || (typeof res === 'string' ? res : '');
     return { url, ...res };
   },
-
-  /**
-   * Đánh dấu hoàn tất hội thoại
-   */
-  markAsDone: async (convId, options = {}) => {
-    if (isFixtureMode) return warehouseInboxMockApi.markAsDone(convId);
-
-    const res = await callBackend(
-      {
-        method: 'post',
-        url: API_ENDPOINTS.MODERATOR.MARK_INBOX_DONE(convId),
-      },
-      { signal: options?.signal }
-    );
-    return res?.result || res?.data || res;
-  },
 };
 
 export default warehouseInboxService;

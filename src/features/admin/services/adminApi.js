@@ -200,11 +200,6 @@ export const adminApi = {
     return unwrap(res);
   },
 
-  async updateModerator(id, data) {
-    const res = await baseApi.put(API_ENDPOINTS.ADMIN.UPDATE_MODERATOR(id), data);
-    return unwrap(res);
-  },
-
   async assignWarehouse(moderatorId, warehouseId) {
     const res = await baseApi.patch(API_ENDPOINTS.ADMIN.CHANGE_WAREHOUSE(moderatorId), { warehouseId });
     return unwrap(res);

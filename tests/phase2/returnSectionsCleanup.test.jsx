@@ -7,7 +7,7 @@ import {
   ReturnInspectionChecklist,
   ReturnOutcomeDialog,
 } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { mapReturnItem } from '../../src/features/moderator/services/returnApi.js';
+import { mapReturnItem, getReturnPrimaryLabel } from '../../src/features/moderator/services/returnApi.js';
 
 describe('Task 5: Return request detail, inspection checklist & post-refund outcome cleanup', () => {
   it('mapReturnItem does not duplicate reason into buyerNote when buyerNote is absent', () => {
@@ -138,5 +138,22 @@ describe('Task 5: Return request detail, inspection checklist & post-refund outc
     expect(screen.queryByText(/không in lại/i)).toBeNull();
     expect(screen.queryByText(/theo quy định mục 11/i)).toBeNull();
     expect(screen.getByText(/Đăng bán lại \(Đăng bán liền\)/i)).toBeTruthy();
+  });
+
+  it('computes waitTime and isOverdue from createdAt (W20) and prioritizes OD- orderNo over synthetic YC- UUID (W24)', () => {
+    const twoDaysAgo = new Date(Date.now() - 49 * 60 * 60 * 1000).toISOString();
+    const mapped = mapReturnItem({
+      id: 'c0000000-0000-4000-8000-000000000001',
+      orderNo: 'OD-2026-000006',
+      status: 'PENDING',
+      createdAt: twoDaysAgo,
+    });
+
+    expect(mapped.code).toBe('OD-2026-000006');
+    expect(mapped.orderNo).toBe('OD-2026-000006');
+    expect(mapped.waitTime).toMatch(/2 ngày/);
+    expect(mapped.isOverdue).toBe(true);
+    expect(getReturnPrimaryLabel(mapped)).toBe('OD-2026-000006');
+    expect(getReturnPrimaryLabel({ id: 'c0000000-0000-4000-8000-000000000001', code: 'YC-C0000000' })).toBe('—');
   });
 });
