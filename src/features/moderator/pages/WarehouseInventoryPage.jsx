@@ -245,21 +245,14 @@ export default function WarehouseInventoryPage() {
   }, [items]);
 
   const handleConfirmRelist = async (outcome) => {
+    if (outcome !== 'RELIST') return;
     if (!relistTarget || relistLock.current) return;
     relistLock.current = true;
     setRelistSubmitting(true);
     try {
       await returnService.applyItemAction(relistTarget.id, outcome);
       const itemLabel = relistTarget.sku || relistTarget.itemName || '';
-      const outcomeMsg =
-        outcome === 'RELIST'
-          ? `Đã đăng bán lại sản phẩm ${itemLabel} lên sàn.`
-          : outcome === 'RETURN_TO_SELLER'
-            ? `Đã chuyển sản phẩm ${itemLabel} sang hoàn trả cho người ký gửi.`
-            : outcome === 'DISCARD'
-              ? `Đã ghi nhận loại bỏ / tiêu hủy sản phẩm ${itemLabel}.`
-              : `Đã xử lý sản phẩm ${itemLabel}.`;
-      toast.success(outcomeMsg);
+      toast.success(`Đã đăng bán lại sản phẩm ${itemLabel} lên sàn.`);
       setRelistTarget(null);
       cache?.invalidate(['inventory:', 'returns:', 'queue:', 'history:']);
       resource.refresh();

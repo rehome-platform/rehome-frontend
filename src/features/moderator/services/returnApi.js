@@ -667,8 +667,7 @@ export const returnService = {
 
   /**
    * Tạo vận đơn GHN gửi lại hàng trả không hợp lệ cho người mua (QueueType.RETURN_SHIP_BACK)
-   * - Đã trả phí trước (PAID): POST /return-requests/{id}/ship-back/ship
-   * - Chưa trả phí (người nhận trả cước GHN) hoặc dùng chung endpoint mới: POST /return-requests/{id}/reshipment
+   * Chỉ dùng khi shipBackStatus === 'PAID': POST /return-requests/{id}/ship-back/ship
    */
   shipBack: async (retId, options = {}) => {
     if (isFixtureMode) {
@@ -680,26 +679,15 @@ export const returnService = {
       };
     }
 
-    const useRecipientReshipment = Boolean(options?.useReshipment);
     try {
       const res = await callBackend(
         {
           method: 'post',
-          url: useRecipientReshipment
-            ? API_ENDPOINTS.MODERATOR.RETURN_RESHIPMENT(retId)
-            : API_ENDPOINTS.MODERATOR.SHIP_BACK_RETURN(retId),
+          url: API_ENDPOINTS.MODERATOR.SHIP_BACK_RETURN(retId),
         },
         { signal: options?.signal }
       );
       const raw = res?.data || res;
-      if (useRecipientReshipment && raw?.ghnTrackingCode && !raw?.shipBackTrackingCode) {
-        return {
-          ...raw,
-          id: raw.id || retId,
-          shipBackTrackingCode: raw.ghnTrackingCode,
-          shipBackPrintUrl: raw.printUrl || '',
-        };
-      }
       return mapReturnItem(raw) || raw;
     } catch (err) {
       if (err?.code === 'RETURN_SHIP_BACK_PAYMENT_IN_PROGRESS') {
@@ -715,14 +703,6 @@ export const returnService = {
       throw err;
     }
   },
-
-  /**
-   * Tạo vận đơn gửi lại kho -> người mua (hỗ trợ cả đã PAID và người nhận trả cước GHN)
-   * POST /return-requests/{id}/reshipment
-   */
-  createReshipment: async (retId, options = {}) =>
-    returnService.shipBack(retId, { ...options, useReshipment: true }),
-
   /**
    * Lấy link in nhãn GHN chiều người mua -> kho (ghnReturnTrackingCode)
    * GET /return-requests/{id}/shipment-label?size=A5|80x80|52x70
