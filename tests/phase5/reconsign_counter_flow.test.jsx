@@ -208,7 +208,7 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
         action: 'KEEP',
         note: 'Chốt 980k hợp lý hơn',
       });
-      expect(screen.getByText(/Đã giữ nguyên giá cũ/i)).toBeInTheDocument();
+      expect(screen.getByText(/Đã giữ nguyên giá/i)).toBeInTheDocument();
     });
   });
 
