@@ -1,3 +1,5 @@
+import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from './warehouseTransportModel.js';
+
 export const RECONSIGN_STATUS = {
   AWAITING_PRICE: 'AWAITING_PRICE',
   PROPOSED: 'PROPOSED',
@@ -119,7 +121,13 @@ export function sortPendingPricingRows(rows, now = Date.now()) {
 }
 
 export function formatReConsignError(error) {
+  if (isQueueAlreadyClaimedError(error)) {
+    return QUEUE_ALREADY_CLAIMED_MESSAGE;
+  }
   const code = String(error?.code || '').trim().toUpperCase();
+  if (code === 'QUEUE_ITEM_NOT_CLAIMED_BY_YOU') {
+    return 'Cuộc thương lượng này đang được Moderator khác phụ trách. Bạn chỉ có thể xem hoặc chờ người phụ trách nhả việc.';
+  }
   if (code === 'RE_CONSIGN_NOT_COUNTERED') {
     return 'Yêu cầu hiện không còn ở trạng thái Member trả giá. Vui lòng tải lại để xem trạng thái mới nhất.';
   }

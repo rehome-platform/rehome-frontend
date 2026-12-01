@@ -13,12 +13,13 @@ import Button from '../../../components/common/Button.jsx';
 
 import { endTermService } from '../services/warehouseApi.js';
 
-import { useResource } from "../hooks/warehouseHooks.jsx";
+import { usePhase2, useResource } from "../hooks/warehouseHooks.jsx";
 import {
   listItems,
   normalizeUnclaimedItem,
   filterUnclaimedItems,
   hasNoEndTermActions,
+  ownsClaim,
 } from "../models/warehouseModel.js";
 import { Page, Card, ResourceState, MemberSummary, Pager, date, formatDeadlineWithCountdown, money } from "../components/WarehouseUi.jsx";
 import ReceiptPanel from '../components/ReceiptPanel.jsx';
@@ -153,6 +154,8 @@ function EndTermDetail({ sku, onClose, onChanged }) {
 }
 
 export default function EndOfTermPage() {
+  const session = usePhase2();
+  const currentUserId = session?.scope?.userId || session?.user?.accountId || session?.user?.id || null;
   const [search, setSearch] = useSearchParams();
   const page = Math.max(0, Number(search.get('page')) || 0);
   const sku = search.get('sku');
@@ -307,6 +310,21 @@ export default function EndOfTermPage() {
                               Quá hạn phản hồi
                             </span>
                           )}
+                          {isCounterRow && row.claimedBy && (() => {
+                            const isMine =
+                              ownsClaim(row, currentUserId) || ownsClaim(row, session?.user?.email);
+                            return (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                  isMine
+                                    ? 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]'
+                                    : 'bg-[#F2F4F7] text-[#344054] border-[#D0D5DD]'
+                                }`}
+                              >
+                                {isMine ? 'Bạn đang phụ trách' : 'Moderator khác đang giữ'}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap text-textSecondary">
