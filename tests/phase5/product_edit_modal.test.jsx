@@ -55,6 +55,7 @@ describe('ProductEditModal', () => {
     // Other fields remain visible and disabled/read-only
     expect(screen.getByLabelText(/Mã hàng hóa/i)).toBeDisabled();
     expect(screen.getByLabelText(/Trạng thái/i)).toBeDisabled();
+    expect(screen.getByLabelText(/Trạng thái/i)).toHaveValue('Đang bán');
     expect(screen.getByLabelText(/Giá bán/i)).toBeDisabled();
     expect(screen.getByLabelText(/Thương hiệu/i)).toBeDisabled();
     expect(screen.getByLabelText(/Kích cỡ/i)).toBeDisabled();
