@@ -652,7 +652,7 @@ export function ReturnMarkLostDialog({ markLostTarget, onClose, onConfirm, submi
   );
 }
 
-export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, invalidReason, setInvalidReason }) {
+export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, invalidReason, setInvalidReason, disabled = false }) {
   return (
     <div className="border border-neutral rounded-2xl p-4 bg-surface space-y-3 text-xs font-sans shadow-sm">
       <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
@@ -665,6 +665,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
             name="verdict"
             value="VALID"
             checked={inspectionVerdict === 'VALID'}
+            disabled={disabled}
             onChange={() => setInspectionVerdict('VALID')}
             className="text-primary focus:ring-primary"
           />
@@ -676,6 +677,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
             name="verdict"
             value="INVALID"
             checked={inspectionVerdict === 'INVALID'}
+            disabled={disabled}
             onChange={() => setInspectionVerdict('INVALID')}
             className="text-primary focus:ring-primary"
           />
@@ -690,6 +692,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
           <textarea
             rows="3"
             value={invalidReason}
+            disabled={disabled}
             onChange={(e) => setInvalidReason(e.target.value)}
             placeholder="Ví dụ: Rách tem mác, xuất hiện vết cào xước mới không có trong ảnh lưu trữ..."
             className="w-full text-xs p-2.5 border border-error bg-error-light/10 rounded-xl text-text focus:outline-none focus:ring-1 focus:ring-error"
@@ -714,6 +717,7 @@ export function ReturnInspectionVerdict({
   handleReleaseReturn,
   releasingReturn = false,
   savingInspection = false,
+  isClaimedByOther = false,
 }) {
   return (
     <div className="lg:col-span-6 space-y-4 font-sans">
@@ -749,8 +753,9 @@ export function ReturnInspectionVerdict({
           {handleOpenDegradedCase && (
             <button
               type="button"
+              disabled={isClaimedByOther}
               onClick={handleOpenDegradedCase}
-              className="px-3.5 py-2 rounded-xl border border-secondary bg-[#FFFDF5] text-[#B45309] text-xs font-bold hover:bg-amber-100 transition-colors"
+              className="px-3.5 py-2 rounded-xl border border-secondary bg-[#FFFDF5] text-[#B45309] text-xs font-bold hover:bg-amber-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Báo hàng xuống cấp
             </button>
@@ -764,6 +769,7 @@ export function ReturnInspectionVerdict({
         setInspectionVerdict={setInspectionVerdict}
         invalidReason={invalidReason}
         setInvalidReason={setInvalidReason}
+        disabled={isClaimedByOther}
       />
     
       {/* Box tính tiền hoàn */}
@@ -809,7 +815,7 @@ export function ReturnInspectionVerdict({
           variant="primary"
           size="sm"
           loading={savingInspection}
-          disabled={!inspectionVerdict || savingInspection}
+          disabled={isClaimedByOther || !inspectionVerdict || savingInspection}
           onClick={handleSaveInspection}
           className="py-2.5 px-6 text-xs font-bold"
         >
@@ -1193,6 +1199,7 @@ export function ReturnReviewDecision({
   setIsRejectModalOpen,
   handleOpenOutcomeModal,
   approvingReturn = false,
+  isClaimedByOther = false,
   onNavigateToCounter,
 }) {
   const [printingReturnLabel, setPrintingReturnLabel] = React.useState(false);
@@ -1362,7 +1369,7 @@ export function ReturnReviewDecision({
             type="button"
             variant="primary"
             loading={approvingReturn}
-            disabled={approvingReturn}
+            disabled={approvingReturn || isClaimedByOther}
             onClick={handleApproveAndCreateWaybill}
             className="flex-1 py-2.5 px-4 text-xs font-bold"
           >
@@ -1371,7 +1378,7 @@ export function ReturnReviewDecision({
           <Button
             type="button"
             variant="danger-outline"
-            disabled={approvingReturn}
+            disabled={approvingReturn || isClaimedByOther}
             onClick={() => setIsRejectModalOpen(true)}
             className="py-2.5 px-4 text-xs font-bold"
           >

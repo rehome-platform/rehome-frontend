@@ -13,14 +13,15 @@ import Button from '../../../components/common/Button.jsx';
 
 import { endTermService } from '../services/warehouseApi.js';
 
-import { useResource } from "../hooks/warehouseHooks.jsx";
+import { usePhase2, useResource } from "../hooks/warehouseHooks.jsx";
 import {
   listItems,
   normalizeUnclaimedItem,
   filterUnclaimedItems,
   hasNoEndTermActions,
+  ownsClaim,
 } from "../models/warehouseModel.js";
-import { Page, Card, ResourceState, MemberSummary, Pager, date, money } from "../components/WarehouseUi.jsx";
+import { Page, Card, ResourceState, MemberSummary, Pager, date, formatDeadlineWithCountdown, money } from "../components/WarehouseUi.jsx";
 import ReceiptPanel from '../components/ReceiptPanel.jsx';
 import {
   RECONSIGN_STATUS,
@@ -153,6 +154,8 @@ function EndTermDetail({ sku, onClose, onChanged }) {
 }
 
 export default function EndOfTermPage() {
+  const session = usePhase2();
+  const currentUserId = session?.scope?.userId || session?.user?.accountId || session?.user?.id || null;
   const [search, setSearch] = useSearchParams();
   const page = Math.max(0, Number(search.get('page')) || 0);
   const sku = search.get('sku');
@@ -262,9 +265,9 @@ export default function EndOfTermPage() {
               <thead>
                 <tr className="border-b border-neutral bg-background text-textSecondary font-semibold whitespace-nowrap">
                   <th className="py-2.5 px-3">Sản phẩm</th>
-                  <th className="py-2.5 px-3 text-right">Giá hiện tại / Giá cũ</th>
+                  <th className="py-2.5 px-3 text-right">Giá hiện tại / Đề xuất</th>
                   <th className="py-2.5 px-3">Trạng thái</th>
-                  <th className="py-2.5 px-3">Cập nhật</th>
+                  <th className="py-2.5 px-3">Cập nhật / Hạn phản hồi</th>
                   <th className="py-2.5 px-3 text-right">Thao tác</th>
                 </tr>
               </thead>
@@ -274,6 +277,7 @@ export default function EndOfTermPage() {
                   const meta = RECONSIGN_STATUS_META[status] || RECONSIGN_STATUS_META.AWAITING_PRICE;
                   const overdue = isCounterResponseOverdue(row);
                   const ts = status === RECONSIGN_STATUS.COUNTER_OFFERED ? counterResponseTimestamp(row) : row.decidedAt;
+                  const isCounterRow = status === RECONSIGN_STATUS.COUNTER_OFFERED;
                   return (
                     <tr
                       key={row.decisionId || row.productId}
@@ -287,7 +291,7 @@ export default function EndOfTermPage() {
                         <p className="font-bold text-text">{row.currentPrice != null ? money(row.currentPrice) : '—'}</p>
                         {row.previousAgreedPrice != null && (
                           <p className="text-[11px] text-textSecondary">
-                            Giá cũ: {money(row.previousAgreedPrice)}
+                            {isCounterRow ? 'ReHome đề xuất' : 'Giá cũ'}: {money(row.previousAgreedPrice)}
                           </p>
                         )}
                       </td>
@@ -296,20 +300,44 @@ export default function EndOfTermPage() {
                           <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${meta.badgeClass}`}>
                             {meta.label}
                           </span>
-                          {status === RECONSIGN_STATUS.COUNTER_OFFERED && row.memberCounterPrice != null && (
+                          {isCounterRow && row.memberCounterPrice != null && (
                             <span className="text-[11px] font-semibold text-[#B42318]">
                               Member trả: {money(row.memberCounterPrice)}
                             </span>
                           )}
                           {overdue && (
                             <span className="text-[11px] font-bold text-[#B42318]">
-                              Quá 2 ngày chưa phản hồi
+                              Quá hạn phản hồi
                             </span>
                           )}
+                          {isCounterRow && row.claimedBy && (() => {
+                            const isMine =
+                              ownsClaim(row, currentUserId) || ownsClaim(row, session?.user?.email);
+                            return (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                  isMine
+                                    ? 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]'
+                                    : 'bg-[#F2F4F7] text-[#344054] border-[#D0D5DD]'
+                                }`}
+                              >
+                                {isMine ? 'Bạn đang phụ trách' : 'Moderator khác đang giữ'}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap text-textSecondary">
-                        {ts ? date(ts) : '—'}
+                        {isCounterRow && row.moderatorResponseDeadline ? (
+                          <div className="space-y-0.5">
+                            <p className={`text-[11px] font-semibold ${overdue ? 'text-[#B42318]' : 'text-text'}`}>
+                              Hạn phản hồi: {formatDeadlineWithCountdown(row.moderatorResponseDeadline)}
+                            </p>
+                            {ts && <p className="text-[11px] text-textSecondary">Gửi lúc: {date(ts)}</p>}
+                          </div>
+                        ) : (
+                          ts ? date(ts) : '—'
+                        )}
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap">
                         <Link

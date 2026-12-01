@@ -8,6 +8,7 @@ import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDet
 import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
 import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
 import { endTermService } from '../../src/features/moderator/services/endTermApi.js';
+import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
 import { returnService } from '../../src/features/moderator/services/returnApi.js';
 import { inventoryDetail } from '../../src/features/moderator/models/inventoryApiModel.js';
 
@@ -21,6 +22,7 @@ beforeEach(() => {
   vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([pricing]);
   vi.spyOn(endTermService, 'proposeReConsignPrice').mockResolvedValue({ decisionId: 'decision-uuid', newReceiptId: 'receipt-uuid' });
   vi.spyOn(endTermService, 'confirmReConsignReceipt');
+  vi.spyOn(consignmentService, 'receipt').mockResolvedValue(null);
 });
 afterEach(() => vi.useRealTimers());
 function page(Component = ReConsignNegotiationPage) {
@@ -32,6 +34,7 @@ it('uses the pricing decision UUID and leaves confirmation to the Member', async
   await waitFor(() => expect(send).toBeEnabled());
   fireEvent.change(screen.getByLabelText(/Giá bán đề xuất/), { target: { value: '350000' } });
   fireEvent.click(send);
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi đề xuất' }));
   await waitFor(() => expect(endTermService.proposeReConsignPrice).toHaveBeenCalledWith('decision-uuid', expect.objectContaining({ agreedPrice: 350000 }), expect.anything()));
   expect(screen.queryByRole('button', { name: /Mở duyệt giá/ })).not.toBeInTheDocument();
   expect(endTermService.confirmReConsignReceipt).not.toHaveBeenCalled();
@@ -51,6 +54,7 @@ it('shows backend price and term after Member confirmation arrives on refresh', 
   await waitFor(() => expect(send).toBeEnabled());
   fireEvent.change(screen.getByLabelText(/Giá bán đề xuất/), { target: { value: '350000' } });
   fireEvent.click(send);
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi đề xuất' }));
   await waitFor(() => expect(endTermService.proposeReConsignPrice).toHaveBeenCalled());
   inventoryService.read.mockResolvedValue({ ...item, status: 'ON_SALE', currentTerm: 1, currentPrice: 345000, daysIntoTerm: 1, decisionId: null });
   endTermService.pendingPricing.mockResolvedValue([]);
@@ -91,6 +95,7 @@ it('recovers a submitted proposal after remount without offering another submiss
   await waitFor(() => expect(screen.getByRole('button', { name: /Gửi đề xuất giá mới/ })).toBeEnabled());
   fireEvent.change(screen.getByLabelText(/Giá bán đề xuất/), { target: { value: '350000' } });
   fireEvent.click(screen.getByRole('button', { name: /Gửi đề xuất giá mới/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi đề xuất' }));
   await screen.findByText(/ĐÃ GỬI ĐỀ XUẤT/);
   view.unmount();
   endTermService.pendingPricing.mockResolvedValue([]);
@@ -105,6 +110,7 @@ it('keeps confirmed state when Member confirmed before the proposal page is reop
   await waitFor(() => expect(screen.getByRole('button', { name: /Gửi đề xuất giá mới/ })).toBeEnabled());
   fireEvent.change(screen.getByLabelText(/Giá bán đề xuất/), { target: { value: '350000' } });
   fireEvent.click(screen.getByRole('button', { name: /Gửi đề xuất giá mới/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi đề xuất' }));
   await screen.findByText(/ĐÃ GỬI ĐỀ XUẤT/);
   view.unmount();
   inventoryService.read.mockResolvedValue({ ...item, status: 'ON_SALE', currentTerm: 1, currentPrice: 350000 });

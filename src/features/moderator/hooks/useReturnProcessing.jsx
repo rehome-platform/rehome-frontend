@@ -4,8 +4,14 @@ import { formatCurrencyVND } from "../../../utils/formatters.js";
 import { formatDeadlineWithCountdown } from "../components/WarehouseUi.jsx";
 import { getReturnPrimaryLabel, returnService, needsItemAction } from "../services/returnApi.js";
 import { inventoryService } from "../services/inventoryApi.js";
+import { queueService } from "../services/warehouseApi.js";
+import {
+  isQueueAlreadyClaimedError,
+  ownsClaim,
+  QUEUE_ALREADY_CLAIMED_MESSAGE,
+} from "../models/warehouseModel.js";
 import { useToast } from "../../../context/ToastContext.jsx";
-import { DEFAULT_STALE_TIME_MS, useModeratorCache } from "./warehouseHooks.jsx";
+import { DEFAULT_STALE_TIME_MS, notifyWarehouseChanged, useModeratorCache, usePhase2 } from "./warehouseHooks.jsx";
 
 const isPendingDisposition = needsItemAction;
 const RETURNS_CACHE_KEY = 'returns:workspace:list';
@@ -13,6 +19,8 @@ const RETURNS_CACHE_KEY = 'returns:workspace:list';
 export function useReturnProcessing() {
   const toast = useToast();
   const cache = useModeratorCache();
+  const session = usePhase2();
+  const currentUserId = session?.scope?.userId || session?.user?.accountId || session?.user?.id || null;
   const notify = (type, msg) => {
     if (type === 'success') toast.success(msg);
     else if (type === 'error') toast.error(msg);
@@ -54,6 +62,7 @@ export function useReturnProcessing() {
 
   // In-flight mutation lock (F13)
   const resolvingRef = useRef(false);
+  const [claimingReturn, setClaimingReturn] = useState(false);
   const [releasingReturn, setReleasingReturn] = useState(false);
   const [approvingReturn, setApprovingReturn] = useState(false);
   const [rejectingReturn, setRejectingReturn] = useState(false);
@@ -115,7 +124,7 @@ export function useReturnProcessing() {
           continue;
         }
         try {
-          const result = await inventoryService.upload(file);
+          const result = await inventoryService.upload(file, { folder: 'RETURN_REQUESTS' });
           if (!result?.url || !/^https?:\/\//i.test(result.url)) throw new Error('Máy chủ chưa trả về địa chỉ ảnh đã tải lên.');
           if (epoch === selectionEpoch.current) setEvidenceImageUrls(prev => [...prev, result.url]);
         } catch (error) {
@@ -178,6 +187,24 @@ export function useReturnProcessing() {
   const refreshAfterMutation = async () => {
     cache?.invalidate(['returns:', 'queue:', 'inventory:', 'history:']);
     await fetchReturns({ force: true, background: true });
+  };
+
+  const handleAlreadyClaimedConflict = async (targetId) => {
+    notify('error', QUEUE_ALREADY_CLAIMED_MESSAGE);
+    setIsRejectModalOpen(false);
+    setIsOutcomeModalOpen(false);
+    setIsDegradedModalOpen(false);
+    setMarkLostTarget(null);
+    notifyWarehouseChanged(['returns:', 'queue:']);
+    await refreshAfterMutation();
+    if (targetId) {
+      try {
+        const latest = await returnService.detail(targetId);
+        if (latest) setSelectedItem(latest);
+      } catch {
+        // Keep refreshed list state if detail fetch fails
+      }
+    }
   };
 
   useEffect(() => {
@@ -358,7 +385,11 @@ export function useReturnProcessing() {
       setViewMode('QUEUE');
       setSelectedItem(null);
     } catch (err) {
-      notify('error', 'Có lỗi xảy ra khi duyệt yêu cầu: ' + (err.message || ''));
+      if (isQueueAlreadyClaimedError(err)) {
+        await handleAlreadyClaimedConflict(selectedItem?.id);
+      } else {
+        notify('error', 'Có lỗi xảy ra khi duyệt yêu cầu: ' + (err.message || ''));
+      }
     } finally {
       resolvingRef.current = false;
       setApprovingReturn(false);
@@ -382,7 +413,11 @@ export function useReturnProcessing() {
       setSelectedItem(null);
       notify('success', `Đã từ chối yêu cầu trả hàng ${getReturnPrimaryLabel(selectedItem)}. Thông báo kèm lý do đã gửi tới người mua.`);
     } catch (err) {
-      notify('error', 'Có lỗi xảy ra khi từ chối yêu cầu: ' + (err.message || ''));
+      if (isQueueAlreadyClaimedError(err)) {
+        await handleAlreadyClaimedConflict(selectedItem?.id);
+      } else {
+        notify('error', 'Có lỗi xảy ra khi từ chối yêu cầu: ' + (err.message || ''));
+      }
     } finally {
       resolvingRef.current = false;
       setRejectingReturn(false);
@@ -450,7 +485,11 @@ export function useReturnProcessing() {
         setIsOutcomeModalOpen(true);
       }
     } catch (err) {
-      notify('error', 'Có lỗi xảy ra khi lưu kết luận: ' + (err.message || ''));
+      if (isQueueAlreadyClaimedError(err)) {
+        await handleAlreadyClaimedConflict(selectedItem?.id);
+      } else {
+        notify('error', 'Có lỗi xảy ra khi lưu kết luận: ' + (err.message || ''));
+      }
     } finally {
       resolvingRef.current = false;
       setSavingInspection(false);
@@ -508,7 +547,11 @@ export function useReturnProcessing() {
         )} đã được ghi nhận vào ví người mua ReHome.`
       );
     } catch (err) {
-      notify('error', 'Có lỗi xảy ra khi xác nhận phương án: ' + (err.message || ''));
+      if (isQueueAlreadyClaimedError(err)) {
+        await handleAlreadyClaimedConflict(selectedItem?.id);
+      } else {
+        notify('error', 'Có lỗi xảy ra khi xác nhận phương án: ' + (err.message || ''));
+      }
     } finally {
       resolvingRef.current = false;
       setOutcomeSubmitting(false);
@@ -597,7 +640,11 @@ export function useReturnProcessing() {
           }
         } catch { /* Surface the original failure; never auto-repeat the mutation. */ }
       }
-      notify('error', 'Có lỗi khi lập hồ sơ hàng xuống cấp: ' + (error.message || ''));
+      if (isQueueAlreadyClaimedError(error)) {
+        await handleAlreadyClaimedConflict(source?.id);
+      } else {
+        notify('error', 'Có lỗi khi lập hồ sơ hàng xuống cấp: ' + (error.message || ''));
+      }
     } finally {
       resolvingRef.current = false;
       setDegradedSubmitting(false);
@@ -626,10 +673,42 @@ export function useReturnProcessing() {
       }
       notify('success', `Đã ghi nhận bưu kiện ${getReturnPrimaryLabel(target)} thất lạc. Người mua đã được tự động hoàn tiền.`);
     } catch (err) {
-      notify('error', 'Có lỗi khi báo thất lạc: ' + (err.message || ''));
+      if (isQueueAlreadyClaimedError(err)) {
+        await handleAlreadyClaimedConflict(target?.id);
+      } else {
+        notify('error', 'Có lỗi khi báo thất lạc: ' + (err.message || ''));
+      }
     } finally {
       resolvingRef.current = false;
       setMarkLostSubmitting(false);
+    }
+  };
+
+  const isReturnOwnedByMe = Boolean(
+    selectedItem?.claimedBy &&
+    (ownsClaim(selectedItem, currentUserId) || ownsClaim(selectedItem, session?.user?.email)),
+  );
+  const isClaimedByOther = Boolean(
+    selectedItem?.claimedBy && !isReturnOwnedByMe && !isResolvedStatus(selectedItem?.status),
+  );
+
+  const handleClaimReturn = async () => {
+    if (!selectedItem?.queueItemId || claimingReturn || resolvingRef.current) return;
+    setClaimingReturn(true);
+    try {
+      await queueService.claim(selectedItem.queueItemId);
+      const detail = await returnService.detail(selectedItem.id);
+      setSelectedItem(detail);
+      notify('success', 'Đã nhận xử lý yêu cầu trả hàng này.');
+      await refreshAfterMutation();
+    } catch (err) {
+      if (isQueueAlreadyClaimedError(err)) {
+        await handleAlreadyClaimedConflict(selectedItem?.id);
+      } else {
+        notify('error', err?.message || 'Không thể nhận việc. Vui lòng thử lại.');
+      }
+    } finally {
+      setClaimingReturn(false);
     }
   };
 
@@ -638,7 +717,7 @@ export function useReturnProcessing() {
     setReleasingReturn(true);
     try {
       await returnService.release(selectedItem.id);
-      notify('success', 'Đã chuyển ca kiểm tra cho Moderator khác trong ca trực.');
+      notify('success', 'Đã nhả yêu cầu trả hàng về hàng đợi cho Moderator khác.');
       setViewMode('QUEUE');
       setSelectedItem(null);
       await refreshAfterMutation();
@@ -702,10 +781,15 @@ export function useReturnProcessing() {
     handleCreateDegradedCase,
     handleOpenDegradedCaseView,
     handleSendTwoOptions,
-    // Lost
+    // Lost & Claim
     handleMarkLost,
+    handleClaimReturn,
+    claimingReturn,
     handleReleaseReturn,
     releasingReturn,
+    isReturnOwnedByMe,
+    isClaimedByOther,
+    isSelectedOpen: Boolean(selectedItem && !isResolvedStatus(selectedItem.status)),
     sections: {
       ReturnQueueTabs: { setActiveTab, activeTab, tabCounts },
       ReturnQueueTable: {
@@ -725,6 +809,7 @@ export function useReturnProcessing() {
         setIsRejectModalOpen,
         handleOpenOutcomeModal,
         approvingReturn,
+        isClaimedByOther,
         onNavigateToCounter: () => navigate('/moderator/counter'),
       },
       ReturnInspectionProduct: {
@@ -746,6 +831,7 @@ export function useReturnProcessing() {
         handleReleaseReturn,
         releasingReturn,
         savingInspection,
+        isClaimedByOther,
       },
       ReturnRejectDialog: {
         isRejectModalOpen,

@@ -8,7 +8,7 @@ import { useToast } from '../../../context/ToastContext.jsx';
 import PhotoUpload from '../components/PhotoUpload.jsx';
 import { CAMPAIGN_STATUS_LABELS, donationService, isCampaignActive } from '../services/donationApi.js';
 import { STATIC_STALE_TIME_MS, useModeratorCache, useResource } from '../hooks/warehouseHooks.jsx';
-import { normalizeError } from '../models/warehouseModel.js';
+import { isQueueAlreadyClaimedError, normalizeError, QUEUE_ALREADY_CLAIMED_MESSAGE } from '../models/warehouseModel.js';
 import { Page, Card, ResourceState, date } from '../components/WarehouseUi.jsx';
 import { formatWarehouseDisplayName } from '../../../utils/formatters.js';
 
@@ -383,7 +383,10 @@ export default function DonationsPage() {
       }
     } catch (err) {
       const normalized = normalizeError(err);
-      if (normalized.status === 400) {
+      if (isQueueAlreadyClaimedError(normalized)) {
+        setHandoverError(QUEUE_ALREADY_CLAIMED_MESSAGE);
+        donationsResource.refresh();
+      } else if (normalized.status === 400) {
         setHandoverError('Danh sách không hợp lệ (có lượt đã bàn giao hoặc khác chiến dịch). Tải lại rồi chọn lại.');
         donationsResource.refresh();
       } else {
@@ -465,9 +468,15 @@ export default function DonationsPage() {
       onHoldDonationsResource.refresh();
       donationsResource.refresh();
     } catch (err) {
-      const beMessage = err?.response?.data?.message || err?.message;
       const normalized = normalizeError(err);
-      setReassignError(beMessage || normalized.message || 'Không thể chuyển sang chiến dịch khác.');
+      if (isQueueAlreadyClaimedError(normalized)) {
+        setReassignError(QUEUE_ALREADY_CLAIMED_MESSAGE);
+        onHoldDonationsResource.refresh();
+        donationsResource.refresh();
+      } else {
+        const beMessage = err?.response?.data?.message || err?.message;
+        setReassignError(beMessage || normalized.message || 'Không thể chuyển sang chiến dịch khác.');
+      }
     } finally {
       setReassigning(false);
     }
@@ -1383,7 +1392,7 @@ export default function DonationsPage() {
               <p className="text-[10px] text-[#5B6776] mb-1.5">
                 Chụp hoặc tải ảnh gói đồ quyên góp tại quầy để lưu chứng từ đối soát (tối đa 5 ảnh).
               </p>
-              <PhotoUpload maxFiles={5} disabled={isRecordBlocked || recording} onChange={onDonationPhotosChange} />
+              <PhotoUpload maxFiles={5} disabled={isRecordBlocked || recording} onChange={onDonationPhotosChange} folder="DONATION" />
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2">

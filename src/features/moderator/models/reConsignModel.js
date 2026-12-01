@@ -1,3 +1,5 @@
+import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from './warehouseTransportModel.js';
+
 export const RECONSIGN_STATUS = {
   AWAITING_PRICE: 'AWAITING_PRICE',
   PROPOSED: 'PROPOSED',
@@ -43,6 +45,7 @@ export const RECONSIGN_STATUS_META = {
 export const RECONSIGN_HISTORY_ACTION_LABELS = {
   PROPOSE: 'Moderator đề xuất giá',
   COUNTER: 'Member trả giá',
+  COUNTER_OFFER: 'Member trả giá',
   ACCEPT: 'Moderator chấp nhận giá Member',
   REPROPOSE: 'Moderator đề xuất giá khác',
   KEEP: 'Moderator giữ nguyên giá cũ',
@@ -79,14 +82,10 @@ export function counterResponseTimestamp(row) {
   return row?.counteredAt || row?.counterOfferedAt || row?.updatedAt || row?.decidedAt || null;
 }
 
-export function isCounterResponseOverdue(row, now = Date.now(), thresholdDays = MODERATOR_RESPONSE_OVERDUE_DAYS) {
+export function isCounterResponseOverdue(row) {
   const status = normalizeReConsignStatus(row?.reConsignStatus);
   if (status !== RECONSIGN_STATUS.COUNTER_OFFERED) return false;
-  const rawTs = counterResponseTimestamp(row);
-  if (!rawTs) return false;
-  const ms = Date.parse(rawTs);
-  if (!Number.isFinite(ms)) return false;
-  return now - ms > thresholdDays * 24 * 3600 * 1000;
+  return row?.overdue === true;
 }
 
 function statusPriority(status) {
@@ -122,7 +121,13 @@ export function sortPendingPricingRows(rows, now = Date.now()) {
 }
 
 export function formatReConsignError(error) {
+  if (isQueueAlreadyClaimedError(error)) {
+    return QUEUE_ALREADY_CLAIMED_MESSAGE;
+  }
   const code = String(error?.code || '').trim().toUpperCase();
+  if (code === 'QUEUE_ITEM_NOT_CLAIMED_BY_YOU') {
+    return 'Cuộc thương lượng này đang được Moderator khác phụ trách. Bạn chỉ có thể xem hoặc chờ người phụ trách nhả việc.';
+  }
   if (code === 'RE_CONSIGN_NOT_COUNTERED') {
     return 'Yêu cầu hiện không còn ở trạng thái Member trả giá. Vui lòng tải lại để xem trạng thái mới nhất.';
   }

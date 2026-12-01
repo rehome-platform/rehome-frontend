@@ -7,6 +7,7 @@ import TableActionButton from "../../../../components/common/TableActionButton.j
 import ImageLightbox from "../../../../components/common/ImageLightbox.jsx";
 
 import { Status, DetailLink, money, date } from "../WarehouseUi.jsx";
+import { isCounterFormStocked } from "../../models/warehouseModel.js";
 
 export function CounterHandoverDialog({
   confirmHandover,
@@ -317,10 +318,20 @@ const COUNTER_STEP_META = {
   },
 };
 
+function resolveCounterSellingPrice(task) {
+  if (!task) return null;
+  const candidate =
+    task.currentPrice ??
+    task.sellingPrice ??
+    task.agreedPrice ??
+    task.product?.currentPrice ??
+    null;
+  return candidate != null && candidate !== '' ? candidate : null;
+}
+
 function resolveCounterTaskAction(task) {
-  const hasProduct = Boolean(task.productStatus || task.productSku || task.resumeStep === 'COMPLETED');
-  if (hasProduct) {
-    return { header: 'Sản phẩm đã nhập kho', actionLabel: null };
+  if (isCounterFormStocked(task)) {
+    return { header: 'Sản phẩm đã nhập điểm ký gửi', actionLabel: null };
   }
   if (task.resumeStep && COUNTER_STEP_META[task.resumeStep]) {
     return COUNTER_STEP_META[task.resumeStep];
@@ -331,10 +342,12 @@ function resolveCounterTaskAction(task) {
   return { header: 'Form ký gửi', actionLabel: null };
 }
 
-export function CounterConsignmentTasks({ taskGroups }) {
+export function CounterConsignmentTasks({ taskGroups, sectionNumber = 1 }) {
   const [detailTask, setDetailTask] = useState(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const detailSku = detailTask?.productSku || detailTask?.sku || detailTask?.product?.sku || '';
+  const detailIsStocked = isCounterFormStocked(detailTask);
+  const detailSellingPrice = resolveCounterSellingPrice(detailTask);
   const detailPhoto = detailTask?.productPhotoUrl || detailTask?.photoUrl || detailTask?.photos?.[0]?.url || detailTask?.photos?.[0] || null;
   const detailPhotos = React.useMemo(() => {
     const raw = Array.isArray(detailTask?.photos)
@@ -348,7 +361,7 @@ export function CounterConsignmentTasks({ taskGroups }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <h4 className="text-xs font-bold uppercase tracking-wider text-[#191C19]">
-          1. Tiếp nhận hàng ký gửi & Kiểm định
+          {sectionNumber}. Tiếp nhận hàng ký gửi & Kiểm định
         </h4>
         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F5E9] text-[#006B2C]">
           {taskGroups.pendingForms.length}
@@ -357,6 +370,8 @@ export function CounterConsignmentTasks({ taskGroups }) {
       {taskGroups.pendingForms.map((task) => {
         const { header, actionLabel } = resolveCounterTaskAction(task);
         const sku = task.productSku || task.sku || task.product?.sku;
+        const stocked = isCounterFormStocked(task);
+        const sellingPrice = resolveCounterSellingPrice(task);
         return (
           <div
             key={task.formId}
@@ -378,9 +393,17 @@ export function CounterConsignmentTasks({ taskGroups }) {
             <div className="p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-sm text-[#191C19]">{task.name || task.productName || 'Sản phẩm ký gửi'}</p>
-                <p className="text-xs text-[#5B6776] mt-0.5">
-                  {task.desiredPrice ? `Giá mong muốn: ${money(task.desiredPrice)}` : 'Đang có mặt tại quầy'}
-                </p>
+                {stocked ? (
+                  sellingPrice != null ? (
+                    <p className="text-xs text-[#5B6776] mt-0.5">
+                      Giá bán: <span className="font-semibold text-[#006B2C]">{money(sellingPrice)}</span>
+                    </p>
+                  ) : null
+                ) : (
+                  <p className="text-xs text-[#5B6776] mt-0.5">
+                    {task.desiredPrice ? `Giá mong muốn: ${money(task.desiredPrice)}` : 'Đang có mặt tại quầy'}
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                 <TableActionButton
@@ -466,14 +489,16 @@ export function CounterConsignmentTasks({ taskGroups }) {
                   <span className="text-text text-right">{detailTask.size}</span>
                 </div>
               )}
-              <div className="flex justify-between gap-4">
-                <span className="font-semibold shrink-0">Giá mong muốn:</span>
-                <span className="font-bold text-text text-right">{detailTask.desiredPrice != null ? money(detailTask.desiredPrice) : '—'}</span>
-              </div>
-              {(detailTask.agreedPrice != null || detailTask.currentPrice != null) && (
+              {!detailIsStocked && (
                 <div className="flex justify-between gap-4">
-                  <span className="font-semibold shrink-0">Giá bán / chốt:</span>
-                  <span className="font-bold text-[#006B2C] text-right">{money(detailTask.currentPrice ?? detailTask.agreedPrice)}</span>
+                  <span className="font-semibold shrink-0">Giá mong muốn:</span>
+                  <span className="font-bold text-text text-right">{detailTask.desiredPrice != null ? money(detailTask.desiredPrice) : '—'}</span>
+                </div>
+              )}
+              {detailSellingPrice != null && (
+                <div className="flex justify-between gap-4">
+                  <span className="font-semibold shrink-0">{detailIsStocked ? 'Giá bán:' : 'Giá bán / chốt:'}</span>
+                  <span className="font-bold text-[#006B2C] text-right">{money(detailSellingPrice)}</span>
                 </div>
               )}
               <div className="flex justify-between items-center gap-4">

@@ -9,7 +9,8 @@ const STYLES = {
     color: 'text-[#B54708]',
     title: 'Rút hàng giữa kỳ (Chờ nhận lại)',
     deadlineLabel: 'Hạn lấy:',
-    groupTitle: '2. Khách đến nhận lại hàng rút giữa kỳ',
+    groupTitle: 'Khách đến nhận lại hàng rút giữa kỳ',
+    defaultSectionNumber: 2,
     badge: 'bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89]',
     badgeLabel: 'Member rút hàng',
   },
@@ -19,7 +20,8 @@ const STYLES = {
     color: 'text-[#5925DC]',
     title: 'Hàng cuối kỳ (Đã chọn nhận lại)',
     deadlineLabel: 'Hạn xử lý:',
-    groupTitle: '3. Khách đến nhận lại hàng hết kỳ ký gửi',
+    groupTitle: 'Khách đến nhận lại hàng hết kỳ ký gửi',
+    defaultSectionNumber: 3,
     badge: 'bg-[#F4F3FF] text-[#5925DC] border border-[#D9D6FE]',
     badgeLabel: 'Nhận lại cuối kỳ',
   },
@@ -29,7 +31,8 @@ const STYLES = {
     color: 'text-[#B42318]',
     title: 'Hàng trả không hợp lệ (Khách nhận lại)',
     deadlineLabel: 'Hạn lấy:',
-    groupTitle: '4. Nhận lại hàng trả không hợp lệ',
+    groupTitle: 'Nhận lại hàng trả không hợp lệ',
+    defaultSectionNumber: 4,
     badge: 'bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA]',
     badgeLabel: 'Người mua nhận hàng trả',
   },
@@ -39,18 +42,28 @@ const STYLES = {
     color: 'text-[#006B2C]',
     title: 'Hàng xuống cấp (Member chọn nhận lại + đền một phần)',
     deadlineLabel: 'Thời hạn đến nhận:',
-    groupTitle: '5. Khách đến nhận lại hàng xuống cấp',
+    groupTitle: 'Khách đến nhận lại hàng xuống cấp',
+    defaultSectionNumber: 5,
     badge: 'bg-[#E8F5E9] text-[#006B2C]',
     badgeLabel: 'Đền một phần & nhận lại',
   },
 };
 
-export function CounterHandoverTasks({ items = [], context, setConfirmHandover, activeRefId = '' }) {
+export function CounterHandoverTasks({
+  items = [],
+  context,
+  sectionNumber,
+  setConfirmHandover,
+  activeRefId = '',
+}) {
   const style = STYLES[context] || STYLES.ITEM_WITHDRAWAL;
+  const resolvedNumber = sectionNumber ?? style.defaultSectionNumber;
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-[#191C19]">{style.groupTitle}</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-[#191C19]">
+          {resolvedNumber}. {style.groupTitle}
+        </h4>
         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${style.badge}`}>{items.length}</span>
       </div>
       {items.map((item) => (

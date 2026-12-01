@@ -1,13 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Button from '../../../components/common/Button.jsx';
 import Modal from '../../../components/common/Modal.jsx';
+import ImageLightbox from '../../../components/common/ImageLightbox.jsx';
 import ReceiptPanel from '../components/ReceiptPanel.jsx';
 import { inventoryService } from '../services/inventoryApi.js';
 import { endTermService } from '../services/endTermApi.js';
+import { consignmentService } from '../services/consignmentApi.js';
+import { queueService } from '../services/warehouseApi.js';
 import { pricingForProduct } from '../services/endTermPricingApi.js';
-import { useResource } from '../hooks/warehouseHooks.jsx';
-import { resolveInventoryTermAndRates, validMoney } from '../models/warehouseModel.js';
+import { usePhase2, useResource } from '../hooks/warehouseHooks.jsx';
+import { ownsClaim, resolveInventoryTermAndRates, validMoney } from '../models/warehouseModel.js';
+import { formatConditionLabel } from '../models/consignmentModel.js';
+import { DEFAULT_SYSTEM_CONFIGS, readEffectiveConsignmentConfig } from '../../../configs/systemParams.config.js';
 import { formatVndDigits, parseVndDigits } from '../../../utils/currencyInput.js';
 import {
   RECONSIGN_STATUS,
@@ -30,7 +35,7 @@ const COUNTER_ACTIONS = [
   {
     key: 'REPROPOSE',
     label: 'Đề xuất giá mới khác',
-    hint: 'Đưa ra mức giá bán & giá sàn mới để Member xác nhận.',
+    hint: 'Đưa ra mức giá bán mới để Member xác nhận (giá sàn tự tính theo tỷ lệ cấu hình).',
   },
   {
     key: 'KEEP',
@@ -39,31 +44,50 @@ const COUNTER_ACTIONS = [
   },
 ];
 
+function normalizeCommissionPercent(raw) {
+  if (raw == null || raw === '') return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0 || num >= 100) return null;
+  return num <= 1 ? Number((num * 100).toPrecision(15)) : num;
+}
+
+function extractProductPhotos(product) {
+  if (!product) return [];
+  const rawList =
+    Array.isArray(product.photos) && product.photos.length
+      ? product.photos
+      : Array.isArray(product.photoUrls) && product.photoUrls.length
+        ? product.photoUrls
+        : [product.thumbnailUrl || product.imageUrl].filter(Boolean);
+  return rawList
+    .map((entry) => (typeof entry === 'string' ? entry.trim() : String(entry?.url || entry?.imageUrl || '').trim()))
+    .filter(Boolean);
+}
+
 export default function ReConsignNegotiationPage() {
   const { sku } = useParams();
   return <Negotiation key={sku} sku={sku} />;
 }
 
 function Negotiation({ sku }) {
+  const session = usePhase2();
   const [proposedPrice, setProposedPrice] = useState('');
-  const [proposedFloorPrice, setProposedFloorPrice] = useState('');
   const [moderatorNote, setModeratorNote] = useState('');
 
-  const [counterAction, setCounterAction] = useState('ACCEPT');
+  const [counterAction, setCounterAction] = useState('');
   const [reproposePrice, setReproposePrice] = useState('');
-  const [reproposeFloorPrice, setReproposeFloorPrice] = useState('');
   const [counterNote, setCounterNote] = useState('');
 
   const [receiptId, setReceiptId] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [confirmPayload, setConfirmPayload] = useState(null);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [actionError, setActionError] = useState('');
 
   const wasWaiting = useRef(false);
   const dirty = useRef(false);
-  const floorDirty = useRef(false);
-  const reproposeFloorDirty = useRef(false);
 
   const resource = useResource(async (options) => {
     const [product, pricing] = await Promise.all([
@@ -93,9 +117,11 @@ function Negotiation({ sku }) {
     hasDecision: Boolean(request?.decisionId),
   });
 
+  const statusMeta = reConsignStatus ? RECONSIGN_STATUS_META[reConsignStatus] : null;
+
   const confirmed = Boolean(
     reConsignStatus === RECONSIGN_STATUS.CONFIRMED ||
-      (product?.status === 'ON_SALE' && product.currentTerm === 1 && (wasWaiting.current || proposal)),
+    (product?.status === 'ON_SALE' && product.currentTerm === 1 && (wasWaiting.current || proposal)),
   );
   const isDeclinedOrExpired =
     reConsignStatus === RECONSIGN_STATUS.DECLINED ||
@@ -108,30 +134,96 @@ function Negotiation({ sku }) {
     ['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(product?.status) &&
     Boolean(request?.decisionId);
 
-  const memberCounterPrice = request?.memberCounterPrice ?? decisionObj?.memberCounterPrice ?? product?.memberCounterPrice ?? null;
-  const memberCounterNote = request?.memberCounterNote ?? decisionObj?.memberCounterNote ?? product?.memberCounterNote ?? '';
+  const activeNewReceiptId =
+    receiptId ||
+    request?.newReceiptId ||
+    decisionObj?.newReceiptId ||
+    product?.newReceiptId ||
+    proposal?.receiptId ||
+    null;
+
+  const newReceiptResource = useResource(
+    async (options) => {
+      try {
+        return await consignmentService.receipt(activeNewReceiptId, options);
+      } catch {
+        return null;
+      }
+    },
+    [activeNewReceiptId],
+    { enabled: Boolean(activeNewReceiptId) },
+  );
+  const newReceipt = newReceiptResource.data || null;
+
+  const memberCounterPrice =
+    request?.memberCounterPrice ?? decisionObj?.memberCounterPrice ?? newReceipt?.memberCounterPrice ?? product?.memberCounterPrice ?? null;
+  const memberCounterNote =
+    request?.memberCounterNote ?? decisionObj?.memberCounterNote ?? newReceipt?.memberCounterNote ?? product?.memberCounterNote ?? '';
   const counteredAt = request?.counteredAt ?? request?.counterOfferedAt ?? decisionObj?.counteredAt ?? decisionObj?.counterOfferedAt ?? null;
-  const counterRoundsUsed = request?.counterRoundsUsed ?? decisionObj?.counterRoundsUsed ?? null;
-  const maxCounterRounds = request?.maxCounterRounds ?? decisionObj?.maxCounterRounds ?? 2;
-  const proposalDeadline = request?.proposalDeadline ?? decisionObj?.proposalDeadline ?? null;
+  const moderatorResponseDeadline =
+    request?.moderatorResponseDeadline ??
+    decisionObj?.moderatorResponseDeadline ??
+    product?.moderatorResponseDeadline ??
+    null;
+  const counterRoundsUsed =
+    request?.counterRoundsUsed ?? decisionObj?.counterRoundsUsed ?? newReceipt?.counterRoundsUsed ?? null;
+  const maxCounterRounds =
+    request?.maxCounterRounds ?? decisionObj?.maxCounterRounds ?? newReceipt?.maxCounterRounds ?? 2;
+  const isMemberOutOfCounterRounds =
+    counterRoundsUsed != null &&
+    maxCounterRounds != null &&
+    Number(counterRoundsUsed) >= Number(maxCounterRounds);
+  const proposalDeadline =
+    request?.proposalDeadline ?? decisionObj?.proposalDeadline ?? newReceipt?.proposalDeadline ?? null;
   const declineReason = request?.declineReason ?? decisionObj?.declineReason ?? null;
   const declinedAt = request?.declinedAt ?? decisionObj?.declinedAt ?? null;
   const pickupDeadline = request?.pickupDeadline ?? decisionObj?.pickupDeadline ?? product?.pickupDeadline ?? null;
   const negotiationHistory =
-    (Array.isArray(request?.negotiationHistory) && request.negotiationHistory) ||
-    (Array.isArray(decisionObj?.negotiationHistory) && decisionObj.negotiationHistory) ||
-    (Array.isArray(product?.negotiationHistory) && product.negotiationHistory) ||
+    (Array.isArray(request?.negotiationHistory) && request.negotiationHistory.length > 0 && request.negotiationHistory) ||
+    (Array.isArray(decisionObj?.negotiationHistory) && decisionObj.negotiationHistory.length > 0 && decisionObj.negotiationHistory) ||
+    (Array.isArray(newReceipt?.negotiationHistory) && newReceipt.negotiationHistory.length > 0 && newReceipt.negotiationHistory) ||
+    (Array.isArray(product?.negotiationHistory) && product.negotiationHistory.length > 0 && product.negotiationHistory) ||
     [];
 
   const counterOverdue = isCounterOffered && isCounterResponseOverdue({
     reConsignStatus: RECONSIGN_STATUS.COUNTER_OFFERED,
+    overdue: request?.overdue ?? decisionObj?.overdue ?? product?.overdue,
+    moderatorResponseDeadline,
     counteredAt,
     decidedAt: request?.decidedAt || decisionObj?.decidedAt,
   });
 
+  const counterQueueItemId = request?.queueItemId ?? decisionObj?.queueItemId ?? null;
+  const counterClaimedBy = request?.claimedBy ?? decisionObj?.claimedBy ?? null;
+  const counterClaimedByName = request?.claimedByName ?? decisionObj?.claimedByName ?? '';
+  const currentUserId = session?.scope?.userId || session?.user?.accountId || session?.user?.id || null;
+  const isCounterOwnedByMe = Boolean(
+    counterClaimedBy &&
+    (ownsClaim({ claimedBy: counterClaimedBy }, currentUserId) ||
+      ownsClaim({ claimedBy: counterClaimedBy }, session?.user?.email)),
+  );
+  const isCounterLockedByOther = Boolean(isCounterOffered && counterClaimedBy && !isCounterOwnedByMe);
+
+  const handleClaimCounter = async () => {
+    if (!counterQueueItemId || resource.busy) return;
+    setActionError('');
+    await resource.mutate((options) => queueService.claim(counterQueueItemId, options), {
+      onSuccess: () => setFeedback('Đã nhận phụ trách cuộc thương lượng giá này.'),
+      onError: (err) => setActionError(formatReConsignError(err)),
+    });
+  };
+
+  const handleReleaseCounter = async () => {
+    if (!counterQueueItemId || resource.busy) return;
+    setActionError('');
+    await resource.mutate((options) => queueService.release(counterQueueItemId, options), {
+      onSuccess: () => setFeedback('Đã nhả cuộc thương lượng giá về hàng đợi để Moderator khác tiếp nhận.'),
+      onError: (err) => setActionError(formatReConsignError(err)),
+    });
+  };
+
   useEffect(() => {
     if (!product) return;
-    const { floorPricePercent } = resolveInventoryTermAndRates(product);
     if (['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(product.status) && (request?.decisionId || proposal || submitted)) {
       wasWaiting.current = true;
     }
@@ -143,17 +235,10 @@ function Negotiation({ sku }) {
       setFeedback('');
     }
     if (!dirty.current && request?.currentPrice != null) {
-      const nextPrice = String(request.currentPrice);
-      setProposedPrice(nextPrice);
-      if (!floorDirty.current) {
-        setProposedFloorPrice(String(Math.round(Number(request.currentPrice) * (floorPricePercent / 100))));
-      }
+      setProposedPrice(String(request.currentPrice));
     }
     if (!dirty.current && proposal?.proposedPrice != null) {
       setProposedPrice(String(proposal.proposedPrice));
-      if (!floorDirty.current) {
-        setProposedFloorPrice(String(Math.round(Number(proposal.proposedPrice) * (floorPricePercent / 100))));
-      }
     }
     const nextReceiptId = request?.newReceiptId || decisionObj?.newReceiptId || product.newReceiptId || proposal?.receiptId || null;
     if (nextReceiptId) setReceiptId(nextReceiptId);
@@ -162,13 +247,57 @@ function Negotiation({ sku }) {
   const isPriceValid = validMoney(proposedPrice);
   const priceError = proposedPrice !== '' && !isPriceValid ? 'Giá tối thiểu phải từ 1.000đ' : null;
 
+  const effectiveConfig = useMemo(() => readEffectiveConsignmentConfig(), [product]);
   const { floorPricePercent, termLengthDays } = resolveInventoryTermAndRates(product || {});
+  const reConsignConfirmDays =
+    Number(effectiveConfig?.reConsignConfirmDays) || DEFAULT_SYSTEM_CONFIGS.consignment.reConsignConfirmDays;
+  const maxTerms =
+    (product?.maxRenewals != null
+      ? Number(product.maxRenewals)
+      : effectiveConfig?.maxRenewals != null
+        ? Number(effectiveConfig.maxRenewals)
+        : DEFAULT_SYSTEM_CONFIGS.consignment.maxRenewals) + 1;
+
+  // W42d: chỉ tính phần nhận của Member khi có hoa hồng kỳ 1 của biên nhận mới (không có thì bỏ qua).
+  const newReceiptCommissionTerm1Percent = normalizeCommissionPercent(
+    newReceipt?.commissionRateTerm1 ??
+    request?.commissionRateTerm1 ??
+    decisionObj?.commissionRateTerm1 ??
+    effectiveConfig?.commissionTerm1 ??
+    null,
+  );
+  const estimateMemberPayout = (sellingPrice) => {
+    if (newReceiptCommissionTerm1Percent == null) return null;
+    const numeric = Number(sellingPrice);
+    if (!Number.isFinite(numeric) || numeric <= 0) return null;
+    return Math.round(numeric * (1 - newReceiptCommissionTerm1Percent / 100));
+  };
+
+  const productPhotoUrls = useMemo(() => extractProductPhotos(product), [product]);
+  const lightboxImages = useMemo(
+    () =>
+      productPhotoUrls.map((src, idx) => ({
+        src,
+        alt: `${product?.name || sku} - ảnh ${idx + 1}`,
+        caption: `${product?.name || sku} (${idx + 1}/${productPhotoUrls.length})`,
+      })),
+    [productPhotoUrls, product?.name, sku],
+  );
+  const conditionDisplay = product?.conditionNote
+    ? product.conditionNote
+    : product?.condition
+      ? formatConditionLabel(product.condition) || product.condition
+      : '';
+
+  const isFinalTermEnded = Boolean(
+    product &&
+    Number(product.currentTerm) >= maxTerms &&
+    (Number(product.daysIntoTerm) > termLengthDays ||
+      (['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(product.status) &&
+        Boolean(decisionId || request?.decisionId || decisionObj?.id || statusMeta))),
+  );
+
   const computedDefaultFloor = isPriceValid ? Math.round(Number(proposedPrice) * (floorPricePercent / 100)) : 0;
-  const effectiveFloor = proposedFloorPrice !== '' ? Number(proposedFloorPrice) : computedDefaultFloor;
-  const isFloorValid = !isPriceValid || (Number.isFinite(effectiveFloor) && effectiveFloor > 0 && effectiveFloor <= Number(proposedPrice));
-  const floorError = isPriceValid && proposedFloorPrice !== '' && !isFloorValid
-    ? 'Giá sàn phải lớn hơn 0 và không vượt quá giá thỏa thuận.'
-    : null;
 
   const isReproposePriceValid = counterAction !== 'REPROPOSE' || validMoney(reproposePrice);
   const reproposePriceError = counterAction === 'REPROPOSE' && reproposePrice !== '' && !isReproposePriceValid
@@ -177,64 +306,120 @@ function Negotiation({ sku }) {
   const computedReproposeFloor = validMoney(reproposePrice)
     ? Math.round(Number(reproposePrice) * (floorPricePercent / 100))
     : 0;
-  const effectiveReproposeFloor = reproposeFloorPrice !== '' ? Number(reproposeFloorPrice) : computedReproposeFloor;
-  const isReproposeFloorValid = counterAction !== 'REPROPOSE' || (
-    validMoney(reproposePrice) &&
-    Number.isFinite(effectiveReproposeFloor) &&
-    effectiveReproposeFloor > 0 &&
-    effectiveReproposeFloor <= Number(reproposePrice)
-  );
-  const reproposeFloorError = counterAction === 'REPROPOSE' && validMoney(reproposePrice) && reproposeFloorPrice !== '' && !isReproposeFloorValid
-    ? 'Giá sàn phải lớn hơn 0 và không vượt quá giá thỏa thuận.'
-    : null;
   const isKeepNoteMissing = counterAction === 'KEEP' && !counterNote.trim();
 
-  const send = async (event) => {
-    event.preventDefault();
-    if (!eligible || resource.busy) return;
-    setActionError('');
-    if (!validMoney(proposedPrice)) {
-      setFeedback('Giá tối thiểu phải từ 1.000đ');
-      return;
-    }
-    const price = Number(proposedPrice);
-    const floorPrice = proposedFloorPrice !== '' ? Number(proposedFloorPrice) : Math.round(price * (floorPricePercent / 100));
-    if (!Number.isFinite(floorPrice) || floorPrice <= 0 || floorPrice > price) {
-      setActionError('Giá sàn không hợp lệ: phải lớn hơn 0 và không vượt quá giá thỏa thuận.');
-      return;
-    }
+  const keepAgreedPrice =
+    newReceipt?.agreedPrice ?? request?.previousAgreedPrice ?? product?.currentPrice ?? null;
+  const keepFloorPrice =
+    newReceipt?.floorPrice ??
+    product?.floorPrice ??
+    (keepAgreedPrice != null ? Math.round(Number(keepAgreedPrice) * (floorPricePercent / 100)) : null);
 
+  const executePropose = async (payload) => {
     await resource.mutate(async (options) => {
       const result = await endTermService.proposeReConsignPrice(request.decisionId, {
-        agreedPrice: price,
-        floorPrice,
+        agreedPrice: payload.agreedPrice,
+        floorPrice: payload.floorPrice,
         termLengthDays,
         conditionNote: product.conditionNote,
-        moderatorNote: moderatorNote.trim() || undefined,
+        moderatorNote: payload.note || undefined,
       }, options);
       rememberProposal({
         productId: product.id || sku,
         decisionId: request.decisionId,
         receiptId: result?.newReceiptId || result?.receiptId || null,
-        proposedPrice: price,
+        proposedPrice: payload.agreedPrice,
       }, options);
       return result;
     }, {
       onSuccess: (result) => {
+        setConfirmPayload(null);
         setReceiptId(result?.newReceiptId || result?.receiptId || null);
         setSubmitted(true);
         setFeedback('Đã gửi đề xuất. Đang chờ Member xác nhận biên nhận mới qua app.');
       },
       onError: (err) => {
+        setConfirmPayload(null);
         setActionError(formatReConsignError(err));
       },
-      onUncertain: () => setFeedback('Chưa xác định được kết quả gửi đề xuất. Vui lòng tải lại trước khi thử lại.'),
+      onUncertain: () => {
+        setConfirmPayload(null);
+        setFeedback('Chưa xác định được kết quả gửi đề xuất. Vui lòng tải lại trước khi thử lại.');
+      },
     });
   };
 
-  const sendCounterResponse = async (event) => {
+  const executeCounterResponse = async (payload) => {
+    await resource.mutate(async (options) => {
+      const result = await endTermService.respondToCounterOffer(decisionId, {
+        action: payload.counterAction,
+        ...(payload.counterAction === 'REPROPOSE'
+          ? { agreedPrice: payload.agreedPrice, floorPrice: payload.floorPrice }
+          : {}),
+        note: payload.note || undefined,
+      }, options);
+      const nextReceipt = result?.newReceiptId || result?.receiptId || receiptId || null;
+      if (nextReceipt) {
+        rememberProposal({
+          productId: product.id || sku,
+          decisionId,
+          receiptId: nextReceipt,
+          proposedPrice: payload.agreedPrice ?? memberCounterPrice ?? Number(proposedPrice || 0),
+        }, options);
+      }
+      return result;
+    }, {
+      onSuccess: (result) => {
+        setConfirmPayload(null);
+        const nextReceipt = result?.newReceiptId || result?.receiptId || null;
+        if (nextReceipt) setReceiptId(nextReceipt);
+        setSubmitted(true);
+        setFeedback(
+          payload.counterAction === 'ACCEPT'
+            ? 'Đã chấp nhận mức giá Member đề xuất và gửi biên nhận mới chờ Member xác nhận.'
+            : payload.counterAction === 'REPROPOSE'
+              ? 'Đã gửi mức giá đề xuất mới để Member xác nhận qua app.'
+              : isMemberOutOfCounterRounds
+                ? 'Đã giữ nguyên giá cũ và gửi lại cho Member xác nhận lần cuối.'
+                : 'Đã giữ nguyên giá đã đề xuất và gửi lại cho Member xác nhận.',
+        );
+      },
+      onError: (err) => {
+        setConfirmPayload(null);
+        setActionError(formatReConsignError(err));
+        if (err?.code === 'RE_CONSIGN_NOT_COUNTERED') {
+          resource.refresh();
+        }
+      },
+    });
+  };
+
+const send = (event) => {
+  event.preventDefault();
+  if (!eligible || resource.busy) return;
+  setActionError('');
+  if (!validMoney(proposedPrice)) {
+    setFeedback('Giá tối thiểu phải từ 1.000đ');
+    return;
+  }
+  const price = Number(proposedPrice);
+  const floorPrice = Math.round(price * (floorPricePercent / 100));
+  setConfirmPayload({
+    mode: 'PROPOSE',
+    title: 'Xác nhận gửi đề xuất giá mới',
+    actionLabel: 'Gửi đề xuất giá mới cho Member',
+    agreedPrice: price,
+    floorPrice,
+    note: moderatorNote.trim(),
+    confirmDays: reConsignConfirmDays,
+    estimatedDeadlineIso: new Date(Date.now() + reConsignConfirmDays * 24 * 3600 * 1000).toISOString(),
+    confirmButtonLabel: 'Xác nhận gửi đề xuất',
+  });
+};
+
+  const sendCounterResponse = (event) => {
     event.preventDefault();
-    if (!isCounterOffered || !decisionId || resource.busy) return;
+    if (!isCounterOffered || isCounterLockedByOther || !decisionId || !counterAction || resource.busy) return;
     setActionError('');
 
     let agreedPrice;
@@ -245,13 +430,13 @@ function Negotiation({ sku }) {
         return;
       }
       agreedPrice = Number(reproposePrice);
-      floorPrice = reproposeFloorPrice !== ''
-        ? Number(reproposeFloorPrice)
-        : Math.round(agreedPrice * (floorPricePercent / 100));
-      if (!Number.isFinite(floorPrice) || floorPrice <= 0 || floorPrice > agreedPrice) {
-        setActionError('Giá sàn không hợp lệ: phải lớn hơn 0 và không vượt quá giá thỏa thuận.');
-        return;
-      }
+      floorPrice = Math.round(agreedPrice * (floorPricePercent / 100));
+    } else if (counterAction === 'ACCEPT') {
+      agreedPrice = memberCounterPrice != null ? Number(memberCounterPrice) : null;
+      floorPrice = agreedPrice != null ? Math.round(agreedPrice * (floorPricePercent / 100)) : null;
+    } else {
+      agreedPrice = keepAgreedPrice != null ? Number(keepAgreedPrice) : null;
+      floorPrice = keepFloorPrice != null ? Number(keepFloorPrice) : null;
     }
 
     const trimmedCounterNote = counterNote.trim();
@@ -260,45 +445,29 @@ function Negotiation({ sku }) {
       return;
     }
 
-    await resource.mutate(async (options) => {
-      const result = await endTermService.respondToCounterOffer(decisionId, {
-        action: counterAction,
-        ...(agreedPrice != null ? { agreedPrice, floorPrice } : {}),
-        note: trimmedCounterNote || undefined,
-      }, options);
-      const nextReceipt = result?.newReceiptId || result?.receiptId || receiptId || null;
-      if (nextReceipt) {
-        rememberProposal({
-          productId: product.id || sku,
-          decisionId,
-          receiptId: nextReceipt,
-          proposedPrice: agreedPrice ?? memberCounterPrice ?? Number(proposedPrice || 0),
-        }, options);
-      }
-      return result;
-    }, {
-      onSuccess: (result) => {
-        const nextReceipt = result?.newReceiptId || result?.receiptId || null;
-        if (nextReceipt) setReceiptId(nextReceipt);
-        setSubmitted(true);
-        setFeedback(
-          counterAction === 'ACCEPT'
-            ? 'Đã chấp nhận mức giá Member đề xuất và gửi biên nhận mới chờ Member xác nhận.'
-            : counterAction === 'REPROPOSE'
-              ? 'Đã gửi mức giá đề xuất mới để Member xác nhận qua app.'
-              : 'Đã giữ nguyên giá cũ và gửi lại cho Member xác nhận lần cuối.',
-        );
-      },
-      onError: (err) => {
-        setActionError(formatReConsignError(err));
-        if (err?.code === 'RE_CONSIGN_NOT_COUNTERED') {
-          resource.refresh();
-        }
-      },
+    const actionOption = COUNTER_ACTIONS.find((opt) => opt.key === counterAction);
+    setConfirmPayload({
+      mode: 'COUNTER_RESPONSE',
+      counterAction,
+      title: 'Xác nhận gửi phản hồi trả giá',
+      actionLabel: actionOption?.label || counterAction,
+      agreedPrice,
+      floorPrice,
+      note: trimmedCounterNote,
+      confirmDays: reConsignConfirmDays,
+      estimatedDeadlineIso: new Date(Date.now() + reConsignConfirmDays * 24 * 3600 * 1000).toISOString(),
+      confirmButtonLabel: 'Xác nhận gửi phản hồi',
     });
   };
 
-  const statusMeta = reConsignStatus ? RECONSIGN_STATUS_META[reConsignStatus] : null;
+  const handleConfirmSubmit = () => {
+    if (!confirmPayload || resource.busy) return;
+    if (confirmPayload.mode === 'PROPOSE') {
+      executePropose(confirmPayload);
+    } else {
+      executeCounterResponse(confirmPayload);
+    }
+  };
 
   return (
     <Page title="Ký gửi lại — chốt giá mới" subtitle={`Mã hàng hóa: ${sku}`} actions={
@@ -310,36 +479,88 @@ function Negotiation({ sku }) {
         </Button>
       </div>
     }>
-      <ResourceState resource={resource} />
+      <ResourceState resource={{ ...resource, error: actionError ? null : resource.error }} />
       {feedback && <p role="status" className="rounded-xl border border-[#ABEFC6] bg-[#ECFDF3] p-4 text-sm text-[#067647] font-medium">{feedback}</p>}
-      {actionError && !resource.actionError && <p role="alert" className="rounded-xl border border-[#FECDCA] bg-[#FEF3F2] p-4 text-sm text-[#B42318] font-semibold">{actionError}</p>}
+      {actionError && <p role="alert" className="rounded-xl border border-[#FECDCA] bg-[#FEF3F2] p-4 text-sm text-[#B42318] font-semibold">{actionError}</p>}
 
       {product && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <div className="space-y-5">
               <Card title="Món đang ở điểm ký gửi">
-                <div className="flex items-start justify-between gap-2 flex-wrap">
-                  <div>
-                    <h2 className="text-lg font-bold">{product.name}</h2>
-                    <p className="text-sm">{product.brandName || product.brand || '—'} · Size {product.size || '—'}</p>
-                    <p className="font-mono text-primary">{product.id || sku}</p>
-                  </div>
-                  {statusMeta && (
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${statusMeta.badgeClass}`}>
-                      {statusMeta.label}
-                    </span>
+                <div className="flex items-start gap-4">
+                  {productPhotoUrls.length > 0 && (
+                    <div className="shrink-0 space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIndex(0)}
+                        className="block w-24 h-24 rounded-xl overflow-hidden border border-neutral bg-[#F0F2EE] cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-primary/40"
+                        title="Xem ảnh phóng to"
+                      >
+                        <img
+                          src={productPhotoUrls[0]}
+                          alt={product.name || sku}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                      {productPhotoUrls.length > 1 && (
+                        <div className="flex gap-1">
+                          {productPhotoUrls.slice(1, 4).map((url, idx) => (
+                            <button
+                              key={url}
+                              type="button"
+                              onClick={() => setLightboxIndex(idx + 1)}
+                              className="w-7 h-7 rounded-md overflow-hidden border border-neutral bg-[#F0F2EE] cursor-zoom-in"
+                              title={`Xem ảnh ${idx + 2}`}
+                            >
+                              <img src={url} alt={`${product.name || sku} ${idx + 2}`} className="w-full h-full object-cover" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div>
+                        <h2 className="text-lg font-bold">{product.name}</h2>
+                        <p className="text-sm">{product.brandName || product.brand || '—'} · Size {product.size || '—'}</p>
+                        <p className="font-mono text-primary">{product.id || sku}</p>
+                      </div>
+                      {statusMeta && (
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${statusMeta.badgeClass}`}>
+                          {statusMeta.label}
+                        </span>
+                      )}
+                    </div>
+                    {product.status === 'WAREHOUSE' && (decisionId || statusMeta || product.decisionId) ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border whitespace-nowrap bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]">
+                        <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#F79009]" />
+                        <span>Hết kỳ – chờ ký gửi lại</span>
+                      </span>
+                    ) : (
+                      <Status>{product.status}</Status>
+                    )}
+                    <p className="text-sm">
+                      Tình trạng: <span className="font-medium text-text">{conditionDisplay || '—'}</span>
+                    </p>
+                    <p className="text-sm">Người ký gửi: {product.memberFullName || product.member?.fullName || product.memberName || '—'} · {product.memberCode || product.member?.memberCode || '—'}</p>
+                  </div>
                 </div>
-                <Status>{product.status}</Status>
-                <p className="text-sm">Người ký gửi: {product.memberFullName || product.member?.fullName || product.memberName || '—'} · {product.memberCode || product.member?.memberCode || '—'}</p>
               </Card>
 
               <Card title="Tham khảo khi định giá lại">
-                <div className="flex justify-between"><span>Giá thỏa thuận biên nhận</span><strong>{money(request?.previousAgreedPrice ?? product.originalPrice ?? product.agreedPrice)}</strong></div>
+                <div className="flex justify-between">
+                  <span>{isCounterOffered ? 'Giá ReHome đã đề xuất' : 'Giá thỏa thuận biên nhận'}</span>
+                  <strong>{money(request?.previousAgreedPrice ?? product.originalPrice ?? product.agreedPrice)}</strong>
+                </div>
                 <div className="flex justify-between"><span>Giá đang ghi nhận</span><strong>{money(product.currentPrice)}</strong></div>
                 <div className="flex justify-between"><span>Giá sàn</span><strong>{money(product.floorPrice)}</strong></div>
-                <p className="text-sm">Kỳ {product.currentTerm ?? '—'} · ngày {product.daysIntoTerm ?? '—'}</p>
+                <p className="text-sm">
+                  {isFinalTermEnded
+                    ? `Đã hết kỳ ${product.currentTerm}`
+                    : `Kỳ ${product.currentTerm ?? '—'} · ngày ${product.daysIntoTerm ?? '—'}`}
+                </p>
                 {proposalDeadline && (
                   <p className="text-xs text-textSecondary">
                     Hạn Member xác nhận: <strong className="text-text">{formatDeadlineWithCountdown(proposalDeadline)}</strong>
@@ -402,7 +623,41 @@ function Negotiation({ sku }) {
                 <div className="space-y-4">
                   {counterOverdue && (
                     <div role="note" className="rounded-xl border-2 border-[#B42318] bg-[#FEF3F2] p-3 text-xs font-bold text-[#B42318]">
-                      Cảnh báo: Đã quá 2 ngày kể từ lúc Member trả giá mà chưa phản hồi!
+                      Cảnh báo: Đã quá hạn phản hồi đề xuất giá của Member!
+                      {moderatorResponseDeadline && ` (Hạn phản hồi: ${date(moderatorResponseDeadline)})`}
+                    </div>
+                  )}
+
+                  {(counterClaimedBy || counterQueueItemId) && (
+                    <div
+                      role={isCounterLockedByOther ? 'note' : 'status'}
+                      data-testid="reconsign-claim-banner"
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs ${isCounterLockedByOther
+                        ? 'border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]'
+                        : isCounterOwnedByMe
+                          ? 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]'
+                          : 'border-neutral bg-background text-textSecondary'
+                        }`}
+                    >
+                      <span className="font-medium">
+                        {isCounterLockedByOther
+                          ? `Moderator khác đang phụ trách cuộc thương lượng này${counterClaimedByName ? ` (${counterClaimedByName})` : ''}. Bạn chỉ có thể xem.`
+                          : isCounterOwnedByMe
+                            ? 'Bạn đang phụ trách cuộc thương lượng này. Nếu bận có thể nhả việc (hệ thống tự nhả sau 48 giờ).'
+                            : 'Chưa có ai nhận phụ trách cuộc thương lượng này.'}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {!counterClaimedBy && counterQueueItemId && (
+                          <Button type="button" size="sm" loading={resource.busy} onClick={handleClaimCounter}>
+                            Nhận việc
+                          </Button>
+                        )}
+                        {isCounterOwnedByMe && counterQueueItemId && (
+                          <Button type="button" size="sm" variant="outline" loading={resource.busy} onClick={handleReleaseCounter}>
+                            Nhả việc
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -423,6 +678,11 @@ function Negotiation({ sku }) {
                         Gửi lúc: <span className="text-text">{date(counteredAt)}</span>
                       </p>
                     )}
+                    {moderatorResponseDeadline && (
+                      <p className="text-xs text-textSecondary">
+                        Hạn phản hồi: <strong className={counterOverdue ? 'text-[#B42318]' : 'text-text'}>{formatDeadlineWithCountdown(moderatorResponseDeadline)}</strong>
+                      </p>
+                    )}
                     {counterRoundsUsed != null && (
                       <p className="text-xs text-textSecondary">
                         Lượt thương lượng: <strong className="text-text">{counterRoundsUsed} / {maxCounterRounds}</strong>
@@ -435,32 +695,40 @@ function Negotiation({ sku }) {
                       <span className="block text-xs font-bold uppercase tracking-wider text-textSecondary">
                         Chọn phương án phản hồi
                       </span>
-                      {COUNTER_ACTIONS.map((opt) => (
-                        <label
-                          key={opt.key}
-                          className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
-                            counterAction === opt.key
+                      {COUNTER_ACTIONS.map((opt) => {
+                        const hintText =
+                          opt.key === 'KEEP'
+                            ? isMemberOutOfCounterRounds
+                              ? 'Giữ nguyên mức giá ReHome đã đề xuất trước đó để Member quyết định lần cuối.'
+                              : 'Giữ nguyên mức giá ReHome đã đề xuất trước đó để Member quyết định.'
+                            : opt.hint;
+                        return (
+                          <label
+                            key={opt.key}
+                            className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${counterAction === opt.key
                               ? 'border-[#006B2C] bg-[#F6F9F4]'
                               : 'border-neutral bg-white hover:bg-background'
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="counter-action"
-                            value={opt.key}
-                            checked={counterAction === opt.key}
-                            onChange={() => {
-                              setCounterAction(opt.key);
-                              setActionError('');
-                            }}
-                            className="mt-0.5 text-[#006B2C]"
-                          />
-                          <div>
-                            <span className="block text-sm font-bold text-text">{opt.label}</span>
-                            <span className="block text-xs text-textSecondary">{opt.hint}</span>
-                          </div>
-                        </label>
-                      ))}
+                              }`}
+                          >
+                            <input
+                              type="radio"
+                              name="counter-action"
+                              value={opt.key}
+                              checked={counterAction === opt.key}
+                              disabled={resource.busy || isCounterLockedByOther}
+                              onChange={() => {
+                                setCounterAction(opt.key);
+                                setActionError('');
+                              }}
+                              className="mt-0.5 text-[#006B2C]"
+                            />
+                            <div>
+                              <span className="block text-sm font-bold text-text">{opt.label}</span>
+                              <span className="block text-xs text-textSecondary">{hintText}</span>
+                            </div>
+                          </label>
+                        );
+                      })}
                     </div>
 
                     {counterAction === 'REPROPOSE' && (
@@ -474,13 +742,9 @@ function Negotiation({ sku }) {
                             type="text"
                             inputMode="numeric"
                             value={formatVndDigits(reproposePrice)}
-                            disabled={resource.busy}
+                            disabled={resource.busy || isCounterLockedByOther}
                             onChange={(e) => {
-                              const next = parseVndDigits(e.target.value);
-                              setReproposePrice(next);
-                              if (!reproposeFloorDirty.current && next) {
-                                setReproposeFloorPrice(String(Math.round(Number(next) * (floorPricePercent / 100))));
-                              }
+                              setReproposePrice(parseVndDigits(e.target.value));
                             }}
                             placeholder="Nhập giá bán mới..."
                             className="w-full text-xl font-mono p-2.5 rounded-xl border border-neutral bg-white"
@@ -488,27 +752,17 @@ function Negotiation({ sku }) {
                           {reproposePriceError && (
                             <p role="alert" className="mt-1 text-xs font-medium text-[#C62828]">{reproposePriceError}</p>
                           )}
-                        </div>
-                        <div>
-                          <label htmlFor="reconsign-repropose-floor" className="block font-semibold text-sm mb-1.5">
-                            Giá sàn mới
-                          </label>
-                          <input
-                            id="reconsign-repropose-floor"
-                            type="text"
-                            inputMode="numeric"
-                            value={formatVndDigits(reproposeFloorPrice)}
-                            disabled={resource.busy}
-                            onChange={(e) => {
-                              reproposeFloorDirty.current = true;
-                              setReproposeFloorPrice(parseVndDigits(e.target.value));
-                            }}
-                            placeholder="Tự tính theo tỷ lệ giá sàn nếu để trống"
-                            className="w-full text-base font-mono p-2.5 rounded-xl border border-neutral bg-white"
-                          />
-                          {reproposeFloorError && (
-                            <p role="alert" className="mt-1 text-xs font-medium text-[#C62828]">{reproposeFloorError}</p>
+                          {validMoney(reproposePrice) && estimateMemberPayout(reproposePrice) != null && (
+                            <p className="mt-1 text-xs text-textSecondary">
+                              Member nhận khoảng <strong className="text-text">{money(estimateMemberPayout(reproposePrice))}</strong> nếu bán ở kỳ 1
+                            </p>
                           )}
+                        </div>
+                        <div className="rounded-xl border border-neutral bg-white px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+                          <span className="text-textSecondary">Giá sàn tự tính · {floorPricePercent}% giá mới:</span>
+                          <strong data-testid="reconsign-repropose-auto-floor" className="text-sm font-bold font-mono text-text">
+                            {validMoney(reproposePrice) ? money(computedReproposeFloor) : '—'}
+                          </strong>
                         </div>
                       </div>
                     )}
@@ -522,7 +776,7 @@ function Negotiation({ sku }) {
                         id="reconsign-counter-note"
                         rows={3}
                         value={counterNote}
-                        disabled={resource.busy}
+                        disabled={resource.busy || isCounterLockedByOther}
                         onChange={(e) => setCounterNote(e.target.value)}
                         placeholder={
                           counterAction === 'KEEP'
@@ -538,10 +792,16 @@ function Negotiation({ sku }) {
                       )}
                     </div>
 
+                    {!counterAction && !isCounterLockedByOther && (
+                      <p className="text-xs text-textSecondary">
+                        Vui lòng chọn một phương án phản hồi trước khi gửi.
+                      </p>
+                    )}
+
                     <Button
                       type="submit"
                       loading={resource.busy}
-                      disabled={resource.busy || !isReproposePriceValid || !isReproposeFloorValid || isKeepNoteMissing}
+                      disabled={resource.busy || isCounterLockedByOther || !counterAction || !isReproposePriceValid || isKeepNoteMissing}
                     >
                       Gửi phản hồi cho Member
                     </Button>
@@ -555,7 +815,7 @@ function Negotiation({ sku }) {
                 </div>
               </Card>
             ) : (
-              <Card title={waiting ? 'ĐÃ GỬI ĐỀ XUẤT · CHỜ MEMBER XÁC NHẬN QUA APP' : 'Đang thương lượng giá mới'}>
+              <Card title={waiting ? 'ĐÃ GỬI ĐỀ XUẤT · CHỜ MEMBER XÁC NHẬN QUA APP' : 'Đề xuất giá mới'}>
                 {!eligible && !waiting && (
                   <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
                     Chưa có yêu cầu đủ điều kiện đề xuất giá. Nếu đã gửi đề xuất, vui lòng chờ Member xác nhận qua app và tải lại.
@@ -574,11 +834,7 @@ function Negotiation({ sku }) {
                       disabled={!eligible || resource.busy}
                       onChange={(event) => {
                         dirty.current = true;
-                        const next = parseVndDigits(event.target.value);
-                        setProposedPrice(next);
-                        if (!floorDirty.current && next) {
-                          setProposedFloorPrice(String(Math.round(Number(next) * (floorPricePercent / 100))));
-                        }
+                        setProposedPrice(parseVndDigits(event.target.value));
                       }}
                       className="w-full text-2xl font-mono p-3 rounded-xl border border-neutral disabled:bg-background"
                     />
@@ -587,28 +843,17 @@ function Negotiation({ sku }) {
                         {priceError}
                       </p>
                     )}
-                  </div>
-                  <div>
-                    <label htmlFor="reconsign-floor-price" className="block font-semibold mb-2">
-                      Giá sàn đề xuất
-                    </label>
-                    <input
-                      id="reconsign-floor-price"
-                      type="text"
-                      inputMode="numeric"
-                      value={formatVndDigits(proposedFloorPrice)}
-                      disabled={!eligible || resource.busy}
-                      onChange={(event) => {
-                        floorDirty.current = true;
-                        setProposedFloorPrice(parseVndDigits(event.target.value));
-                      }}
-                      className="w-full text-lg font-mono p-2.5 rounded-xl border border-neutral disabled:bg-background"
-                    />
-                    {floorError && (
-                      <p role="alert" className="mt-1.5 text-xs font-medium text-[#C62828]">
-                        {floorError}
+                    {isPriceValid && estimateMemberPayout(proposedPrice) != null && (
+                      <p data-testid="reconsign-member-payout" className="mt-1.5 text-xs text-textSecondary">
+                        Member nhận khoảng <strong className="text-text">{money(estimateMemberPayout(proposedPrice))}</strong> nếu bán ở kỳ 1
                       </p>
                     )}
+                  </div>
+                  <div className="rounded-xl border border-neutral bg-[#F8FAF8] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-textSecondary">Giá sàn tự tính · {floorPricePercent}% giá đề xuất:</span>
+                    <strong data-testid="reconsign-auto-floor" className="text-sm font-bold font-mono text-text">
+                      {isPriceValid ? money(computedDefaultFloor) : '—'}
+                    </strong>
                   </div>
                   <div>
                     <label htmlFor="reconsign-moderator-note" className="block font-semibold mb-2">
@@ -628,7 +873,7 @@ function Negotiation({ sku }) {
                       Đang chờ Member phản hồi qua app. Web tự kiểm tra trạng thái mỗi 30 giây.
                     </p>
                   ) : (
-                    <Button type="submit" loading={resource.busy} disabled={!eligible || resource.busy || !isPriceValid || !isFloorValid}>
+                    <Button type="submit" loading={resource.busy} disabled={!eligible || resource.busy || !isPriceValid}>
                       Gửi đề xuất giá mới cho Member
                     </Button>
                   )}
@@ -679,10 +924,91 @@ function Negotiation({ sku }) {
         </div>
       )}
 
+      {confirmPayload && (
+        <Modal
+          isOpen={Boolean(confirmPayload)}
+          onClose={() => { if (!resource.busy) setConfirmPayload(null); }}
+          title={confirmPayload.title}
+          size="md"
+        >
+          <div className="space-y-4 text-sm">
+            <p className="text-xs text-textSecondary">
+              Vui lòng kiểm tra kỹ mức giá trước khi gửi tới Member qua ứng dụng:
+            </p>
+            <div className="rounded-xl border border-neutral bg-[#FAFBF9] p-4 space-y-2">
+              <div className="flex justify-between gap-2">
+                <span className="text-textSecondary">Phương án</span>
+                <strong className="text-text text-right">{confirmPayload.actionLabel}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-textSecondary">Giá bán</span>
+                <strong className="text-base font-mono text-primary">
+                  {confirmPayload.agreedPrice != null ? money(confirmPayload.agreedPrice) : '—'}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-textSecondary">Giá sàn</span>
+                <strong className="font-mono text-text">
+                  {confirmPayload.floorPrice != null ? money(confirmPayload.floorPrice) : '—'}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-textSecondary">Hạn Member trả lời</span>
+                <strong className="text-text text-right">
+                  {confirmPayload.confirmDays} ngày (dự kiến {date(confirmPayload.estimatedDeadlineIso)})
+                </strong>
+              </div>
+              {confirmPayload.agreedPrice != null && estimateMemberPayout(confirmPayload.agreedPrice) != null && (
+                <div className="flex justify-between gap-2 pt-1 border-t border-neutral">
+                  <span className="text-textSecondary">Dự kiến Member nhận (kỳ 1)</span>
+                  <strong className="text-text">
+                    Member nhận khoảng {money(estimateMemberPayout(confirmPayload.agreedPrice))} nếu bán ở kỳ 1
+                  </strong>
+                </div>
+              )}
+              {confirmPayload.note && (
+                <div className="pt-1 border-t border-neutral">
+                  <span className="block text-xs text-textSecondary">Ghi chú gửi Member</span>
+                  <p className="text-xs text-text mt-0.5 whitespace-pre-wrap">{confirmPayload.note}</p>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={resource.busy}
+                onClick={() => setConfirmPayload(null)}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                loading={resource.busy}
+                onClick={handleConfirmSubmit}
+              >
+                {confirmPayload.confirmButtonLabel}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {showReceipt && receiptId && (
         <Modal isOpen onClose={() => setShowReceipt(false)} title="Biên nhận ký gửi lại" size="lg">
           <ReceiptPanel receiptId={receiptId} />
         </Modal>
+      )}
+
+      {lightboxIndex !== null && lightboxImages.length > 0 && (
+        <ImageLightbox
+          isOpen={lightboxIndex !== null}
+          onClose={() => setLightboxIndex(null)}
+          images={lightboxImages}
+          initialIndex={lightboxIndex}
+          title={product?.name || sku}
+        />
       )}
     </Page>
   );

@@ -236,7 +236,7 @@ export default function PackingOrdersPage() {
       onSuccess: () => window.dispatchEvent(new Event('warehouse:changed')),
       onError: (err) => {
         if (err?.status === 409 || err?.code === 'QUEUE_ITEM_ALREADY_CLAIMED') {
-          setClaimError('Công việc đã được nhân viên khác nhận trước. Hệ thống đã làm mới danh sách.');
+          setClaimError('Việc này đang do người khác xử lý');
         } else {
           setClaimError(err?.message || 'Không thể nhận việc. Vui lòng thử lại.');
         }

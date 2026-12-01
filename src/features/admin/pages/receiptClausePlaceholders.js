@@ -29,7 +29,7 @@ export const RECEIPT_PLACEHOLDERS = [
     editorToken: '[Tỷ lệ đền xuống cấp]',
     sample: '50%',
     sampleLabel: '50%',
-    desc: 'Tỷ lệ đền bù khi hàng xuống cấp, tính trên giá bán hiện tại',
+    desc: 'Tỷ lệ đền bù khi nhận lại hàng xuống cấp, tính trên số tiền lẽ ra được hưởng (giá bán trừ hoa hồng)',
   },
 ];
 

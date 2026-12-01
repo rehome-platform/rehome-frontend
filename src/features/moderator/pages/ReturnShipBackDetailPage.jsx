@@ -4,6 +4,7 @@ import Button from '../../../components/common/Button.jsx';
 import { ZoomableImage } from '../../../components/common/ImageLightbox.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { notifyWarehouseChanged, useResource } from '../hooks/warehouseHooks.jsx';
+import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from '../models/warehouseModel.js';
 import { isShipBackDeadlineNear } from '../models/queueModel.js';
 import returnService from '../services/returnApi.js';
 import { Page, Card, ResourceState, date, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
@@ -106,14 +107,21 @@ export default function ReturnShipBackDetailPage() {
       toast.success(`Đã tạo vận đơn GHN ${res?.shipBackTrackingCode || res?.ghnTrackingCode || ''} và rời khỏi hàng đợi.`);
       detailResource.refresh();
     } catch (err) {
-      const msg =
-        err?.code === 'RETURN_SHIP_BACK_PAYMENT_IN_PROGRESS'
-          ? (err?.message || 'Người mua đang có giao dịch VNPay chưa xác nhận. Vui lòng kiểm tra trạng thái thanh toán.')
-          : err?.status === 502 || /GHN/i.test(String(err?.code || ''))
-            ? 'GHN chưa tạo được vận đơn, thử lại'
-            : (err?.message || 'Không thể tạo vận đơn GHN.');
-      setShipError(msg);
-      toast.error(msg);
+      if (isQueueAlreadyClaimedError(err)) {
+        setShipError(QUEUE_ALREADY_CLAIMED_MESSAGE);
+        toast.error(QUEUE_ALREADY_CLAIMED_MESSAGE);
+        notifyWarehouseChanged(['queue:', 'returns:']);
+        detailResource.refresh();
+      } else {
+        const msg =
+          err?.code === 'RETURN_SHIP_BACK_PAYMENT_IN_PROGRESS'
+            ? (err?.message || 'Người mua đang có giao dịch VNPay chưa xác nhận. Vui lòng kiểm tra trạng thái thanh toán.')
+            : err?.status === 502 || /GHN/i.test(String(err?.code || ''))
+              ? 'GHN chưa tạo được vận đơn, thử lại'
+              : (err?.message || 'Không thể tạo vận đơn GHN.');
+        setShipError(msg);
+        toast.error(msg);
+      }
     } finally {
       setSubmitting(false);
     }

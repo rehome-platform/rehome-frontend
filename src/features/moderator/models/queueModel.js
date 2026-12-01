@@ -1,4 +1,5 @@
 import { ownsClaim } from './memberModel.js';
+import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from './warehouseTransportModel.js';
 import { OVERDUE_THRESHOLD_HOURS } from '../pages/ConsignmentQueuePage.config.js';
 
 export function queueListCacheKey(type, claim = '', page = 0) {
@@ -141,8 +142,8 @@ export function sortQueueItemsNewestFirst(items) {
 }
 
 export function queueActionError(error) {
-  if (error.status === 409 || error.code === 'QUEUE_ITEM_ALREADY_CLAIMED') {
-    return 'Công việc đã được người khác nhận trước. Hệ thống đã tải lại danh sách mới nhất.';
+  if (isQueueAlreadyClaimedError(error) || error.status === 409) {
+    return QUEUE_ALREADY_CLAIMED_MESSAGE;
   }
   if (error.status === 403 || error.code === 'QUEUE_ITEM_NOT_CLAIMED_BY_YOU') {
     return 'Bạn không có quyền nhả việc do nhân viên khác đang nhận.';

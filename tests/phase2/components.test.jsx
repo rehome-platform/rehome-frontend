@@ -391,7 +391,8 @@ describe('ConsignmentQueuePage component behaviors', () => {
       fireEvent.click(modalClaimBtn);
     }
 
-    expect(await screen.findByText(/Công việc đã được người khác nhận trước/)).toBeInTheDocument();
+    expect(await screen.findByText('Việc này đang do người khác xử lý')).toBeInTheDocument();
+    expect(screen.queryByText(/QUEUE_ITEM_ALREADY_CLAIMED|ALREADY_CLAIMED/i)).not.toBeInTheDocument();
   });
 
   it('opens release modal and releases task successfully', async () => {
@@ -1083,6 +1084,8 @@ describe('ConsignmentDetailPage component behaviors', () => {
         totalElements: 1,
         totalPages: 1,
       });
+
+      vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
 
       vi.spyOn(endTermService, 'read').mockResolvedValue(unclaimedItem);
 

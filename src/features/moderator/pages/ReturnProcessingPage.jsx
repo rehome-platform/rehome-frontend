@@ -46,8 +46,58 @@ export default function ReturnProcessingPage() {
   const canReviewShortcuts =
     model.viewMode === 'REVIEW' &&
     model.selectedItem?.status === 'PENDING_APPROVAL' &&
+    !model.isClaimedByOther &&
     !model.sections.ReturnRejectDialog?.isRejectModalOpen &&
     !model.sections.ReturnCompareDialog?.isCompareModalOpen;
+
+  const renderReturnClaimBanner = () => {
+    if (!model.isSelectedOpen) return null;
+    if (!model.selectedItem?.claimedBy && !model.selectedItem?.queueItemId) return null;
+    return (
+      <div
+        role={model.isClaimedByOther ? 'note' : 'status'}
+        data-testid="return-claim-banner"
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs ${
+          model.isClaimedByOther
+            ? 'border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]'
+            : model.isReturnOwnedByMe
+              ? 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]'
+              : 'border-neutral bg-surface text-textSecondary'
+        }`}
+      >
+        <span className="font-medium">
+          {model.isClaimedByOther
+            ? 'Moderator khác đang phụ trách yêu cầu trả hàng này. Bạn chỉ có thể xem.'
+            : model.isReturnOwnedByMe
+              ? 'Bạn đang phụ trách yêu cầu trả hàng này. Nếu bận có thể nhả việc (hệ thống tự nhả sau 48 giờ).'
+              : 'Chưa có ai nhận xử lý yêu cầu trả hàng này.'}
+        </span>
+        <div className="flex items-center gap-2">
+          {!model.selectedItem?.claimedBy && model.selectedItem?.queueItemId && (
+            <Button
+              type="button"
+              size="sm"
+              loading={model.claimingReturn}
+              onClick={model.handleClaimReturn}
+            >
+              Nhận việc
+            </Button>
+          )}
+          {model.isReturnOwnedByMe && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={model.releasingReturn}
+              onClick={model.handleReleaseReturn}
+            >
+              Nhả việc
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   useModerationShortcuts({
     enabled: model.viewMode === 'REVIEW' || model.viewMode === 'INSPECT',
@@ -184,6 +234,8 @@ export default function ReturnProcessingPage() {
               </div>
             </div>
 
+            {renderReturnClaimBanner()}
+
             {/* Bố cục 2 cột TH-02 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Cột trái (7 cols): Người mua nói gì & Ảnh */}
@@ -223,6 +275,8 @@ export default function ReturnProcessingPage() {
                 HÀNG VỀ {model.selectedItem.stockInDate || 'Hôm nay'}
               </span>
             </div>
+
+            {renderReturnClaimBanner()}
 
             {/* Bố cục 2 cột TH-03 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
