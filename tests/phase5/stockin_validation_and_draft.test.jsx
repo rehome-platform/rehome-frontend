@@ -1,0 +1,201 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../src/context/ToastContext.jsx';
+import StockInForm, { buildStockInDraftKey } from '../../src/features/moderator/components/StockInForm.jsx';
+import {
+  catalogService,
+  consignmentService,
+  inventoryService,
+} from '../../src/features/moderator/services/warehouseApi.js';
+
+vi.mock('../../src/context/AuthContext.jsx', () => ({
+  useAuth: () => ({
+    isAuthenticated: true,
+    user: { id: 'mod-draft-1', accountId: 'mod-draft-1', role: 'MODERATOR', warehouseId: 'wh-q7' },
+  }),
+}));
+
+function Wrapper({ children }) {
+  return (
+    <MemoryRouter>
+      <ToastProvider>
+        <Phase2Provider>{children}</Phase2Provider>
+      </ToastProvider>
+    </MemoryRouter>
+  );
+}
+
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.spyOn(catalogService, 'list').mockResolvedValue({
+    categories: [{ id: 'cat-1', name: 'Áo khoác', tryonSlot: 'TOP', hidden: false }],
+    brands: [{ id: 'brand-1', name: 'Zara', hidden: false }],
+  });
+  vi.spyOn(consignmentService, 'receipt').mockResolvedValue({
+    id: 'rcpt-draft-1',
+    confirmedAt: '2026-12-01T08:00:00Z',
+    agreedPrice: 450000,
+    conditionNote: 'Tốt 95%',
+  });
+  vi.spyOn(consignmentService, 'read').mockResolvedValue(null);
+});
+
+afterEach(() => {
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe('StockInForm required-field indicators, missing-field hint, and reload draft persistence', () => {
+  it('shows exact missing required fields when submit button is disabled and allows empty Mô tả bán hàng', async () => {
+    vi.spyOn(inventoryService, 'upload').mockResolvedValue({
+      url: 'https://cdn.rehome.test/jacket.jpg',
+    });
+    const user = userEvent.setup();
+
+    render(
+      <StockInForm receipt={{ id: 'rcpt-draft-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 450000 }} />,
+      { wrapper: Wrapper },
+    );
+
+    const submitBtn = screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' });
+    const reason = await screen.findByTestId('stockin-disabled-reason');
+    await waitFor(() => {
+      expect(reason).toHaveTextContent(/Tên sản phẩm/);
+      expect(reason).toHaveTextContent(/Danh mục/);
+      expect(reason).toHaveTextContent(/Thương hiệu/);
+      expect(reason).toHaveTextContent(/Ảnh sản phẩm/);
+    });
+    expect(reason).not.toHaveTextContent(/Mô tả bán hàng/);
+    expect(submitBtn).toBeDisabled();
+
+    // Fill name, category, upload photo, leave Mô tả bán hàng empty and Thương hiệu unselected
+    await user.type(screen.getByLabelText('Tên sản phẩm'), 'Áo khoác kaki');
+    await user.selectOptions(screen.getByLabelText('Danh mục'), 'cat-1');
+    const file = new File(['img'], 'jacket.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText('Ảnh sản phẩm'), file);
+    await screen.findByText('jacket.jpg · Đã tải ảnh gốc');
+
+    // Hint now clearly pinpoints ONLY Thương hiệu
+    expect(screen.getByTestId('stockin-disabled-reason')).toHaveTextContent(
+      'Chưa thể nhập kho — vui lòng bổ sung trường bắt buộc: Thương hiệu.',
+    );
+    expect(submitBtn).toBeDisabled();
+
+    // Select Thương hiệu -> button enables even with empty Mô tả bán hàng and hint disappears
+    await user.selectOptions(screen.getByLabelText('Thương hiệu'), 'brand-1');
+    expect(submitBtn).toBeEnabled();
+    expect(screen.queryByTestId('stockin-disabled-reason')).not.toBeInTheDocument();
+  });
+
+  it('persists form inputs and uploaded photos across reload (unmount/remount) and clears draft after successful stock-in', async () => {
+    vi.spyOn(inventoryService, 'upload').mockResolvedValue({
+      url: 'https://cdn.rehome.test/restored-jacket.jpg',
+    });
+    const createSpy = vi.spyOn(inventoryService, 'create').mockResolvedValue({
+      id: 'Q7-AK-009999',
+      sku: 'Q7-AK-009999',
+      name: 'Áo khoác dạ Zara',
+      status: 'ON_SALE',
+    });
+    const user = userEvent.setup();
+
+    const firstRender = render(
+      <StockInForm receipt={{ id: 'rcpt-draft-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 450000 }} />,
+      { wrapper: Wrapper },
+    );
+
+    await user.type(await screen.findByLabelText('Tên sản phẩm'), 'Áo khoác dạ Zara');
+    await user.type(screen.getByLabelText('Size'), 'M');
+    await user.selectOptions(screen.getByLabelText('Danh mục'), 'cat-1');
+    await user.selectOptions(screen.getByLabelText('Thương hiệu'), 'brand-1');
+    await user.selectOptions(screen.getByLabelText('Màu sắc'), 'Khác');
+    await user.type(screen.getByLabelText('Nhập màu sắc khác'), 'Xanh rêu');
+    await user.type(screen.getByLabelText('Mô tả bán hàng'), 'Form rộng, vải dày dặn');
+
+    const file = new File(['img'], 'restored-jacket.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText('Ảnh sản phẩm'), file);
+    await screen.findByText('restored-jacket.jpg · Đã tải ảnh gốc');
+
+    // Simulate browser reload by unmounting and remounting fresh StockInForm
+    firstRender.unmount();
+
+    render(
+      <StockInForm receipt={{ id: 'rcpt-draft-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 450000 }} />,
+      { wrapper: Wrapper },
+    );
+
+    expect(await screen.findByTestId('stockin-draft-restored')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tên sản phẩm')).toHaveValue('Áo khoác dạ Zara');
+    expect(screen.getByLabelText('Size')).toHaveValue('M');
+    expect(screen.getByLabelText('Danh mục')).toHaveValue('cat-1');
+    expect(screen.getByLabelText('Thương hiệu')).toHaveValue('brand-1');
+    expect(screen.getByLabelText('Màu sắc')).toHaveValue('Khác');
+    expect(screen.getByLabelText('Nhập màu sắc khác')).toHaveValue('Xanh rêu');
+    expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue('Form rộng, vải dày dặn');
+    expect(screen.getByAltText('restored-jacket.jpg')).toHaveAttribute(
+      'src',
+      'https://cdn.rehome.test/restored-jacket.jpg',
+    );
+
+    const submitBtn = screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' });
+    await waitFor(() => expect(submitBtn).toBeEnabled());
+    await user.click(submitBtn);
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          receiptId: 'rcpt-draft-1',
+          name: 'Áo khoác dạ Zara',
+          size: 'M',
+          categoryId: 'cat-1',
+          brandId: 'brand-1',
+          color: 'Xanh rêu',
+          description: 'Form rộng, vải dày dặn',
+          photoUrls: ['https://cdn.rehome.test/restored-jacket.jpg'],
+        }),
+        expect.anything(),
+      );
+    });
+
+    const draftKey = buildStockInDraftKey({ userId: 'mod-draft-1', warehouseId: 'wh-q7' }, 'rcpt-draft-1');
+    expect(sessionStorage.getItem(draftKey)).toBeNull();
+  });
+
+  it('allows clearing a restored draft via "Xóa bản nháp"', async () => {
+    const draftKey = buildStockInDraftKey({ userId: 'mod-draft-1', warehouseId: 'wh-q7' }, 'rcpt-draft-1');
+    sessionStorage.setItem(
+      draftKey,
+      JSON.stringify({
+        name: 'Bản nháp cũ',
+        size: 'L',
+        categoryId: 'cat-1',
+        slotFilter: 'ALL',
+        brandId: 'brand-1',
+        colorSelect: 'Đen',
+        customColor: '',
+        description: 'Ghi chú nháp',
+        photos: ['https://cdn.rehome.test/old.jpg'],
+      }),
+    );
+
+    render(
+      <StockInForm receipt={{ id: 'rcpt-draft-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 450000 }} />,
+      { wrapper: Wrapper },
+    );
+
+    expect(await screen.findByTestId('stockin-draft-restored')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tên sản phẩm')).toHaveValue('Bản nháp cũ');
+    expect(screen.getByAltText('old.jpg')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa bản nháp' }));
+
+    expect(screen.queryByTestId('stockin-draft-restored')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Tên sản phẩm')).toHaveValue('');
+    expect(screen.queryByAltText('old.jpg')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem(draftKey)).toBeNull();
+  });
+});
