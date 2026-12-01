@@ -104,7 +104,10 @@ export default function ConsignmentQueuePage() {
         </div>
       )}
 
-      <ResourceState resource={model.resource} empty={!model.filteredItems.length} />
+      <ResourceState
+        resource={{ ...model.resource, error: model.resource.actionError ? null : model.resource.error }}
+        empty={!model.filteredItems.length}
+      />
       {model.focusedQueueId && model.resource.data != null && !model.resource.loading && !model.resource.error &&
         !model.filteredItems.some((item) => item.queueId === model.focusedQueueId) && (
           <p role="status">Công việc không còn trong hàng đợi hiện tại</p>

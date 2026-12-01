@@ -9,6 +9,7 @@ import { useModerationShortcuts } from '../hooks/useModerationShortcuts.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { formatDateTime, formatDate } from '../../../utils/formatters.js';
 import { DEFAULT_STALE_TIME_MS, useModeratorCache } from '../hooks/warehouseHooks.jsx';
+import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from '../models/warehouseModel.js';
 
 const STATUS_OPTIONS = [
   { value: 'PENDING', label: 'Chờ xử lý' },
@@ -340,7 +341,19 @@ export default function ViolationReportsPage() {
       await loadDetail(selectedReport.id);
     } catch (err) {
       console.error('Lỗi khi xử lý báo cáo vi phạm:', err);
-      toast.error(err?.message || 'Có lỗi xảy ra khi xử lý báo cáo.');
+      if (isQueueAlreadyClaimedError(err)) {
+        setConfirmDestructiveOpen(false);
+        toast.error(QUEUE_ALREADY_CLAIMED_MESSAGE);
+        listCacheRef.current = {};
+        cache?.invalidate(['violation-reports:', 'queue:']);
+        if (selectedReport?.id) {
+          delete detailsCacheRef.current[selectedReport.id];
+          await loadDetail(selectedReport.id);
+        }
+        await loadReports(statusFilter, typeFilter, { force: true, silent: true });
+      } else {
+        toast.error(err?.message || 'Có lỗi xảy ra khi xử lý báo cáo.');
+      }
     } finally {
       setSubmitting(false);
     }

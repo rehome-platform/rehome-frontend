@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { orgVerificationService } from "../services/orgVerificationApi.js";
 import { useToast } from "../../../context/ToastContext.jsx";
 import { DEFAULT_STALE_TIME_MS, useModeratorCache } from "./warehouseHooks.jsx";
+import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from "../models/warehouseModel.js";
 
 const ORG_QUEUE_CACHE_KEY = 'verifications:queue';
 const ORG_EXISTING_CACHE_KEY = 'verifications:existing';
@@ -343,8 +344,14 @@ export function useOrgVerification() {
       fetchExistingOrgs({}, { force: true });
     } catch (err) {
       console.error('Lỗi khi xác thực tổ chức:', err);
-      const serverMsg = err?.message || err?.response?.data?.message;
-      notify('error', serverMsg ? `Có lỗi xảy ra khi xác thực tổ chức:\n${serverMsg}` : 'Có lỗi xảy ra khi xác thực tổ chức.');
+      if (isQueueAlreadyClaimedError(err)) {
+        notify('error', QUEUE_ALREADY_CLAIMED_MESSAGE);
+        cache?.invalidate(['queue:', 'verifications:']);
+        await loadData({ force: true });
+      } else {
+        const serverMsg = err?.message || err?.response?.data?.message;
+        notify('error', serverMsg ? `Có lỗi xảy ra khi xác thực tổ chức:\n${serverMsg}` : 'Có lỗi xảy ra khi xác thực tổ chức.');
+      }
     } finally {
       setApprovingOrg(false);
     }
@@ -379,8 +386,15 @@ export function useOrgVerification() {
       notify('success', 'Đã từ chối hồ sơ kèm hướng dẫn bổ sung giấy tờ!');
     } catch (err) {
       console.error('Lỗi khi từ chối hồ sơ:', err);
-      const serverMsg = err?.message || err?.response?.data?.message;
-      notify('error', serverMsg ? `Có lỗi xảy ra khi từ chối hồ sơ:\n${serverMsg}` : 'Có lỗi xảy ra khi từ chối hồ sơ.');
+      if (isQueueAlreadyClaimedError(err)) {
+        setIsRejectModalOpen(false);
+        notify('error', QUEUE_ALREADY_CLAIMED_MESSAGE);
+        cache?.invalidate(['queue:', 'verifications:']);
+        await loadData({ force: true });
+      } else {
+        const serverMsg = err?.message || err?.response?.data?.message;
+        notify('error', serverMsg ? `Có lỗi xảy ra khi từ chối hồ sơ:\n${serverMsg}` : 'Có lỗi xảy ra khi từ chối hồ sơ.');
+      }
     } finally {
       setRejectingOrg(false);
     }
@@ -406,8 +420,14 @@ export function useOrgVerification() {
       return true;
     } catch (err) {
       console.error('Lỗi khi duyệt đổi pháp lý:', err);
-      const serverMsg = err?.message || err?.response?.data?.message;
-      notify('error', serverMsg ? `Có lỗi xảy ra khi duyệt đổi pháp lý:\n${serverMsg}` : 'Có lỗi xảy ra khi duyệt đổi pháp lý.');
+      if (isQueueAlreadyClaimedError(err)) {
+        notify('error', QUEUE_ALREADY_CLAIMED_MESSAGE);
+        cache?.invalidate(['queue:', 'verifications:']);
+        await loadData({ force: true });
+      } else {
+        const serverMsg = err?.message || err?.response?.data?.message;
+        notify('error', serverMsg ? `Có lỗi xảy ra khi duyệt đổi pháp lý:\n${serverMsg}` : 'Có lỗi xảy ra khi duyệt đổi pháp lý.');
+      }
       return false;
     }
   };
@@ -432,8 +452,14 @@ export function useOrgVerification() {
       return true;
     } catch (err) {
       console.error('Lỗi khi từ chối đổi pháp lý:', err);
-      const serverMsg = err?.message || err?.response?.data?.message;
-      notify('error', serverMsg ? `Có lỗi xảy ra khi từ chối đổi pháp lý:\n${serverMsg}` : 'Có lỗi xảy ra khi từ chối đổi pháp lý.');
+      if (isQueueAlreadyClaimedError(err)) {
+        notify('error', QUEUE_ALREADY_CLAIMED_MESSAGE);
+        cache?.invalidate(['queue:', 'verifications:']);
+        await loadData({ force: true });
+      } else {
+        const serverMsg = err?.message || err?.response?.data?.message;
+        notify('error', serverMsg ? `Có lỗi xảy ra khi từ chối đổi pháp lý:\n${serverMsg}` : 'Có lỗi xảy ra khi từ chối đổi pháp lý.');
+      }
       return false;
     }
   };

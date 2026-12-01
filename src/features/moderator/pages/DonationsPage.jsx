@@ -8,7 +8,7 @@ import { useToast } from '../../../context/ToastContext.jsx';
 import PhotoUpload from '../components/PhotoUpload.jsx';
 import { CAMPAIGN_STATUS_LABELS, donationService, isCampaignActive } from '../services/donationApi.js';
 import { STATIC_STALE_TIME_MS, useModeratorCache, useResource } from '../hooks/warehouseHooks.jsx';
-import { normalizeError } from '../models/warehouseModel.js';
+import { isQueueAlreadyClaimedError, normalizeError, QUEUE_ALREADY_CLAIMED_MESSAGE } from '../models/warehouseModel.js';
 import { Page, Card, ResourceState, date } from '../components/WarehouseUi.jsx';
 import { formatWarehouseDisplayName } from '../../../utils/formatters.js';
 
@@ -383,7 +383,10 @@ export default function DonationsPage() {
       }
     } catch (err) {
       const normalized = normalizeError(err);
-      if (normalized.status === 400) {
+      if (isQueueAlreadyClaimedError(normalized)) {
+        setHandoverError(QUEUE_ALREADY_CLAIMED_MESSAGE);
+        donationsResource.refresh();
+      } else if (normalized.status === 400) {
         setHandoverError('Danh sách không hợp lệ (có lượt đã bàn giao hoặc khác chiến dịch). Tải lại rồi chọn lại.');
         donationsResource.refresh();
       } else {
@@ -465,9 +468,15 @@ export default function DonationsPage() {
       onHoldDonationsResource.refresh();
       donationsResource.refresh();
     } catch (err) {
-      const beMessage = err?.response?.data?.message || err?.message;
       const normalized = normalizeError(err);
-      setReassignError(beMessage || normalized.message || 'Không thể chuyển sang chiến dịch khác.');
+      if (isQueueAlreadyClaimedError(normalized)) {
+        setReassignError(QUEUE_ALREADY_CLAIMED_MESSAGE);
+        onHoldDonationsResource.refresh();
+        donationsResource.refresh();
+      } else {
+        const beMessage = err?.response?.data?.message || err?.message;
+        setReassignError(beMessage || normalized.message || 'Không thể chuyển sang chiến dịch khác.');
+      }
     } finally {
       setReassigning(false);
     }

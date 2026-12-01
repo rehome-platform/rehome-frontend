@@ -44,6 +44,8 @@ export function useConsignmentQueue() {
       const msg = queueActionError(resource.actionError);
       setClaimTarget(null);
       setReleaseTarget(null);
+      setWithdrawalCheckTarget(null);
+      setDetailTarget(null);
       setFeedback({ type: 'error', message: msg });
       resource.clearActionError();
     }

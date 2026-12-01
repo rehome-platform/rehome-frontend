@@ -107,8 +107,7 @@ export default function WarehouseHomePage() {
     if (conflictError) {
       setFeedback({
         type: 'error',
-        message:
-          'Công việc đã được người khác nhận trước. Hệ thống đã tải lại dữ liệu mới nhất.',
+        message: 'Việc này đang do người khác xử lý',
       });
     }
   }, [conflictError]);

@@ -10,7 +10,7 @@ import React, {
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { isFixtureMode } from '../config/warehouseContract.js';
 import { formatWarehouseDisplayName } from '../../../utils/formatters.js';
-import { normalizeError, warehouseOf } from '../models/warehouseModel.js';
+import { isQueueAlreadyClaimedError, normalizeError, warehouseOf } from '../models/warehouseModel.js';
 import {
   DEFAULT_STALE_TIME_MS,
   SHORT_STALE_TIME_MS,
@@ -398,7 +398,17 @@ export function useResource(
         }
         setState({ data: null, loading: false, isFetching: false, error: null });
       }
-      if (normalized.status === 409) refresh();
+      if (normalized.status === 409 || isQueueAlreadyClaimedError(normalized)) {
+        if (sessionCache) {
+          if (cacheKey) sessionCache.invalidate(cacheKey);
+          if (invalidatePrefixes) sessionCache.invalidate(invalidatePrefixes);
+          if (callPrefixes) sessionCache.invalidate(callPrefixes);
+        }
+        refresh();
+        if (isQueueAlreadyClaimedError(normalized)) {
+          notifyWarehouseChanged(callPrefixes || invalidatePrefixes || null);
+        }
+      }
       if (
         (!normalized.status || normalized.status >= 500) &&
         !['CONTRACT_BLOCKED', 'OPERATION_UNSUPPORTED'].includes(normalized.code)
