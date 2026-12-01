@@ -84,6 +84,8 @@ export const inventoryService = {
               ...(request.counteredAt || request.counterOfferedAt ? { counteredAt: request.counteredAt || request.counterOfferedAt } : {}),
               ...(request.decidedAt ? { decidedAt: request.decidedAt } : {}),
               ...(request.proposalDeadline ? { proposalDeadline: request.proposalDeadline } : {}),
+              ...(request.moderatorResponseDeadline ? { moderatorResponseDeadline: request.moderatorResponseDeadline } : {}),
+              ...(typeof request.overdue === 'boolean' ? { overdue: request.overdue } : {}),
               ...(Array.isArray(request.negotiationHistory) ? { negotiationHistory: request.negotiationHistory } : {}),
             } : {})
           }, item.sku));
@@ -352,6 +354,8 @@ async function termExpiredRows(options, includeTerminal) {
         ...(request.counteredAt || request.counterOfferedAt ? { counteredAt: request.counteredAt || request.counterOfferedAt } : {}),
         ...(request.decidedAt ? { decidedAt: request.decidedAt } : {}),
         ...(request.proposalDeadline ? { proposalDeadline: request.proposalDeadline } : {}),
+        ...(request.moderatorResponseDeadline ? { moderatorResponseDeadline: request.moderatorResponseDeadline } : {}),
+        ...(typeof request.overdue === 'boolean' ? { overdue: request.overdue } : {}),
         ...(Array.isArray(request.negotiationHistory) ? { negotiationHistory: request.negotiationHistory } : {}),
       } : {}),
     }, item.id || item.sku));

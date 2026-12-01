@@ -43,6 +43,7 @@ export const RECONSIGN_STATUS_META = {
 export const RECONSIGN_HISTORY_ACTION_LABELS = {
   PROPOSE: 'Moderator đề xuất giá',
   COUNTER: 'Member trả giá',
+  COUNTER_OFFER: 'Member trả giá',
   ACCEPT: 'Moderator chấp nhận giá Member',
   REPROPOSE: 'Moderator đề xuất giá khác',
   KEEP: 'Moderator giữ nguyên giá cũ',
@@ -79,14 +80,10 @@ export function counterResponseTimestamp(row) {
   return row?.counteredAt || row?.counterOfferedAt || row?.updatedAt || row?.decidedAt || null;
 }
 
-export function isCounterResponseOverdue(row, now = Date.now(), thresholdDays = MODERATOR_RESPONSE_OVERDUE_DAYS) {
+export function isCounterResponseOverdue(row) {
   const status = normalizeReConsignStatus(row?.reConsignStatus);
   if (status !== RECONSIGN_STATUS.COUNTER_OFFERED) return false;
-  const rawTs = counterResponseTimestamp(row);
-  if (!rawTs) return false;
-  const ms = Date.parse(rawTs);
-  if (!Number.isFinite(ms)) return false;
-  return now - ms > thresholdDays * 24 * 3600 * 1000;
+  return row?.overdue === true;
 }
 
 function statusPriority(status) {
