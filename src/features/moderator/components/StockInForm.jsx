@@ -97,6 +97,20 @@ function clearStockInDraft(key) {
   }
 }
 
+function firstNonEmpty(...values) {
+  for (const val of values) {
+    if (typeof val === 'string' && val.trim() !== '') return val;
+  }
+  return '';
+}
+
+function splitColor(rawColor) {
+  const trimmed = String(rawColor || '').trim();
+  if (!trimmed) return { colorSelect: '', customColor: '' };
+  if (COMMON_COLORS.includes(trimmed)) return { colorSelect: trimmed, customColor: '' };
+  return { colorSelect: 'Khác', customColor: trimmed };
+}
+
 export default function StockInForm({ receipt, form, onSuccess }) {
   const toast = useToast();
   const navigate = useNavigate();
@@ -138,32 +152,50 @@ export default function StockInForm({ receipt, form, onSuccess }) {
       receipt?.stockedIn ||
       form?.stockedIn
     );
-    return { productSku, productId, alreadyStockedIn };
+    return { productSku, productId, alreadyStockedIn, currentReceipt, currentForm };
   }, [receiptId, formId]);
   const operation = useResource(async () => null, [], {
     enabled: false,
     invalidatePrefixes: ['consignments:', 'queue:', 'inventory:', 'print-queue:', 'history:'],
   });
 
-  const initialName = receipt?.productName || form?.productName || form?.name || '';
-  const initialSize = receipt?.size || form?.size || '';
-  const initialCategoryId = receipt?.categoryId || form?.categoryId || '';
-  const initialBrandId = receipt?.brandId || form?.brandId || '';
-  const initialColor = (receipt?.color || form?.color || '').trim();
-  const isPresetColor = COMMON_COLORS.includes(initialColor);
-  const initialColorSelect = isPresetColor ? initialColor : initialColor ? 'Khác' : '';
-  const initialCustomColor = isPresetColor ? '' : initialColor;
-  const initialDescription = form?.description || '';
+  const serverForm = verification.data?.currentForm || null;
+  const serverReceipt = verification.data?.currentReceipt || null;
+  const resolvedName = firstNonEmpty(
+    receipt?.productName,
+    serverReceipt?.productName,
+    form?.productName,
+    form?.name,
+    serverForm?.productName,
+    serverForm?.name,
+  );
+  const resolvedSize = firstNonEmpty(receipt?.size, serverReceipt?.size, form?.size, serverForm?.size);
+  const resolvedCategoryId = firstNonEmpty(
+    receipt?.categoryId,
+    serverReceipt?.categoryId,
+    form?.categoryId,
+    serverForm?.categoryId,
+  );
+  const resolvedBrandId = firstNonEmpty(
+    receipt?.brandId,
+    serverReceipt?.brandId,
+    form?.brandId,
+    serverForm?.brandId,
+  );
+  const resolvedColorParts = splitColor(
+    firstNonEmpty(receipt?.color, serverReceipt?.color, form?.color, serverForm?.color),
+  );
+  const resolvedDescription = firstNonEmpty(form?.description, serverForm?.description);
 
-  const initialDefaultsRef = useRef({
-    name: initialName,
-    size: initialSize,
-    categoryId: initialCategoryId,
+  const serverDefaultsRef = useRef({
+    name: resolvedName,
+    size: resolvedSize,
+    categoryId: resolvedCategoryId,
     slotFilter: 'ALL',
-    brandId: initialBrandId,
-    colorSelect: initialColorSelect,
-    customColor: initialCustomColor,
-    description: initialDescription,
+    brandId: resolvedBrandId,
+    colorSelect: resolvedColorParts.colorSelect,
+    customColor: resolvedColorParts.customColor,
+    description: resolvedDescription,
   });
 
   const restoredDraftRef = useRef(undefined);
@@ -171,21 +203,32 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     restoredDraftRef.current = readStockInDraft(draftKey);
   }
   const initialDraft = restoredDraftRef.current;
+  const hasRestoredDraftRef = useRef(Boolean(initialDraft));
+  const hasUserEditedRef = useRef(Boolean(initialDraft));
+  const touchedRef = useRef({
+    name: false,
+    size: false,
+    categoryId: false,
+    slotFilter: false,
+    brandId: false,
+    color: false,
+    description: false,
+  });
 
-  const [name, setName] = useState(() => (initialDraft ? initialDraft.name : initialName));
-  const [size, setSize] = useState(() => (initialDraft ? initialDraft.size : initialSize));
-  const [categoryId, setCategory] = useState(() => (initialDraft ? initialDraft.categoryId : initialCategoryId));
+  const [name, setName] = useState(() => (initialDraft ? initialDraft.name : resolvedName));
+  const [size, setSize] = useState(() => (initialDraft ? initialDraft.size : resolvedSize));
+  const [categoryId, setCategory] = useState(() => (initialDraft ? initialDraft.categoryId : resolvedCategoryId));
   const [slotFilter, setSlotFilter] = useState(() => (initialDraft ? initialDraft.slotFilter : 'ALL'));
-  const [brandId, setBrand] = useState(() => (initialDraft ? initialDraft.brandId : initialBrandId));
+  const [brandId, setBrand] = useState(() => (initialDraft ? initialDraft.brandId : resolvedBrandId));
   const [colorSelect, setColorSelect] = useState(() =>
-    initialDraft ? initialDraft.colorSelect : initialColorSelect
+    initialDraft ? initialDraft.colorSelect : resolvedColorParts.colorSelect
   );
   const [customColor, setCustomColor] = useState(() =>
-    initialDraft ? initialDraft.customColor : initialCustomColor
+    initialDraft ? initialDraft.customColor : resolvedColorParts.customColor
   );
   const effectiveColor = colorSelect === 'Khác' ? customColor : colorSelect;
   const [description, setDescription] = useState(() =>
-    initialDraft ? initialDraft.description : initialDescription
+    initialDraft ? initialDraft.description : resolvedDescription
   );
   const [quickAdd, setQuickAdd] = useState(false);
   const [addedBrand, setAddedBrand] = useState(null);
@@ -196,7 +239,59 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   const [uncertain, setUncertain] = useState(false);
   const [draftRestoredNotice, setDraftRestoredNotice] = useState(() => Boolean(initialDraft));
   const draftClearedOnSuccessRef = useRef(false);
-  const onPhotos = useCallback((urls, pending) => { setPhotos(urls); setPhotosPending(pending); }, []);
+  const hadPhotosRef = useRef((initialDraft?.photos || []).length > 0);
+  const onPhotos = useCallback((urls, pending) => {
+    if (urls.length > 0 || hadPhotosRef.current) {
+      hasUserEditedRef.current = true;
+      hadPhotosRef.current = urls.length > 0 || hadPhotosRef.current;
+    }
+    setPhotos(urls);
+    setPhotosPending(pending);
+  }, []);
+
+  // Hydrate untouched empty fields consistently when full form detail arrives after mount
+  // (e.g. navigated from ConsignmentListPage summary state without brandId/categoryId/description),
+  // while never overwriting user edits or a restored draft.
+  useEffect(() => {
+    serverDefaultsRef.current = {
+      name: resolvedName,
+      size: resolvedSize,
+      categoryId: resolvedCategoryId,
+      slotFilter: 'ALL',
+      brandId: resolvedBrandId,
+      colorSelect: resolvedColorParts.colorSelect,
+      customColor: resolvedColorParts.customColor,
+      description: resolvedDescription,
+    };
+    if (hasRestoredDraftRef.current) return;
+    if (!touchedRef.current.name && resolvedName) {
+      setName((prev) => (prev ? prev : resolvedName));
+    }
+    if (!touchedRef.current.size && resolvedSize) {
+      setSize((prev) => (prev ? prev : resolvedSize));
+    }
+    if (!touchedRef.current.categoryId && resolvedCategoryId) {
+      setCategory((prev) => (prev ? prev : resolvedCategoryId));
+    }
+    if (!touchedRef.current.brandId && resolvedBrandId) {
+      setBrand((prev) => (prev ? prev : resolvedBrandId));
+    }
+    if (!touchedRef.current.color && (resolvedColorParts.colorSelect || resolvedColorParts.customColor)) {
+      setColorSelect((prev) => (prev ? prev : resolvedColorParts.colorSelect));
+      setCustomColor((prev) => (prev ? prev : resolvedColorParts.customColor));
+    }
+    if (!touchedRef.current.description && resolvedDescription) {
+      setDescription((prev) => (prev ? prev : resolvedDescription));
+    }
+  }, [
+    resolvedName,
+    resolvedSize,
+    resolvedCategoryId,
+    resolvedBrandId,
+    resolvedColorParts.colorSelect,
+    resolvedColorParts.customColor,
+    resolvedDescription,
+  ]);
 
   useEffect(() => {
     if (verification.data?.alreadyStockedIn) {
@@ -206,8 +301,8 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   }, [verification.data?.alreadyStockedIn, draftKey]);
 
   useEffect(() => {
-    if (!draftKey || draftClearedOnSuccessRef.current || verification.data?.alreadyStockedIn) return;
-    const defaults = initialDefaultsRef.current;
+    if (!draftKey || !hasUserEditedRef.current || draftClearedOnSuccessRef.current || verification.data?.alreadyStockedIn) return;
+    const defaults = serverDefaultsRef.current;
     const uploadedUrls = photos.filter((url) => typeof url === 'string' && /^https?:\/\//i.test(url.trim()));
     const isModified =
       name !== defaults.name ||
@@ -249,8 +344,20 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   ]);
 
   const handleResetDraft = () => {
-    const defaults = initialDefaultsRef.current;
+    const defaults = serverDefaultsRef.current;
     clearStockInDraft(draftKey);
+    hasRestoredDraftRef.current = false;
+    hasUserEditedRef.current = false;
+    hadPhotosRef.current = false;
+    touchedRef.current = {
+      name: false,
+      size: false,
+      categoryId: false,
+      slotFilter: false,
+      brandId: false,
+      color: false,
+      description: false,
+    };
     setName(defaults.name);
     setSize(defaults.size);
     setCategory(defaults.categoryId);
@@ -267,7 +374,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   };
 
   const categories = (catalog.data?.categories || []).filter(
-    (item) => !item.hidden || (Boolean(initialCategoryId) && item.id === initialCategoryId)
+    (item) => !item.hidden || (Boolean(resolvedCategoryId) && item.id === resolvedCategoryId)
   );
   const hasSlotMetadata = categories.some((item) => Boolean(normalizeTryOnSlot(item)));
   const visibleCategories =
@@ -322,13 +429,18 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   const printUrl = sku => `/moderator/consignments/print-queue?sku=${encodeURIComponent(sku)}`;
 
   const handleSlotFilterChange = (nextSlot) => {
+    touchedRef.current.slotFilter = true;
+    hasUserEditedRef.current = true;
     setSlotFilter(nextSlot);
     if (nextSlot !== 'ALL' && hasSlotMetadata && selectedCategory && normalizeTryOnSlot(selectedCategory) !== nextSlot) {
+      touchedRef.current.categoryId = true;
       setCategory('');
     }
   };
 
   const handleCategoryChange = (nextCategoryId) => {
+    touchedRef.current.categoryId = true;
+    hasUserEditedRef.current = true;
     setCategory(nextCategoryId);
     const chosen = categories.find((item) => item.id === nextCategoryId);
     const chosenSlot = normalizeTryOnSlot(chosen);
@@ -396,8 +508,8 @@ export default function StockInForm({ receipt, form, onSuccess }) {
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Tên sản phẩm" required value={name} onChange={e => setName(e.target.value)} error={errors.name} />
-            <Field label="Size" value={size} onChange={e => setSize(e.target.value)} error={errors.size} />
+            <Field label="Tên sản phẩm" required value={name} onChange={e => { touchedRef.current.name = true; hasUserEditedRef.current = true; setName(e.target.value); }} error={errors.name} />
+            <Field label="Size" value={size} onChange={e => { touchedRef.current.size = true; hasUserEditedRef.current = true; setSize(e.target.value); }} error={errors.size} />
             <Field label="Lọc theo Slot thử đồ AI">
               <select value={slotFilter} onChange={e => handleSlotFilterChange(e.target.value)}>
                 <option value="ALL">Tất cả slot (tự theo danh mục)</option>
@@ -426,7 +538,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
                 )}
               </select>
             </Field>
-            <Field label="Thương hiệu" error={errors.brandId}><select required value={brandId} onChange={e => setBrand(e.target.value)}>
+            <Field label="Thương hiệu" error={errors.brandId}><select required value={brandId} onChange={e => { touchedRef.current.brandId = true; hasUserEditedRef.current = true; setBrand(e.target.value); }}>
               <option value="">Chọn thương hiệu</option>{brands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></Field>
             <Field label="Màu sắc" error={errors.color}>
@@ -434,6 +546,8 @@ export default function StockInForm({ receipt, form, onSuccess }) {
                 value={colorSelect}
                 onChange={e => {
                   const val = e.target.value;
+                  touchedRef.current.color = true;
+                  hasUserEditedRef.current = true;
                   setColorSelect(val);
                   if (val !== 'Khác') {
                     setCustomColor('');
@@ -451,7 +565,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
               <Field
                 label="Nhập màu sắc khác"
                 value={customColor}
-                onChange={e => setCustomColor(e.target.value)}
+                onChange={e => { touchedRef.current.color = true; hasUserEditedRef.current = true; setCustomColor(e.target.value); }}
                 placeholder="Ví dụ: Xanh rêu, Xanh pastel, Bạc ánh kim..."
                 error={errors.color}
               />
@@ -485,7 +599,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
           <Field label="Mô tả bán hàng" error={errors.description}>
             <textarea
               value={description}
-              onChange={e => setDescription(e.target.value)}
+              onChange={e => { touchedRef.current.description = true; hasUserEditedRef.current = true; setDescription(e.target.value); }}
               rows={3}
               placeholder="Không bắt buộc — mô tả chất liệu, kiểu dáng để hiển thị cho người mua..."
             />
@@ -515,6 +629,8 @@ export default function StockInForm({ receipt, form, onSuccess }) {
         </form>
       )}
       {quickAdd && <BrandQuickAddModal isOpen existingBrands={brands} onClose={() => setQuickAdd(false)} onCreated={item => {
+        touchedRef.current.brandId = true;
+        hasUserEditedRef.current = true;
         setAddedBrand(item); setBrand(item.id); catalog.refresh();
       }} />}
     </Card>

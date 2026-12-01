@@ -198,4 +198,88 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
     expect(screen.queryByAltText('old.jpg')).not.toBeInTheDocument();
     expect(sessionStorage.getItem(draftKey)).toBeNull();
   });
+
+  it('hydrates full form detail consistently on first load and never resurrects cleared Mô tả bán hàng after reloads & photo uploads', async () => {
+    vi.spyOn(consignmentService, 'read').mockResolvedValue({
+      id: 'form-seed-1',
+      formId: 'form-seed-1',
+      productName: 'Áo thun Uniqlo AIRism xám',
+      size: 'M',
+      categoryId: 'cat-1',
+      brandId: 'brand-1',
+      description: 'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.',
+    });
+    vi.spyOn(inventoryService, 'upload')
+      .mockResolvedValueOnce({ url: 'https://cdn.rehome.test/p1.jpg' })
+      .mockResolvedValueOnce({ url: 'https://cdn.rehome.test/p2.jpg' });
+    const user = userEvent.setup();
+
+    // Simulate opening from ConsignmentListPage with summary state (missing categoryId/brandId/description)
+    const first = render(
+      <StockInForm
+        receipt={{ id: 'rcpt-draft-1', formId: 'form-seed-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 160000 }}
+        form={{ id: 'form-seed-1', productName: 'Áo thun Uniqlo AIRism xám' }}
+      />,
+      { wrapper: Wrapper },
+    );
+
+    // Untouched fields hydrate consistently once full detail loads
+    await waitFor(() => {
+      expect(screen.getByLabelText('Danh mục')).toHaveValue('cat-1');
+      expect(screen.getByLabelText('Thương hiệu')).toHaveValue('brand-1');
+      expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue(
+        'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.',
+      );
+    });
+
+    // Moderator clears Mô tả bán hàng and uploads first photo
+    await user.clear(screen.getByLabelText('Mô tả bán hàng'));
+    expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue('');
+    await user.upload(screen.getByLabelText('Ảnh sản phẩm'), new File(['1'], 'p1.jpg', { type: 'image/jpeg' }));
+    await screen.findByText('p1.jpg · Đã tải ảnh gốc');
+
+    // Reload #1 -> Mô tả bán hàng stays empty (never overwritten by form.description) and p1.jpg persists
+    first.unmount();
+    const second = render(
+      <StockInForm
+        receipt={{ id: 'rcpt-draft-1', formId: 'form-seed-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 160000 }}
+        form={{
+          id: 'form-seed-1',
+          productName: 'Áo thun Uniqlo AIRism xám',
+          categoryId: 'cat-1',
+          brandId: 'brand-1',
+          description: 'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.',
+        }}
+      />,
+      { wrapper: Wrapper },
+    );
+
+    expect(await screen.findByTestId('stockin-draft-restored')).toBeInTheDocument();
+    expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue('');
+    expect(screen.getByAltText('p1.jpg')).toHaveAttribute('src', 'https://cdn.rehome.test/p1.jpg');
+
+    // Add a second photo and reload #2 -> description still stays empty and both photos persist
+    await user.upload(screen.getByLabelText('Ảnh sản phẩm'), new File(['2'], 'p2.jpg', { type: 'image/jpeg' }));
+    await screen.findByText('p2.jpg · Đã tải ảnh gốc');
+
+    second.unmount();
+    render(
+      <StockInForm
+        receipt={{ id: 'rcpt-draft-1', formId: 'form-seed-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 160000 }}
+        form={{
+          id: 'form-seed-1',
+          productName: 'Áo thun Uniqlo AIRism xám',
+          categoryId: 'cat-1',
+          brandId: 'brand-1',
+          description: 'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.',
+        }}
+      />,
+      { wrapper: Wrapper },
+    );
+
+    expect(await screen.findByTestId('stockin-draft-restored')).toBeInTheDocument();
+    expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue('');
+    expect(screen.getByAltText('p1.jpg')).toBeInTheDocument();
+    expect(screen.getByAltText('p2.jpg')).toBeInTheDocument();
+  });
 });
