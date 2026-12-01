@@ -156,10 +156,11 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     expect(screen.getByText('Moderator đề xuất giá')).toBeInTheDocument();
     expect(screen.getAllByText('Member trả giá').length).toBeGreaterThanOrEqual(2);
 
-    // Test REPROPOSE + INVALID_FLOOR_PRICE error from BE
+    // Test REPROPOSE (B31: floor price auto-calculated at 50% -> 490.000, read-only) + INVALID_FLOOR_PRICE error from BE
     fireEvent.click(screen.getByLabelText(/Đề xuất giá mới khác/i));
     fireEvent.change(screen.getByLabelText(/^Giá đề xuất mới$/i), { target: { value: '980000' } });
-    fireEvent.change(screen.getByLabelText(/^Giá sàn mới$/i), { target: { value: '500000' } });
+    expect(screen.getByTestId('reconsign-repropose-auto-floor')).toHaveTextContent(/490\.000/);
+    expect(screen.queryByLabelText(/^Giá sàn mới$/i)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^Ghi chú phản hồi gửi Member$/i), { target: { value: 'Chốt 980k hợp lý hơn' } });
 
     nextCallError = 'INVALID_FLOOR_PRICE';

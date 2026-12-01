@@ -269,6 +269,9 @@ export function mapReturnItem(raw) {
     outcome: raw.itemAction || raw.outcome || null,
     rejectReason: raw.rejectReason || null,
     firstModNote: raw.firstModNote || raw.conditionNote || '',
+    queueItemId: raw.queueItemId || null,
+    claimedBy: raw.claimedBy || null,
+    claimedAt: raw.claimedAt || null,
   };
 }
 

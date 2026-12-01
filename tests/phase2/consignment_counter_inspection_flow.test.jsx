@@ -488,8 +488,9 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       await user.click(claimBtnsInModal[claimBtnsInModal.length - 1]);
 
       expect(
-        await screen.findByText(/Công việc đã được người khác nhận trước\. Hệ thống đã tải lại danh sách mới nhất\./i)
+        await screen.findByText('Việc này đang do người khác xử lý')
       ).toBeInTheDocument();
+      expect(screen.queryByText(/QUEUE_ITEM_ALREADY_CLAIMED|ALREADY_CLAIMED/i)).not.toBeInTheDocument();
       await waitFor(() => {
         expect(screen.queryByText('Nhận việc này?')).not.toBeInTheDocument();
       });

@@ -6,6 +6,8 @@ export function unwrap(response) {
   return body ?? null;
 }
 
+export const QUEUE_ALREADY_CLAIMED_MESSAGE = 'Việc này đang do người khác xử lý';
+
 export class Phase2Error extends Error {
   constructor(message, status = 0, code = '', fields = {}) {
     super(message);
@@ -14,10 +16,35 @@ export class Phase2Error extends Error {
   }
 }
 
-export function normalizeError(error) {
-  if (error instanceof Phase2Error) return error;
+export function isQueueAlreadyClaimedError(error) {
+  if (!error) return false;
   const body = error?.response?.data ?? {};
   const status = error?.response?.status ?? error?.status ?? error?.statusCode ?? 0;
+  const code = String(body.code || body.errorCode || error?.code || '').trim().toUpperCase();
+  if (code === 'QUEUE_ITEM_ALREADY_CLAIMED') return true;
+  if (status === 409) {
+    const rawMsg = String(body.message || error?.message || '');
+    if (/QUEUE_ITEM_ALREADY_CLAIMED|ALREADY_CLAIMED\s*:/i.test(rawMsg)) return true;
+  }
+  return false;
+}
+
+export function normalizeError(error) {
+  const body = error?.response?.data ?? {};
+  const status = error?.response?.status ?? error?.status ?? error?.statusCode ?? 0;
+  const code = String(body.code || body.errorCode || error?.code || '').trim();
+  const fields = body.fieldErrors || body.errors || error?.fields || {};
+
+  if (isQueueAlreadyClaimedError(error)) {
+    return new Phase2Error(
+      QUEUE_ALREADY_CLAIMED_MESSAGE,
+      status || 409,
+      'QUEUE_ITEM_ALREADY_CLAIMED',
+      fields,
+    );
+  }
+  if (error instanceof Phase2Error) return error;
+
   const messages = {
     403: 'Bạn không có quyền truy cập dữ liệu của điểm ký gửi này.',
     404: 'Không tìm thấy dữ liệu.',
@@ -30,7 +57,7 @@ export function normalizeError(error) {
       error?.message ||
       'Không thể kết nối máy chủ. Hãy tải lại trạng thái trước khi thử tiếp.',
     status,
-    body.code || error?.code || '',
-    body.fieldErrors || body.errors || error?.fields || {},
+    code,
+    fields,
   );
 }
