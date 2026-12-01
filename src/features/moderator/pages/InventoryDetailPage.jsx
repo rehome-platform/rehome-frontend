@@ -645,7 +645,7 @@ export default function InventoryDetailPage() {
                   <label className="block font-bold text-[#191C19]">
                     Ảnh chụp hiện trạng hư hỏng thực tế <span className="text-red-600">*</span>
                   </label>
-                  <PhotoUpload onChange={onDegradedPhotos} disabled={isSubmittingDegraded} />
+                  <PhotoUpload onChange={onDegradedPhotos} disabled={isSubmittingDegraded} folder="RETURN_REQUESTS" />
                   {degradedPhotos.length > 0 && (
                     <p className="text-[11px] text-[#006B2C] font-semibold">
                       ✓ Đã tải lên {degradedPhotos.length} ảnh bằng chứng

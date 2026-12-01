@@ -11,6 +11,7 @@ import {
   normalizeError,
   normalizeTryOnSlot,
 } from '../models/warehouseModel.js';
+import { resolveProductStatusLabel } from '../../../constants/productStatus.js';
 
 function photoUrlOf(photo) {
   if (!photo) return '';
@@ -451,7 +452,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
               <input
                 id="edit-product-status"
                 type="text"
-                value={item?.status || '—'}
+                value={item?.status ? resolveProductStatusLabel(item) : '—'}
                 disabled
                 readOnly
                 className={READONLY_INPUT_CLASS}

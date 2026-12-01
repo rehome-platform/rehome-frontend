@@ -6,7 +6,7 @@ import { inventoryService } from '../services/warehouseApi.js';
 import { usePhase2 } from '../hooks/warehouseHooks.jsx';
 import { normalizeError } from '../models/warehouseModel.js';
 
-export default function PhotoUpload({ onChange, disabled = false, maxFiles = null }) {
+export default function PhotoUpload({ onChange, disabled = false, maxFiles = null, folder }) {
   const inputId = useId();
   const phase2 = usePhase2();
   const fallbackController = useRef(new AbortController());
@@ -81,6 +81,7 @@ export default function PhotoUpload({ onChange, disabled = false, maxFiles = nul
       const result = await inventoryService.upload(item.file, {
         signal: controller.signal,
         scope,
+        ...(folder ? { folder } : {}),
         onUploadProgress: (event) =>
           update({ progress: event.total ? Math.round((event.loaded / event.total) * 100) : 0 }),
       });
