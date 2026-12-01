@@ -6,14 +6,53 @@ import { inventoryService } from '../services/warehouseApi.js';
 import { usePhase2 } from '../hooks/warehouseHooks.jsx';
 import { normalizeError } from '../models/warehouseModel.js';
 
-export default function PhotoUpload({ onChange, disabled = false, maxFiles = null, folder }) {
+function extractPhotoName(url, index) {
+  try {
+    const rawSegment = String(url || '').split('/').pop()?.split('?')[0] || '';
+    const decoded = rawSegment ? decodeURIComponent(rawSegment) : '';
+    return decoded || `Ảnh ${index + 1}`;
+  } catch {
+    return `Ảnh ${index + 1}`;
+  }
+}
+
+function buildInitialFiles(initialPhotos) {
+  if (!Array.isArray(initialPhotos) || !initialPhotos.length) return [];
+  return initialPhotos
+    .map((entry, idx) => {
+      const url = typeof entry === 'string' ? entry.trim() : String(entry?.url || '').trim();
+      if (!url) return null;
+      const name =
+        (typeof entry === 'object' && entry?.name ? String(entry.name) : '') ||
+        extractPhotoName(url, idx);
+      return {
+        file: { name },
+        key: `restored-${idx}-${url}`,
+        status: 'DONE',
+        previewUrl: '',
+        progress: 100,
+        url,
+        error: null,
+      };
+    })
+    .filter(Boolean);
+}
+
+export default function PhotoUpload({
+  onChange,
+  disabled = false,
+  maxFiles = null,
+  folder,
+  required = false,
+  initialPhotos = [],
+}) {
   const inputId = useId();
   const phase2 = usePhase2();
   const fallbackController = useRef(new AbortController());
   const signal = phase2?.signal || fallbackController.current.signal;
   const scope = phase2?.scope || 'warehouse';
 
-  const [files, setFiles] = useState([]);
+  const [files, setFiles] = useState(() => buildInitialFiles(initialPhotos));
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const lightboxImages = useMemo(
     () =>
@@ -155,9 +194,16 @@ export default function PhotoUpload({ onChange, disabled = false, maxFiles = nul
   return (
     <div className="space-y-3 font-sans">
       <div className="flex items-center justify-between">
-        <label htmlFor={inputId} className="block text-sm font-semibold text-[#191C19]">
-          Ảnh sản phẩm ({files.length}{maxFiles != null ? `/${maxFiles}` : ''})
-        </label>
+        <div className="flex items-center gap-1 text-sm font-semibold text-[#191C19]">
+          <label htmlFor={inputId} className="block">
+            Ảnh sản phẩm ({files.length}{maxFiles != null ? `/${maxFiles}` : ''})
+          </label>
+          {required && (
+            <span aria-hidden="true" className="text-red-600 font-bold">
+              *
+            </span>
+          )}
+        </div>
         <span className="text-xs text-[#5B6776]">
           Ảnh đầu tiên sẽ là <strong>Ảnh chính</strong>
         </span>
