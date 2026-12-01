@@ -1084,6 +1084,8 @@ describe('ConsignmentDetailPage component behaviors', () => {
         totalPages: 1,
       });
 
+      vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
+
       vi.spyOn(endTermService, 'read').mockResolvedValue(unclaimedItem);
 
       vi.spyOn(orgVerificationService, 'getExistingOrganizations').mockResolvedValue({

@@ -64,6 +64,18 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
           statusCode: 200,
         }),
       ),
+      http.get(`${API_BASE_URL}/consignment-receipts/:id`, ({ params }) =>
+        HttpResponse.json({
+          result: {
+            id: params.id,
+            agreedPrice: 900000,
+            floorPrice: 450000,
+            commissionRateTerm1: 0.1,
+          },
+          isSuccess: true,
+          statusCode: 200,
+        }),
+      ),
       http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.PENDING_PRICING}`, () =>
         HttpResponse.json({
           result: [
@@ -77,6 +89,8 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
               memberCounterPrice: 1050000,
               memberCounterNote: 'Túi còn mới nguyên tag, mong giữ giá hơn 1 triệu',
               counteredAt: oldCounterDate,
+              moderatorResponseDeadline: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
+              overdue: true,
               counterRoundsUsed: 1,
               maxCounterRounds: 2,
               newReceiptId: 'rc-prev-1',
@@ -90,7 +104,7 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
                 },
                 {
                   actor: 'MEMBER',
-                  action: 'COUNTER',
+                  action: 'COUNTER_OFFER',
                   price: 1050000,
                   note: 'Túi còn mới nguyên tag, mong giữ giá hơn 1 triệu',
                   createdAt: oldCounterDate,
@@ -136,7 +150,7 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     );
 
     expect(await screen.findByText(/MEMBER ĐỀ XUẤT GIÁ KHÁC/i)).toBeInTheDocument();
-    expect(screen.getByText(/Đã quá 2 ngày kể từ lúc Member trả giá/i)).toBeInTheDocument();
+    expect(screen.getByText(/Đã quá hạn phản hồi đề xuất giá của Member/i)).toBeInTheDocument();
     expect(screen.getAllByText(/1\.050\.000/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Lịch sử thương lượng giá')).toBeInTheDocument();
     expect(screen.getByText('Moderator đề xuất giá')).toBeInTheDocument();
@@ -150,6 +164,7 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
 
     nextCallError = 'INVALID_FLOOR_PRICE';
     fireEvent.click(screen.getByRole('button', { name: 'Gửi phản hồi cho Member' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi phản hồi' }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/Giá sàn không hợp lệ/i);
@@ -158,6 +173,7 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     // Test RE_CONSIGN_NOT_COUNTERED error
     nextCallError = 'RE_CONSIGN_NOT_COUNTERED';
     fireEvent.click(screen.getByRole('button', { name: 'Gửi phản hồi cho Member' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi phản hồi' }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/không còn ở trạng thái Member trả giá/i);
@@ -166,6 +182,7 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     // Test ACCEPT action
     fireEvent.click(screen.getByLabelText(/Chấp nhận giá Member/i));
     fireEvent.click(screen.getByRole('button', { name: 'Gửi phản hồi cho Member' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi phản hồi' }));
 
     await waitFor(() => {
       expect(counterPayloads[2]).toEqual({
@@ -184,6 +201,7 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     // Test KEEP success once note is provided
     fireEvent.change(screen.getByLabelText(/Ghi chú phản hồi gửi Member/i), { target: { value: 'Chốt 980k hợp lý hơn' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi phản hồi cho Member' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận gửi phản hồi' }));
 
     await waitFor(() => {
       expect(counterPayloads[3]).toEqual({
@@ -239,8 +257,9 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     view.unmount();
   });
 
-  it('EndOfTermPage displays pending-pricing list with status column, COUNTER_OFFERED on top, and red highlight when > 2 days', async () => {
+  it('EndOfTermPage displays pending-pricing list with status column, COUNTER_OFFERED on top, and red highlight when BE overdue=true', async () => {
     const overdueTime = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+    const overdueDeadline = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
     server.use(
       http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.INVENTORY}`, () =>
         HttpResponse.json({ content: [], totalElements: 0, totalPages: 0 }),
@@ -266,6 +285,8 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
               reConsignStatus: 'COUNTER_OFFERED',
               memberCounterPrice: 700000,
               counteredAt: overdueTime,
+              moderatorResponseDeadline: overdueDeadline,
+              overdue: true,
             },
           ],
           isSuccess: true,
@@ -286,10 +307,13 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     const rows = screen.getAllByRole('row');
     // Header row + 2 data rows: COUNTER_OFFERED must come first
     expect(rows[1]).toHaveTextContent('Giày boot da');
+    expect(rows[1]).toHaveTextContent('ReHome đề xuất:');
     expect(rows[1]).toHaveTextContent('Member trả giá');
-    expect(rows[1]).toHaveTextContent('Quá 2 ngày chưa phản hồi');
+    expect(rows[1]).toHaveTextContent('Quá hạn phản hồi');
+    expect(rows[1]).toHaveTextContent('Hạn phản hồi:');
     expect(rows[1].className).toContain('border-l-[#B42318]');
     expect(rows[2]).toHaveTextContent('Áo sơ mi Linen');
+    expect(rows[2]).toHaveTextContent('Giá cũ:');
     expect(rows[2]).toHaveTextContent('Chờ chốt giá');
   });
 

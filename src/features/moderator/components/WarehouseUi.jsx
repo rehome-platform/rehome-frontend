@@ -135,13 +135,21 @@ export function ResourceState({ resource, empty = false, emptyText = 'Chưa có 
 }
 export function Field({ label, error, children, ...props }) {
   const id = useId();
+  const isRequired = Boolean(props.required || children?.props?.required);
   const controlClass =
     'w-full rounded-xl border border-neutral bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
+      <div className="flex items-center gap-0.5 text-sm font-medium">
+        <label htmlFor={id} className="block">
+          {label}
+        </label>
+        {isRequired && (
+          <span aria-hidden="true" className="text-red-600 font-bold">
+            *
+          </span>
+        )}
+      </div>
       {children ? (
         React.cloneElement(children, {
           id,

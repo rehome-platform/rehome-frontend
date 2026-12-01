@@ -1383,7 +1383,7 @@ export default function DonationsPage() {
               <p className="text-[10px] text-[#5B6776] mb-1.5">
                 Chụp hoặc tải ảnh gói đồ quyên góp tại quầy để lưu chứng từ đối soát (tối đa 5 ảnh).
               </p>
-              <PhotoUpload maxFiles={5} disabled={isRecordBlocked || recording} onChange={onDonationPhotosChange} />
+              <PhotoUpload maxFiles={5} disabled={isRecordBlocked || recording} onChange={onDonationPhotosChange} folder="DONATION" />
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2">

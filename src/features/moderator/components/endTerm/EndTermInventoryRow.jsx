@@ -27,7 +27,7 @@ export function EndTermInventoryRow({ item, sku, change }) {
             <span className={`text-xs ${counterOverdue ? 'font-bold text-[#B42318]' : ''}`}>
               {isCountered
                 ? counterOverdue
-                  ? 'Member trả giá (Quá 2 ngày chưa phản hồi)'
+                  ? 'Member trả giá (Quá hạn phản hồi)'
                   : 'Member trả giá'
                 : isProposed
                   ? 'Chờ Member xác nhận biên nhận'

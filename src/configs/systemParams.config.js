@@ -118,6 +118,10 @@ export function saveEffectiveConsignmentConfig(configs) {
         configs.consignment?.freeWithdrawalDays != null && configs.consignment?.freeWithdrawalDays !== ''
           ? Number(configs.consignment.freeWithdrawalDays)
           : DEFAULT_SYSTEM_CONFIGS.consignment.freeWithdrawalDays,
+      reConsignConfirmDays:
+        configs.consignment?.reConsignConfirmDays != null && configs.consignment?.reConsignConfirmDays !== ''
+          ? Number(configs.consignment.reConsignConfirmDays)
+          : DEFAULT_SYSTEM_CONFIGS.consignment.reConsignConfirmDays,
       floorPricePercent:
         configs.pricingAndCommission?.floorPricePercent != null && configs.pricingAndCommission?.floorPricePercent !== ''
           ? Number(configs.pricingAndCommission.floorPricePercent)

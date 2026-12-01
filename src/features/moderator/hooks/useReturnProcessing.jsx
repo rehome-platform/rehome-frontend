@@ -115,7 +115,7 @@ export function useReturnProcessing() {
           continue;
         }
         try {
-          const result = await inventoryService.upload(file);
+          const result = await inventoryService.upload(file, { folder: 'RETURN_REQUESTS' });
           if (!result?.url || !/^https?:\/\//i.test(result.url)) throw new Error('Máy chủ chưa trả về địa chỉ ảnh đã tải lên.');
           if (epoch === selectionEpoch.current) setEvidenceImageUrls(prev => [...prev, result.url]);
         } catch (error) {
