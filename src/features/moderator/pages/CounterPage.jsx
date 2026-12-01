@@ -46,15 +46,14 @@ function matchesCounterFormFilter(task, filterKey) {
     return status === 'SOLD';
   }
   if (filterKey === 'HANDOVER') {
-    return ['WITHDRAWN', 'WAREHOUSE_WITHDRAWAL_PENDING_APPROVAL', 'WAREHOUSE_WITHDRAWAL_PENDING_PICKUP'].includes(status);
+    return false;
   }
   if (filterKey === 'OTHER') {
     const known =
       matchesCounterFormFilter(task, 'INSPECTING') ||
       matchesCounterFormFilter(task, 'PENDING') ||
       matchesCounterFormFilter(task, 'ON_SALE') ||
-      matchesCounterFormFilter(task, 'SOLD') ||
-      matchesCounterFormFilter(task, 'HANDOVER');
+      matchesCounterFormFilter(task, 'SOLD');
     return !known;
   }
   return true;
@@ -66,7 +65,11 @@ export default function CounterPage() {
 
   const filteredGroups = useMemo(() => {
     const groups = model.taskGroups;
-    const forms = (groups.pendingForms || []).filter((t) => matchesCounterFormFilter(t, statusFilter));
+    // W50a: Khi lọc "Bàn giao / Nhận lại" thì ẩn hoàn toàn mục 1 (tiếp nhận & kiểm định).
+    const forms =
+      statusFilter === 'HANDOVER'
+        ? []
+        : (groups.pendingForms || []).filter((t) => matchesCounterFormFilter(t, statusFilter));
     const showHandovers = statusFilter === 'ALL' || statusFilter === 'HANDOVER';
     const withdrawals = showHandovers ? (groups.pendingWithdrawals || []) : [];
     const endOfTerm = showHandovers ? (groups.pendingEndOfTerm || []) : [];
@@ -81,6 +84,47 @@ export default function CounterPage() {
       filteredCount: forms.length + withdrawals.length + endOfTerm.length + invalidReturns.length + degradedItems.length,
     };
   }, [model.taskGroups, statusFilter]);
+
+  // W50d: Đánh số mục liên tục (1, 2, 3...) theo đúng danh sách mục đang hiển thị.
+  const visibleSections = useMemo(() => {
+    const sections = [];
+    if (filteredGroups.pendingForms.length > 0) {
+      sections.push({ key: 'FORMS', kind: 'FORMS' });
+    }
+    if (filteredGroups.pendingWithdrawals.length > 0) {
+      sections.push({
+        key: 'ITEM_WITHDRAWAL',
+        kind: 'HANDOVER',
+        context: 'ITEM_WITHDRAWAL',
+        items: filteredGroups.pendingWithdrawals,
+      });
+    }
+    if (filteredGroups.pendingEndOfTerm.length > 0) {
+      sections.push({
+        key: 'END_OF_TERM_TAKE_BACK',
+        kind: 'HANDOVER',
+        context: 'END_OF_TERM_TAKE_BACK',
+        items: filteredGroups.pendingEndOfTerm,
+      });
+    }
+    if (filteredGroups.pendingInvalidReturns?.length > 0) {
+      sections.push({
+        key: 'INVALID_RETURN_PICKUP',
+        kind: 'HANDOVER',
+        context: 'INVALID_RETURN_PICKUP',
+        items: filteredGroups.pendingInvalidReturns,
+      });
+    }
+    if (filteredGroups.pendingDegradedItems?.length > 0) {
+      sections.push({
+        key: 'DEGRADED_ITEM_PICKUP',
+        kind: 'HANDOVER',
+        context: 'DEGRADED_ITEM_PICKUP',
+        items: filteredGroups.pendingDegradedItems,
+      });
+    }
+    return sections;
+  }, [filteredGroups]);
   return (
     <Page
       title={
@@ -163,7 +207,9 @@ export default function CounterPage() {
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-bold text-[#191C19]">Việc cần xử lý tại quầy hôm nay</h3>
                   <span className="text-xs font-semibold text-[#5B6776] whitespace-nowrap">
-                    {model.taskGroups.totalCount ? `${model.taskGroups.totalCount} việc đang chờ` : 'Không có việc chờ'}
+                    {(model.taskGroups.actionableCount ?? model.taskGroups.totalCount)
+                      ? `${model.taskGroups.actionableCount ?? model.taskGroups.totalCount} việc đang chờ`
+                      : 'Không có việc chờ'}
                   </span>
                 </div>
 
@@ -196,50 +242,28 @@ export default function CounterPage() {
                       </p>
                     )}
 
-                    {/* 1. Form ký gửi */}
-                    {filteredGroups.pendingForms.length > 0 && (
-                      <CounterConsignmentTasks taskGroups={filteredGroups} />
-                    )}
-
-                    {/* 2. Rút hàng giữa kỳ */}
-                    {filteredGroups.pendingWithdrawals.length > 0 && (
-                      <CounterHandoverTasks
-                        items={filteredGroups.pendingWithdrawals}
-                        context="ITEM_WITHDRAWAL"
-                        setConfirmHandover={model.setConfirmHandover}
-                        activeRefId={model.activeRefId}
-                      />
-                    )}
-
-                    {/* 3. Nhận lại hàng cuối kỳ */}
-                    {filteredGroups.pendingEndOfTerm.length > 0 && (
-                      <CounterHandoverTasks
-                        items={filteredGroups.pendingEndOfTerm}
-                        context="END_OF_TERM_TAKE_BACK"
-                        setConfirmHandover={model.setConfirmHandover}
-                        activeRefId={model.activeRefId}
-                      />
-                    )}
-
-                    {/* 4. Nhận lại hàng trả không hợp lệ (L-05 RT-04 WAREHOUSE_PICKUP) */}
-                    {filteredGroups.pendingInvalidReturns?.length > 0 && (
-                      <CounterHandoverTasks
-                        items={filteredGroups.pendingInvalidReturns}
-                        context="INVALID_RETURN_PICKUP"
-                        setConfirmHandover={model.setConfirmHandover}
-                        activeRefId={model.activeRefId}
-                      />
-                    )}
-
-                    {/* 5. Nhận lại hàng xuống cấp (F-036 / API 95 PARTIAL_WITH_ITEM_BACK) */}
-                    {filteredGroups.pendingDegradedItems?.length > 0 && (
-                      <CounterHandoverTasks
-                        items={filteredGroups.pendingDegradedItems}
-                        context="DEGRADED_ITEM_PICKUP"
-                        setConfirmHandover={model.setConfirmHandover}
-                        activeRefId={model.activeRefId}
-                      />
-                    )}
+                    {visibleSections.map((section, idx) => {
+                      const sectionNumber = idx + 1;
+                      if (section.kind === 'FORMS') {
+                        return (
+                          <CounterConsignmentTasks
+                            key={section.key}
+                            taskGroups={filteredGroups}
+                            sectionNumber={sectionNumber}
+                          />
+                        );
+                      }
+                      return (
+                        <CounterHandoverTasks
+                          key={section.key}
+                          items={section.items}
+                          context={section.context}
+                          sectionNumber={sectionNumber}
+                          setConfirmHandover={model.setConfirmHandover}
+                          activeRefId={model.activeRefId}
+                        />
+                      );
+                    })}
                   </div>
                 </ResourceState>
 

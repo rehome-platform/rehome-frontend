@@ -419,8 +419,9 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     fireEvent.click(await screen.findByRole('button', { name: /Tôi đã đối chiếu đúng Member/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Chờ nhận lại')).toBeInTheDocument();
+      expect(screen.getByText(/Rút hàng giữa kỳ \(Chờ nhận lại\)/i)).toBeInTheDocument();
     });
+    expect(screen.queryByText(/Tiếp nhận hàng ký gửi & Kiểm định/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Đã hoàn trả người bán')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bàn giao cho khách' }));
@@ -507,8 +508,9 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     fireEvent.click(await screen.findByRole('button', { name: /Tôi đã đối chiếu đúng Member/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Chờ nhận lại')).toBeInTheDocument();
+      expect(screen.getByText(/Rút hàng giữa kỳ \(Chờ nhận lại\)/i)).toBeInTheDocument();
     });
+    expect(screen.queryByText(/Tiếp nhận hàng ký gửi & Kiểm định/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Đã hoàn trả người bán')).not.toBeInTheDocument();
   });
 

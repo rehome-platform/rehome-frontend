@@ -130,41 +130,116 @@ function sortTasksNewestFirst(list) {
   });
 }
 
+const ACTIONABLE_COUNTER_FORM_STEPS = new Set([
+  'REVIEW_FORM',
+  'START_INSPECTION',
+  'INSPECTION',
+  'AWAIT_MEMBER_CONFIRM',
+  'STOCK_IN',
+]);
+
+const ACTIONABLE_COUNTER_FORM_STATUSES = new Set([
+  'PENDING',
+  'APPROVED',
+  'INSPECTING',
+  'WAITING_CONFIRMATION',
+  'WAITING_STOCK_IN',
+]);
+
+const NON_ACTIONABLE_COUNTER_STATUSES = new Set([
+  'ON_SALE',
+  'SOLD',
+  'RETURNED',
+  'WITHDRAWN',
+  'DONATED',
+  'UNCLAIMED',
+  'DESTROYED',
+  'REJECTED',
+  'CANCELLED',
+  'COMPLETED',
+  'STOCKED',
+  'WAREHOUSE',
+]);
+
+export function isCounterFormStocked(task) {
+  if (!task) return false;
+  return Boolean(
+    task.productStatus ||
+    task.productSku ||
+    task.sku ||
+    task.product?.sku ||
+    String(task.resumeStep || '').toUpperCase() === 'COMPLETED' ||
+    String(task.status || '').toUpperCase() === 'STOCKED',
+  );
+}
+
+export function isCounterFormActionable(task) {
+  if (!task) return false;
+  if (isCounterFormStocked(task)) return false;
+  const status = String(task.status || '').trim().toUpperCase();
+  if (NON_ACTIONABLE_COUNTER_STATUSES.has(status)) return false;
+  const resumeStep = String(task.resumeStep || '').trim().toUpperCase();
+  if (ACTIONABLE_COUNTER_FORM_STEPS.has(resumeStep)) return true;
+  return ACTIONABLE_COUNTER_FORM_STATUSES.has(status);
+}
+
 export function normalizeMemberTasks(data) {
   const [forms, withdrawals, endOfTerm, invalidReturns = [], degradedItems = []] = taskGroups(data);
-  const pendingWithdrawalSkus = new Set(
-    (Array.isArray(withdrawals) ? withdrawals : [])
-      .map((w) => String(w?.productId || w?.sku || '').trim().toUpperCase())
-      .filter(Boolean),
-  );
-  const pendingForms = sortTasksNewestFirst(
-    Array.isArray(data)
-      ? data.map(normalizeLegacyForm)
-      : forms.map((f) => {
-          const sku = String(f?.productSku || f?.sku || f?.product?.sku || '').trim().toUpperCase();
-          const inferredWithdrawal =
-            !f?.activeWithdrawalStatus && !f?.withdrawalStatus && sku && pendingWithdrawalSkus.has(sku)
-              ? { activeWithdrawalStatus: 'PENDING_PICKUP' }
-              : {};
-          return normalizeTaskForm({ ...f, ...inferredWithdrawal });
-        }),
-  );
   const pendingWithdrawals = sortTasksNewestFirst(withdrawals.map(normalizeReferencedTask));
   const pendingEndOfTerm = sortTasksNewestFirst(endOfTerm.map(normalizeReferencedTask));
   const pendingInvalidReturns = sortTasksNewestFirst(invalidReturns.map(normalizeReferencedTask));
   const pendingDegradedItems = sortTasksNewestFirst(degradedItems.map(normalizeReferencedTask));
+
+  // W50b: Món đã xuất hiện ở các mục bàn giao / nhận lại (2, 3, 4, 5) không lặp lại ở mục 1.
+  const handoverProductKeys = new Set(
+    [...pendingWithdrawals, ...pendingEndOfTerm, ...pendingInvalidReturns, ...pendingDegradedItems]
+      .flatMap((item) => [item?.productId, item?.sku, item?.productSku])
+      .map((val) => String(val || '').trim().toUpperCase())
+      .filter(Boolean),
+  );
+
+  const pendingWithdrawalSkus = new Set(
+    pendingWithdrawals
+      .map((w) => String(w?.productId || w?.sku || '').trim().toUpperCase())
+      .filter(Boolean),
+  );
+
+  const rawPendingForms = Array.isArray(data)
+    ? data.map(normalizeLegacyForm)
+    : forms.map((f) => {
+        const sku = String(f?.productSku || f?.sku || f?.product?.sku || '').trim().toUpperCase();
+        const inferredWithdrawal =
+          !f?.activeWithdrawalStatus && !f?.withdrawalStatus && sku && pendingWithdrawalSkus.has(sku)
+            ? { activeWithdrawalStatus: 'PENDING_PICKUP' }
+            : {};
+        return normalizeTaskForm({ ...f, ...inferredWithdrawal });
+      });
+
+  const pendingForms = sortTasksNewestFirst(
+    rawPendingForms.filter((f) => {
+      if (handoverProductKeys.size === 0) return true;
+      const keys = [f?.productSku, f?.sku, f?.product?.sku, f?.productId]
+        .map((val) => String(val || '').trim().toUpperCase())
+        .filter(Boolean);
+      return !keys.some((k) => handoverProductKeys.has(k));
+    }),
+  );
+
+  const actionableFormsCount = pendingForms.filter(isCounterFormActionable).length;
+  const handoverTotal =
+    pendingWithdrawals.length +
+    pendingEndOfTerm.length +
+    pendingInvalidReturns.length +
+    pendingDegradedItems.length;
+
   return {
     pendingForms,
     pendingWithdrawals,
     pendingEndOfTerm,
     pendingInvalidReturns,
     pendingDegradedItems,
-    totalCount:
-      pendingForms.length +
-      pendingWithdrawals.length +
-      pendingEndOfTerm.length +
-      pendingInvalidReturns.length +
-      pendingDegradedItems.length,
+    actionableCount: actionableFormsCount + handoverTotal,
+    totalCount: pendingForms.length + handoverTotal,
   };
 }
 
