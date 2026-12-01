@@ -234,4 +234,151 @@ describe('W41 – W44: ReConsignNegotiationPage & EndOfTermPage pending-pricing 
     expect(rows[2]).toHaveTextContent('Chờ chốt giá');
     expect(rows[2]).toHaveTextContent('Giá cũ:');
   });
+
+  it('W45a-f: counter-offer form has no preselected option, locks submit until chosen, confirms price/floor/action, relabels previousAgreedPrice, gates KEEP "lần cuối", and renders history & deadline from BE', async () => {
+    const deadlineIso = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+    vi.spyOn(inventoryService, 'read').mockResolvedValue({
+      id: 'HCM-AT-000101',
+      sku: 'HCM-AT-000101',
+      name: 'Áo thun Uniqlo AIRism xám',
+      brandName: 'Uniqlo',
+      size: 'M',
+      status: 'WAREHOUSE',
+      currentTerm: 3,
+      daysIntoTerm: 31,
+      currentPrice: 160000,
+      floorPrice: 80000,
+      newReceiptId: 'rcpt-w45',
+    });
+    vi.spyOn(consignmentService, 'receipt').mockResolvedValue({
+      id: 'rcpt-w45',
+      agreedPrice: 160000,
+      floorPrice: 80000,
+      commissionRateTerm1: 0.1,
+    });
+    const pendingSpy = vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([
+      {
+        decisionId: 'dec-w45',
+        productId: 'HCM-AT-000101',
+        productName: 'Áo thun Uniqlo AIRism xám',
+        currentPrice: 160000,
+        previousAgreedPrice: 160000,
+        reConsignStatus: 'COUNTER_OFFERED',
+        memberCounterPrice: 190000,
+        memberCounterNote: 'Món còn mới',
+        counteredAt: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
+        moderatorResponseDeadline: deadlineIso,
+        overdue: false,
+        counterRoundsUsed: 1,
+        maxCounterRounds: 2,
+        newReceiptId: 'rcpt-w45',
+        negotiationHistory: [
+          {
+            actor: 'MODERATOR',
+            action: 'PROPOSE',
+            price: 160000,
+            note: 'Đề xuất vòng 1',
+            createdAt: '2026-12-01T07:00:00Z',
+          },
+          {
+            actor: 'MEMBER',
+            action: 'COUNTER_OFFER',
+            price: 190000,
+            note: 'Món còn mới',
+            createdAt: '2026-12-01T08:06:49Z',
+          },
+        ],
+      },
+    ]);
+    const respondSpy = vi.spyOn(endTermService, 'respondToCounterOffer').mockResolvedValue({
+      decisionId: 'dec-w45',
+      newReceiptId: 'rcpt-w45',
+      reConsignStatus: 'PROPOSED',
+    });
+
+    const view = render(
+      <Wrapper initialEntries={['/moderator/inventory/HCM-AT-000101/re-consign']}>
+        <Routes>
+          <Route path="/moderator/inventory/:sku/re-consign" element={<ReConsignNegotiationPage />} />
+        </Routes>
+      </Wrapper>,
+    );
+
+    expect(await screen.findByText(/MEMBER ĐỀ XUẤT GIÁ KHÁC/i)).toBeInTheDocument();
+
+    // W45a: no radio pre-selected and submit button is disabled
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(3);
+    radios.forEach((radio) => expect(radio).not.toBeChecked());
+    const submitBtn = screen.getByRole('button', { name: 'Gửi phản hồi cho Member' });
+    expect(submitBtn).toBeDisabled();
+
+    // W45c: relabeled to "Giá ReHome đã đề xuất"
+    expect(screen.getByText('Giá ReHome đã đề xuất')).toBeInTheDocument();
+    expect(screen.queryByText('Giá thỏa thuận biên nhận')).not.toBeInTheDocument();
+
+    // W45d: Member still has rounds (1 / 2) -> KEEP hint must NOT contain "lần cuối"
+    expect(
+      screen.getByText('Giữ nguyên mức giá ReHome đã đề xuất trước đó để Member quyết định.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/lần cuối/)).not.toBeInTheDocument();
+
+    // W45e: shows Hạn phản hồi from moderatorResponseDeadline and does NOT show overdue when BE overdue=false
+    expect(screen.getByText(/Hạn phản hồi:/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Đã quá hạn phản hồi/i)).not.toBeInTheDocument();
+
+    // W45f: shows counter rounds and history table with COUNTER_OFFER mapped to "Member trả giá"
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    expect(screen.getByText('Lịch sử thương lượng giá')).toBeInTheDocument();
+    expect(screen.getByText('Moderator đề xuất giá')).toBeInTheDocument();
+    expect(screen.getAllByText('Member trả giá').length).toBeGreaterThanOrEqual(2);
+
+    // W45b: select ACCEPT -> submit enables -> opens confirmation modal showing action, price, floor
+    fireEvent.click(screen.getByLabelText(/Chấp nhận giá Member/i));
+    expect(submitBtn).toBeEnabled();
+    fireEvent.click(submitBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Chấp nhận giá Member')).toBeInTheDocument();
+    expect(within(dialog).getByText(/190\.000/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/95\.000/)).toBeInTheDocument();
+    expect(respondSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận gửi phản hồi' }));
+    await waitFor(() => {
+      expect(respondSpy).toHaveBeenCalledWith('dec-w45', { action: 'ACCEPT', note: undefined }, expect.anything());
+    });
+
+    // W45d (exhausted rounds): when counterRoundsUsed === maxCounterRounds (2 / 2), KEEP hint shows "lần cuối"
+    view.unmount();
+    pendingSpy.mockResolvedValue([
+      {
+        decisionId: 'dec-w45',
+        productId: 'HCM-AT-000101',
+        productName: 'Áo thun Uniqlo AIRism xám',
+        currentPrice: 160000,
+        previousAgreedPrice: 160000,
+        reConsignStatus: 'COUNTER_OFFERED',
+        memberCounterPrice: 185000,
+        moderatorResponseDeadline: deadlineIso,
+        overdue: true,
+        counterRoundsUsed: 2,
+        maxCounterRounds: 2,
+        newReceiptId: 'rcpt-w45',
+      },
+    ]);
+
+    render(
+      <Wrapper initialEntries={['/moderator/inventory/HCM-AT-000101/re-consign']}>
+        <Routes>
+          <Route path="/moderator/inventory/:sku/re-consign" element={<ReConsignNegotiationPage />} />
+        </Routes>
+      </Wrapper>,
+    );
+
+    expect(
+      await screen.findByText('Giữ nguyên mức giá ReHome đã đề xuất trước đó để Member quyết định lần cuối.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Đã quá hạn phản hồi đề xuất giá của Member/i)).toBeInTheDocument();
+  });
 });
