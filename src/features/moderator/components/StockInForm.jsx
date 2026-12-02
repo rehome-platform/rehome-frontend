@@ -292,6 +292,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   const [photoResetKey, setPhotoResetKey] = useState(0);
   const [photos, setPhotos] = useState(() => initialDraft?.photos || []);
   const [photosPending, setPhotosPending] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState({ uploading: false, failed: false });
   const [uncertain, setUncertain] = useState(false);
   const [draftRestoredNotice, setDraftRestoredNotice] = useState(() => Boolean(initialDraft));
   const draftClearedOnSuccessRef = useRef(false);
@@ -303,6 +304,13 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     }
     setPhotos(urls);
     setPhotosPending(pending);
+  }, []);
+  const onPhotoStatusChange = useCallback((status) => {
+    setPhotoStatus((prev) =>
+      prev.uploading === Boolean(status?.uploading) && prev.failed === Boolean(status?.failed)
+        ? prev
+        : { uploading: Boolean(status?.uploading), failed: Boolean(status?.failed) },
+    );
   }, []);
 
   // Hydrate untouched empty fields consistently when full form detail arrives after mount
@@ -425,6 +433,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     setInitialDraftPhotos([]);
     setPhotos([]);
     setPhotosPending(false);
+    setPhotoStatus({ uploading: false, failed: false });
     setPhotoResetKey((k) => k + 1);
     setDraftRestoredNotice(false);
   };
@@ -461,10 +470,10 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     Boolean(effectiveSlot) && Boolean(inferredNameSlot) && inferredNameSlot !== effectiveSlot;
   const hasMemberCategoryGroupMismatch = Boolean(
     memberDeclaredCategory &&
-      memberDeclaredSlot &&
-      ((effectiveSlot && effectiveSlot !== memberDeclaredSlot) ||
-        (slotFilter !== 'ALL' && slotFilter !== memberDeclaredSlot) ||
-        (selectedCategory && !effectiveSlot)),
+    memberDeclaredSlot &&
+    ((effectiveSlot && effectiveSlot !== memberDeclaredSlot) ||
+      (slotFilter !== 'ALL' && slotFilter !== memberDeclaredSlot) ||
+      (selectedCategory && !effectiveSlot)),
   );
   const brands = [...(catalog.data?.brands || []), ...(addedBrand ? [addedBrand] : [])]
     .filter((item, i, all) => !item.hidden && all.findIndex(other => other.id === item.id) === i);
@@ -478,20 +487,24 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     hadPhotosRef.current = nextUrls.length > 0;
     setInitialDraftPhotos(nextUrls);
     setPhotos(nextUrls);
+    setPhotoStatus({ uploading: false, failed: false });
     setPhotoResetKey((k) => k + 1);
   };
 
+  const isPhotoUploading = photoStatus.uploading;
+  const hasPhotoFailed = photoStatus.failed;
   const hasValidName = Boolean(name.trim());
   const hasValidCategory = categories.some(item => item.id === categoryId);
   const hasValidBrand = brands.some(item => item.id === brandId);
-  const hasValidPhotos = photos.length > 0 && !photosPending;
+  const hasValidPhotos = photos.length > 0 && !photosPending && !isPhotoUploading && !hasPhotoFailed;
 
   const missingFields = [];
   if (!hasValidName) missingFields.push('Tên sản phẩm');
   if (!hasValidCategory) missingFields.push('Danh mục');
   if (!hasValidBrand) missingFields.push('Thương hiệu');
-  if (photosPending) missingFields.push('Ảnh sản phẩm (đang tải lên hoặc có ảnh tải lỗi)');
-  else if (photos.length === 0) missingFields.push('Ảnh sản phẩm (tối thiểu 1 ảnh)');
+  if (!isPhotoUploading && !hasPhotoFailed && photos.length === 0) {
+    missingFields.push('Ảnh sản phẩm (tối thiểu 1 ảnh)');
+  }
 
   const valid = canStockIn(receipt) && verification.data && !verification.data.alreadyStockedIn && !verification.error &&
     !verification.loading && !uncertain && !catalog.error && !catalog.loading &&
@@ -508,8 +521,12 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     disabledReason = 'Chưa kiểm tra được trạng thái biên nhận. Vui lòng thử tải lại.';
   } else if (uncertain) {
     disabledReason = 'Cần kiểm tra kết quả theo biên nhận trước khi gửi lại.';
+  } else if (hasPhotoFailed) {
+    disabledReason = missingFields.length > 0
+      ? `Có ảnh tải lỗi, thử lại hoặc xoá ảnh đó. Vui lòng bổ sung thêm: ${missingFields.join(', ')}.`
+      : 'Có ảnh tải lỗi, thử lại hoặc xoá ảnh đó.';
   } else if (missingFields.length > 0) {
-    disabledReason = `Chưa thể nhập kho — vui lòng bổ sung trường bắt buộc: ${missingFields.join(', ')}.`;
+    disabledReason = `Chưa thể nhập điểm ký gửi — vui lòng bổ sung trường bắt buộc: ${missingFields.join(', ')}.`;
   }
 
   const errors = operation.error?.fields || {};
@@ -540,12 +557,13 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     <Card title="Nhập thông tin sản phẩm và nhập kho">
       <ResourceState resource={catalog} />
       <ResourceState resource={verification} />
-      <ResourceState resource={{ ...operation, error: operation.error?.code === 'RECEIPT_NOT_CONFIRMED'
-        ? { ...operation.error, message: 'Khách hàng chưa bấm xác nhận biên nhận trên ứng dụng. Vui lòng kiểm tra lại trước khi nhập kho.' }
-        : operation.error }} />
+      <ResourceState resource={{
+        ...operation, error: operation.error?.code === 'RECEIPT_NOT_CONFIRMED'
+            ? { ...operation.error, message: 'Khách hàng chưa bấm xác nhận biên nhận trên ứng dụng. Vui lòng kiểm tra lại trước khi nhận hàng vào điểm ký gửi.' }
+            : operation.error }} />
       {verification.data?.alreadyStockedIn ? (
         <div className="space-y-3">
-          <p>Sản phẩm đã tồn tại · {verification.data.productSku || verification.data.productId || 'Đã nhập kho'}</p>
+          <p>Sản phẩm đã tồn tại · {verification.data.productSku || verification.data.productId || 'Đã nhập điểm ký gửi'}</p>
           {verification.data.productSku && (
             <Link className="text-primary underline" to={printUrl(verification.data.productSku)}>Đến hàng đợi in tem</Link>
           )}
@@ -554,8 +572,10 @@ export default function StockInForm({ receipt, form, onSuccess }) {
         <form className="space-y-4" onSubmit={event => {
           event.preventDefault();
           if (!valid || operation.busy) return;
-          operation.mutate(options => inventoryService.create({ receiptId, name: name.trim(), size: size.trim(),
-            categoryId, brandId, color: effectiveColor.trim(), description: description.trim(), photoUrls: photos }, options), {
+          operation.mutate(options => inventoryService.create({
+            receiptId, name: name.trim(), size: size.trim(),
+            categoryId, brandId, color: effectiveColor.trim(), description: description.trim(), photoUrls: photos
+          }, options), {
             onSuccess: result => {
               const sku = result?.sku || result?.id;
               if (!sku) {
@@ -565,7 +585,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
               draftClearedOnSuccessRef.current = true;
               clearStockInDraft(draftKey);
               setDraftRestoredNotice(false);
-              toast.success(`Đã nhập kho sản phẩm ${sku} thành công! Chuyển tới hàng đợi in tem.`);
+              toast.success(`Đã nhận sản phẩm ${sku} vào điểm ký gửi thành công! Chuyển tới hàng đợi in tem.`);
               onSuccess?.(result);
               navigate(printUrl(sku));
             },
@@ -621,11 +641,10 @@ export default function StockInForm({ receipt, form, onSuccess }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSlotFilterChange(active ? 'ALL' : slotBtn.key)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                        active
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${active
                           ? 'border-[#006B2C] bg-[#006B2C] text-white shadow-xs'
                           : 'border-[#DDE5D9] bg-white text-[#344054] hover:bg-[#F6F9F4] hover:border-[#006B2C]/40'
-                      }`}
+                        }`}
                     >
                       {slotBtn.label}
                     </button>
@@ -773,6 +792,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
             disabled={operation.busy}
             initialPhotos={initialDraftPhotos}
             onChange={onPhotos}
+            onStatusChange={onPhotoStatusChange}
             headerAction={
               memberPhotoUrls.length > 0 ? (
                 <button
@@ -795,13 +815,22 @@ export default function StockInForm({ receipt, form, onSuccess }) {
           {!valid && !operation.busy && disabledReason && (
             <p
               data-testid="stockin-disabled-reason"
-              role="status"
-              className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900"
+              role={hasPhotoFailed ? 'alert' : 'status'}
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${hasPhotoFailed
+                  ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
             >
               {disabledReason}
             </p>
           )}
-          <Button type="submit" disabled={!valid || operation.busy} loading={operation.busy}>Nhập kho · tạo Mã hàng hóa</Button>
+          <Button
+            type="submit"
+            disabled={!valid || operation.busy}
+            loading={operation.busy || isPhotoUploading}
+          >
+            {isPhotoUploading ? 'Đang tải ảnh lên...' : 'Nhập kho · tạo Mã hàng hóa'}
+          </Button>
         </form>
       )}
       {quickAdd && <BrandQuickAddModal isOpen existingBrands={brands} onClose={() => setQuickAdd(false)} onCreated={item => {
