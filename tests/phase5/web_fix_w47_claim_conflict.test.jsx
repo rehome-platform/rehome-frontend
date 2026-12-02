@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
   normalizeError,
@@ -186,6 +186,8 @@ describe('W47: 409 QUEUE_ITEM_ALREADY_CLAIMED conflict handling', () => {
 
     const approveBtn = await screen.findByRole('button', { name: /Duyệt & tạo vận đơn trả/i });
     fireEvent.click(approveBtn);
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Duyệt & tạo vận đơn' }));
 
     expect(await screen.findByText('Việc này đang do người khác xử lý')).toBeInTheDocument();
     expect(screen.queryByText(/QUEUE_ITEM_ALREADY_CLAIMED|ALREADY_CLAIMED/i)).not.toBeInTheDocument();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
@@ -213,6 +213,8 @@ describe('W11: Organization verification note persists and renders (B9)', () => 
     fireEvent.change(noteInput, { target: { value: 'Đã đối chiếu giấy tờ bản gốc qua video call' } });
 
     fireEvent.click(screen.getByRole('button', { name: /Xác thực tổ chức/i }));
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Xác thực ngay' }));
 
     await waitFor(() => {
       expect(sentBody).toEqual({ note: 'Đã đối chiếu giấy tờ bản gốc qua video call' });

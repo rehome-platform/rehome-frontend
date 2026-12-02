@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { it, expect, vi, describe, beforeAll, afterAll, beforeEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
@@ -281,8 +281,10 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
       expect(screen.getByRole('button', { name: /Duyệt & tạo vận đơn trả/i })).toBeInTheDocument();
     });
 
-    // Approve return request
+    // Approve return request -> confirm dialog
     fireEvent.click(screen.getByRole('button', { name: /Duyệt & tạo vận đơn trả/i }));
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Duyệt & tạo vận đơn' }));
 
     await waitFor(() => {
       expect(window.alert).toHaveBeenCalled();
@@ -339,8 +341,10 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
     const validRadio = screen.getByLabelText(/Hợp lệ — hoàn tiền cho người mua/i);
     fireEvent.click(validRadio);
 
-    // Click "Lưu kết luận" -> refunds buyer (Step 1) and opens TH-04 outcome dialog (Step 2)
+    // Click "Lưu kết luận" -> confirm dialog -> refunds buyer (Step 1) and opens TH-04 outcome dialog (Step 2)
     fireEvent.click(screen.getByText(/Lưu kết luận/i));
+    const verdictConfirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(verdictConfirmDialog).getByRole('button', { name: 'Lưu kết luận' }));
 
     await waitFor(() => {
       expect(screen.getByText(/Chọn phương án xử lý món hàng/i)).toBeInTheDocument();
@@ -734,6 +738,8 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
 
     const approveBtn = await screen.findByRole('button', { name: /Duyệt & tạo vận đơn trả/i });
     fireEvent.click(approveBtn);
+    const approveDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(approveDialog).getByRole('button', { name: 'Duyệt & tạo vận đơn' }));
 
     await waitFor(() => {
       expect(window.alert).toHaveBeenCalledWith(expect.stringContaining('LOCAL-RT-12345678'));
@@ -805,6 +811,8 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Duyệt yêu cầu/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Duyệt & tạo vận đơn trả/i }));
+    const approve502Dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(approve502Dialog).getByRole('button', { name: 'Duyệt & tạo vận đơn' }));
 
     await waitFor(() => {
       expect(window.alert).toHaveBeenCalledWith(expect.stringMatching(/Có lỗi xảy ra khi duyệt yêu cầu/i));
@@ -896,6 +904,8 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
 
     fireEvent.click(screen.getByLabelText(/Hợp lệ — hoàn tiền cho người mua/i));
     fireEvent.click(screen.getByText(/Lưu kết luận/i));
+    const step1ConfirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(step1ConfirmDialog).getByRole('button', { name: 'Lưu kết luận' }));
 
     // Step 1: resolve called with resolution = VALID and NO action; modal shows Bước 2 / 2
     await screen.findByText(/Chọn phương án xử lý món hàng/i);
@@ -1020,6 +1030,8 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
     await screen.findByText(/2 \/ 5 ảnh đã tải lên/i);
     fireEvent.click(screen.getByLabelText(/Hợp lệ — hoàn tiền cho người mua/i));
     fireEvent.click(screen.getByText(/Lưu kết luận/i));
+    const persistConfirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(persistConfirmDialog).getByRole('button', { name: 'Lưu kết luận' }));
     await screen.findByText(/Chọn phương án xử lý món hàng/i);
     fireEvent.click(screen.getByRole('button', { name: /Để sau/i }));
 

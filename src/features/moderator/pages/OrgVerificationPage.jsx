@@ -12,7 +12,7 @@ import {
 } from '../components/verification/VerificationSections.jsx';
 import React, { useState, useEffect } from "react";
 import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
-import { Button, Modal, Tooltip, ImageLightbox } from "../../../components/common/index.js";
+import { Button, ConfirmDialog, Modal, Tooltip, ImageLightbox } from "../../../components/common/index.js";
 import baseApi from '../../../services/baseApi.js';
 import { API_BASE_URL } from '../../../configs/api.config.js';
 
@@ -256,20 +256,45 @@ function AuthenticatedImage({ src, alt, className }) {
  */
 export default function OrgVerificationPage() {
   const model = useOrgVerification();
+  const [confirmApproveOpen, setConfirmApproveOpen] = useState(false);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+
+  const isDetailEditable =
+    Boolean(model.selectedOrg) &&
+    !['REJECTED', 'APPROVED', 'VERIFIED'].includes(model.selectedOrg.status);
   const isDetailPending =
     model.viewMode === 'DETAIL' &&
-    model.selectedOrg &&
-    !['REJECTED', 'APPROVED', 'VERIFIED'].includes(model.selectedOrg.status) &&
+    isDetailEditable &&
     !model.viewingDoc &&
     !model.sections?.VerificationRejectDialog?.isRejectModalOpen;
+  const isDirty =
+    isDetailEditable &&
+    (Object.values(model.checklist || {}).some(Boolean) || Boolean(model.auditNote?.trim()));
+
+  const leaveDetail = () => {
+    if (typeof model.handleBackToList === 'function') {
+      model.handleBackToList();
+    } else {
+      model.setViewMode('LIST');
+    }
+  };
 
   useModerationShortcuts({
-    enabled: model.viewMode === 'DETAIL',
-    onApprove: isDetailPending && model.isChecklistComplete && !model.approvingOrg ? model.handleApproveOrg : undefined,
+    enabled: model.viewMode === 'DETAIL' && !confirmApproveOpen && !confirmLeaveOpen,
+    onApprove:
+      isDetailPending && model.isChecklistComplete && !model.approvingOrg
+        ? () => setConfirmApproveOpen(true)
+        : undefined,
     onReject: isDetailPending && !model.approvingOrg ? () => model.setIsRejectModalOpen(true) : undefined,
     onEscape:
       !model.viewingDoc && !model.sections?.VerificationRejectDialog?.isRejectModalOpen
-        ? model.handleBackToList
+        ? () => {
+            if (isDirty) {
+              setConfirmLeaveOpen(true);
+            } else {
+              leaveDetail();
+            }
+          }
         : undefined,
   });
 
@@ -459,7 +484,7 @@ export default function OrgVerificationPage() {
                       <button
                         type="button"
                         disabled={!model.isChecklistComplete || model.approvingOrg}
-                        onClick={model.handleApproveOrg}
+                        onClick={() => setConfirmApproveOpen(true)}
                         className={`py-2.5 px-5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${model.isChecklistComplete && !model.approvingOrg
                             ? 'bg-primary text-white hover:bg-primary-hover shadow-sm cursor-pointer'
                             : 'bg-neutral-light text-textSecondary border border-neutral cursor-not-allowed'
@@ -516,6 +541,35 @@ export default function OrgVerificationPage() {
 
         {/* MODAL TC-04: Từ chối hồ sơ kèm lý do */}
         <VerificationRejectDialog {...model.sections.VerificationRejectDialog} />
+
+        <ConfirmDialog
+          isOpen={confirmApproveOpen}
+          onClose={() => {
+            if (!model.approvingOrg) setConfirmApproveOpen(false);
+          }}
+          onConfirm={async () => {
+            await model.handleApproveOrg();
+            setConfirmApproveOpen(false);
+          }}
+          variant="primary"
+          title="Xác nhận xác thực tổ chức?"
+          description="Tổ chức sau khi xác thực sẽ được phép kêu gọi quyên góp trên hệ thống. Hãy đảm bảo đã kiểm tra đủ hồ sơ pháp lý."
+          confirmLabel="Xác thực ngay"
+          loading={model.approvingOrg}
+        />
+
+        <ConfirmDialog
+          isOpen={confirmLeaveOpen}
+          onClose={() => setConfirmLeaveOpen(false)}
+          onConfirm={() => {
+            setConfirmLeaveOpen(false);
+            leaveDetail();
+          }}
+          variant="warning"
+          title="Thoát khỏi hồ sơ đang kiểm tra?"
+          description="Các mục checklist và ghi chú bạn vừa nhập chưa được lưu và sẽ bị mất."
+          confirmLabel="Thoát"
+        />
       </div>
     </ModeratorLayout>
   );
