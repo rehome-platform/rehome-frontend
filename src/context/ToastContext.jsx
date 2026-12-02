@@ -18,7 +18,7 @@ export function ToastProvider({ children }) {
     });
   }, []);
 
-  const showToast = useCallback(({ type = 'info', message = '', duration = 4000 }) => {
+  const showToast = useCallback(({ type = 'info', message = '', duration }) => {
     const trimmed = String(message || '').trim();
     const dedupeKey = `${type}::${trimmed}`;
     const now = Date.now();
@@ -29,7 +29,8 @@ export function ToastProvider({ children }) {
 
     const id = `toast-${now}-${Math.random().toString(36).substring(2, 7)}`;
     recentToastsRef.current.set(dedupeKey, { id, ts: now });
-    const newToast = { id, type, message, duration };
+    const resolvedDuration = duration ?? (type === 'error' ? 6000 : 4000);
+    const newToast = { id, type, message, duration: resolvedDuration };
     setToasts((prev) => {
       if (prev.some((t) => t.type === type && String(t.message || '').trim() === trimmed)) {
         return prev;
