@@ -172,7 +172,7 @@ describe('L-02 HTTP workflow', () => {
     await user.click(screen.getByRole('button', { name: 'Xác nhận đã in (1 tem)' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Đã in xong' }));
     await screen.findByText('Đã xác nhận in xong 1 tem và cập nhật hàng đợi.');
-    expect(requests.create).toEqual([expect.objectContaining({ receiptId: 'receipt-1', categoryId: 'cat-1', brandId: 'brand-1', color: 'Be', description: 'Ghi chú bán hàng', photoUrls: ['https://cdn.test/photo.jpg'] })]);
+    expect(requests.create).toEqual([expect.objectContaining({ receiptId: 'receipt-1', categoryId: 'cat-1', brandId: 'brand-1', color: 'Be', description: 'Ghi chú bán hàng\nTình trạng thực tế: Còn mới', photoUrls: ['https://cdn.test/photo.jpg'] })]);
     expect(requests.pdf).toBe(1); expect(requests.mark).toBe(1); expect(downloadClick).toHaveBeenCalledOnce();
     expect(localStorage.getItem('rehome_printed_sku_labels')).toBeNull();
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: `Chọn ${label.sku}` })).not.toBeInTheDocument());

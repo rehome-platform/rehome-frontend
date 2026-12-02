@@ -195,7 +195,7 @@ test('StockInForm syncs category AI try-on slot and has no background-removal UI
 
   await page.goto('/moderator/consignments/form-1');
   await expect(page.getByText('Nhập thông tin sản phẩm và nhập kho')).toBeVisible();
-  await expect(page.getByLabel('Lọc theo Slot thử đồ AI')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Slot thử đồ AI' })).toBeVisible();
   await page.getByLabel('Danh mục').selectOption('cat-1');
   await expect(page.getByTestId('stockin-tryon-slot-badge')).toContainText('Áo');
   await expect(page.getByTestId('stockin-tryon-slot-badge')).not.toContainText('(TOP)');

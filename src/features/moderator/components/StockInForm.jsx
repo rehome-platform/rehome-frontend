@@ -725,10 +725,10 @@ export default function StockInForm({ receipt, form, onSuccess }) {
             >
               {effectiveSlotConfig ? (
                 <>
-                  <span className="font-semibold">Thử đồ AI: ghép vào</span>
+                  <span className="font-semibold">Thử đồ AI: ghép vào</span>{' '}
                   <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-bold ${effectiveSlotConfig.badgeClass}`}>
                     {effectiveSlotLabel}
-                  </span>
+                  </span>{' '}
                   <span className="text-[#5B6776]">theo danh mục {selectedCategory.name}</span>
                 </>
               ) : (

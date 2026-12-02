@@ -114,6 +114,7 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
     await user.selectOptions(screen.getByLabelText('Thương hiệu'), 'brand-1');
     await user.selectOptions(screen.getByLabelText('Màu sắc'), 'Khác');
     await user.type(screen.getByLabelText('Nhập màu sắc khác'), 'Xanh rêu');
+    await user.clear(screen.getByLabelText('Mô tả bán hàng'));
     await user.type(screen.getByLabelText('Mô tả bán hàng'), 'Form rộng, vải dày dặn');
 
     const file = new File(['img'], 'restored-jacket.jpg', { type: 'image/jpeg' });
@@ -223,12 +224,12 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
       { wrapper: Wrapper },
     );
 
-    // Untouched fields hydrate consistently once full detail loads
+    // Untouched fields hydrate consistently once full detail loads (ghép mô tả Member + ghi chú kiểm định)
     await waitFor(() => {
       expect(screen.getByLabelText('Danh mục')).toHaveValue('cat-1');
       expect(screen.getByLabelText('Thương hiệu')).toHaveValue('brand-1');
       expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue(
-        'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.',
+        'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.\nTình trạng thực tế: Tốt 95%',
       );
     });
 

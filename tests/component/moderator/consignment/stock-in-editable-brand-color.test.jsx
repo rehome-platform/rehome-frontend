@@ -230,24 +230,31 @@ describe('Task 5: Allow editing Category, Brand and Color during stock-in', () =
     );
 
     const badge = await screen.findByTestId('stockin-tryon-slot-badge');
-    expect(badge).toHaveTextContent('Áo');
+    expect(badge).toHaveTextContent('Thử đồ AI: ghép vào Áo');
     expect(badge).not.toHaveTextContent('(TOP)');
 
+    // 3 nút Slot thử đồ AI mặc định chọn "Áo" theo danh mục Member khai
+    const slotGroup = screen.getByRole('group', { name: 'Slot thử đồ AI' });
+    expect(slotGroup.querySelectorAll('button')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Áo' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Quần / Chân váy' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Đầm / Váy liền' })).toHaveAttribute('aria-pressed', 'false');
+
     // Tên sản phẩm là "Quần jeans..." nhưng đang chọn danh mục TOP -> hiện cảnh báo lệch slot
-    expect(screen.getByTestId('stockin-slot-mismatch-warning')).toHaveTextContent(/Quần \/ Váy/);
+    expect(screen.getByTestId('stockin-slot-mismatch-warning')).toHaveTextContent(/Quần \/ Chân váy/);
     expect(screen.getByTestId('stockin-slot-mismatch-warning')).not.toHaveTextContent(/\((TOP|BOTTOM|DRESS)\)/);
 
-    // Lọc theo BOTTOM -> chỉ còn danh mục BOTTOM trong select Danh mục và reset category không khớp
-    const slotFilter = screen.getByLabelText('Lọc theo Slot thử đồ AI');
-    fireEvent.change(slotFilter, { target: { value: 'BOTTOM' } });
+    // Đổi nút sang "Quần / Chân váy" -> lọc danh mục BOTTOM, reset category không khớp, hiện cảnh báo khác Member khai
+    fireEvent.click(screen.getByRole('button', { name: 'Quần / Chân váy' }));
 
     const categorySelect = screen.getByLabelText('Danh mục');
     expect(categorySelect.value).toBe('');
     expect(screen.queryByRole('option', { name: 'Áo sơ mi' })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Quần jeans' })).toBeInTheDocument();
+    expect(screen.getByTestId('stockin-member-category-warning')).toHaveTextContent('Khác với Member khai: Áo sơ mi');
 
     fireEvent.change(categorySelect, { target: { value: 'cat-bottom' } });
-    expect(screen.getByTestId('stockin-tryon-slot-badge')).toHaveTextContent('Quần / Váy');
+    expect(screen.getByTestId('stockin-tryon-slot-badge')).toHaveTextContent('Thử đồ AI: ghép vào Quần / Chân váy');
     expect(screen.getByTestId('stockin-tryon-slot-badge')).not.toHaveTextContent('(BOTTOM)');
     expect(screen.queryByTestId('stockin-slot-mismatch-warning')).not.toBeInTheDocument();
   });

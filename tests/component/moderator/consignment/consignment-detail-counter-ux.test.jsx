@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ConsignmentDetailPage from '../../../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
 import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
 import {
+  catalogService,
   consignmentService,
   counterService,
   endTermService,
@@ -269,5 +270,95 @@ describe('ConsignmentDetailPage Counter Inspection UX', () => {
     expect(screen.getByText(/Khách chưa thấy biên nhận\?/i)).toBeInTheDocument();
     const inboxLink = screen.getByRole('link', { name: 'Nhắn cho khách' });
     expect(inboxLink).toHaveAttribute('href', '/moderator/inbox');
+  });
+
+  it('Stock-in after CONFIRMED: shows step 4 active, removes "(Đang kiểm định)" from back link, puts Void in "..." menu, composes description without stub, supports 3 try-on slot buttons + non-tryon message + member photos', async () => {
+    const formUuid = '69a3b6cb-2c5a-42c6-8b7b-94c0fc786d10';
+    vi.spyOn(catalogService, 'list').mockResolvedValue({
+      categories: [
+        { id: 'cat-top', name: 'Áo kiểu', tryonSlot: 'TOP', hidden: false },
+        { id: 'cat-bottom', name: 'Chân váy', tryonSlot: 'BOTTOM', hidden: false },
+        { id: 'cat-bag', name: 'Túi xách', tryonSlot: 'NONE', hidden: false },
+      ],
+      brands: [{ id: 'brand-1', name: 'Adidas', hidden: false }],
+    });
+    vi.spyOn(consignmentService, 'read').mockResolvedValue({
+      id: formUuid,
+      formId: formUuid,
+      formNo: 'KG-000142',
+      name: 'Áo kiểu Adidas',
+      productName: 'Áo kiểu Adidas',
+      categoryId: 'cat-top',
+      brandId: 'brand-1',
+      size: 'Free size',
+      description: 'Size Free size · Như mới',
+      photoUrls: [
+        'https://cdn.rehome.test/customer-1.jpg',
+        'https://cdn.rehome.test/customer-2.jpg',
+      ],
+      status: 'INSPECTING',
+      resumeStep: 'STOCK_IN',
+      receiptId: 'rcpt-104',
+      confirmedAt: '2026-12-02T07:17:59Z',
+      claimedBy: 'mod-a',
+    });
+    vi.spyOn(consignmentService, 'receipt').mockResolvedValue({
+      id: 'rcpt-104',
+      receiptId: 'rcpt-104',
+      receiptNo: 'KG-2026-000104',
+      status: 'CONFIRMED',
+      confirmedAt: '2026-12-02T07:17:59Z',
+      agreedPrice: 300000,
+      floorPrice: 150000,
+      termLengthDays: 30,
+      commissionRateTerm1: 0.1,
+      commissionRateTerm2: 0.15,
+      commissionRateTerm3: 0.2,
+      conditionNote: 'Mới 100%, còn nguyên tem mác, chưa qua sử dụng',
+      categoryId: 'cat-top',
+      brandId: 'brand-1',
+    });
+
+    renderWithRoutes([`/moderator/consignments/${formUuid}`]);
+
+    // 1. Mã form KG-000142, không hiện UUID
+    const heading = await screen.findByRole('heading', { name: /Chi tiết ký gửi · Áo kiểu Adidas/i });
+    expect(within(heading.closest('header')).getByText(/Mã form: KG-000142/i)).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(formUuid, 'i'))).not.toBeInTheDocument();
+
+    // 2. Thanh 4 bước sáng bước 4; link quay lại bỏ "(Đang kiểm định)"
+    const step4 = await screen.findByText('4. Nhận hàng vào điểm ký gửi & in tem');
+    expect(step4.closest('[aria-current]')).toHaveAttribute('aria-current', 'step');
+    const backLink = screen.getByRole('link', { name: /Quay lại danh sách form/i });
+    expect(backLink.textContent).not.toContain('(Đang kiểm định)');
+
+    // 3. "Huỷ biên nhận" nằm trong menu "...", không hiển thị sẵn ngoài toolbar
+    expect(screen.queryByRole('button', { name: 'Huỷ biên nhận' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tác vụ biên nhận' })).toBeInTheDocument();
+
+    // 4. "Mô tả bán hàng" loại bỏ chuỗi mẫu "Size Free size · Như mới" và dùng ghi chú kiểm định
+    const descField = await screen.findByLabelText('Mô tả bán hàng');
+    expect(descField).toHaveValue('Mới 100%, còn nguyên tem mác, chưa qua sử dụng');
+    expect(descField.value).not.toContain('Size Free size · Như mới');
+
+    // 5. Slot thử đồ AI: 3 nút trước ô Danh mục, hỗ trợ non-tryon và cảnh báo lệch Member khai
+    expect(screen.getByRole('button', { name: 'Áo' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('stockin-tryon-slot-badge')).toHaveTextContent('Thử đồ AI: ghép vào Áo');
+
+    // Bỏ lọc "Áo" để chọn "Túi xách" (không dùng thử đồ AI)
+    fireEvent.click(screen.getByRole('button', { name: 'Áo' }));
+    fireEvent.change(screen.getByLabelText('Danh mục'), { target: { value: 'cat-bag' } });
+    expect(screen.getByTestId('stockin-tryon-slot-badge')).toHaveTextContent('Món này không dùng thử đồ AI');
+    expect(screen.getByTestId('stockin-member-category-warning')).toHaveTextContent('Khác với Member khai: Áo kiểu');
+
+    // 6. Nút "Dùng ảnh khách gửi" nạp toàn bộ photoUrls của form vào Ảnh sản phẩm
+    const useMemberPhotosBtn = screen.getByRole('button', { name: /Dùng ảnh khách gửi \(2\)/i });
+    fireEvent.click(useMemberPhotosBtn);
+    expect(await screen.findByAltText('customer-1.jpg')).toHaveAttribute('src', 'https://cdn.rehome.test/customer-1.jpg');
+    expect(screen.getByAltText('customer-2.jpg')).toHaveAttribute('src', 'https://cdn.rehome.test/customer-2.jpg');
+
+    // 7. "+ Thêm nhanh thương hiệu" nằm sát ô Thương hiệu (cùng khối cha)
+    const brandContainer = screen.getByLabelText('Thương hiệu').closest('div');
+    expect(within(brandContainer).getByRole('button', { name: '+ Thêm nhanh thương hiệu' })).toBeInTheDocument();
   });
 });
