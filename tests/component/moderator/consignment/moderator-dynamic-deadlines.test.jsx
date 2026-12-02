@@ -215,7 +215,7 @@ describe('Moderator uses stored consignment deadlines', () => {
     expect(screen.getByText('Ngày 21 – 40')).toBeInTheDocument();
     expect(screen.getByText('Ngày 41 – 60')).toBeInTheDocument();
     expect(screen.queryByText('Ngày 0 – 30')).not.toBeInTheDocument();
-    expect(screen.getByText(/Mặc định mỗi kỳ 20 ngày, tối đa 2 lần gia hạn \(tổng 3 kỳ · 60 ngày\)\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Mặc định mỗi kỳ/)).not.toBeInTheDocument();
 
     const termSelect = screen.getByLabelText(/Độ dài kỳ ký gửi/i);
     expect(termSelect).toHaveTextContent('20 ngày / kỳ (tối đa 2 lần gia hạn)');

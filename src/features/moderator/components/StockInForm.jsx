@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Button from '../../../components/common/Button.jsx';
 import { catalogService, consignmentService, inventoryService } from '../services/warehouseApi.js';
@@ -17,6 +17,52 @@ import { Card, Field, ResourceState, money } from './WarehouseUi.jsx';
 import PhotoUpload from './PhotoUpload.jsx';
 import BrandQuickAddModal from './BrandQuickAddModal.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
+
+const SLOT_BUTTONS = [
+  { key: 'TOP', label: 'Áo' },
+  { key: 'BOTTOM', label: 'Quần / Chân váy' },
+  { key: 'DRESS', label: 'Đầm / Váy liền' },
+];
+
+const SLOT_DISPLAY_LABELS = {
+  TOP: 'Áo',
+  BOTTOM: 'Quần / Chân váy',
+  DRESS: 'Đầm / Váy liền',
+};
+
+const AUTO_STUB_DESC_RE = /^size\s+.+?\s*[·\-–]\s*.+$/i;
+
+function buildDefaultSellingDescription(memberDescription, conditionNote) {
+  const rawMember = String(memberDescription || '').trim();
+  const cleanMember = rawMember && !AUTO_STUB_DESC_RE.test(rawMember) ? rawMember : '';
+  const cleanNote = String(conditionNote || '').trim();
+  if (cleanMember && cleanNote) {
+    if (cleanMember.toLowerCase().includes(cleanNote.toLowerCase())) return cleanMember;
+    return `${cleanMember}\nTình trạng thực tế: ${cleanNote}`;
+  }
+  return cleanMember || cleanNote || '';
+}
+
+function extractFormPhotoUrls(...sources) {
+  const seen = new Set();
+  const urls = [];
+  const push = (val) => {
+    const url = typeof val === 'string' ? val.trim() : String(val?.url || val?.imageUrl || '').trim();
+    if (url && /^https?:\/\//i.test(url) && !seen.has(url)) {
+      seen.add(url);
+      urls.push(url);
+    }
+  };
+  for (const src of sources) {
+    if (!src) continue;
+    for (const list of [src.photoUrls, src.photos]) {
+      if (Array.isArray(list)) list.forEach(push);
+    }
+    push(src.thumbnailUrl);
+    push(src.coverPhoto);
+  }
+  return urls;
+}
 
 export const COMMON_COLORS = [
   'Đen',
@@ -112,6 +158,7 @@ function splitColor(rawColor) {
 }
 
 export default function StockInForm({ receipt, form, onSuccess }) {
+  const brandSelectId = useId();
   const toast = useToast();
   const navigate = useNavigate();
   const phase2 = usePhase2();
@@ -185,7 +232,16 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   const resolvedColorParts = splitColor(
     firstNonEmpty(receipt?.color, serverReceipt?.color, form?.color, serverForm?.color),
   );
-  const resolvedDescription = firstNonEmpty(form?.description, serverForm?.description);
+  const resolvedConditionNote = firstNonEmpty(receipt?.conditionNote, serverReceipt?.conditionNote);
+  const resolvedMemberDescription = firstNonEmpty(form?.description, serverForm?.description);
+  const resolvedDescription = buildDefaultSellingDescription(
+    resolvedMemberDescription,
+    resolvedConditionNote,
+  );
+  const memberPhotoUrls = useMemo(
+    () => extractFormPhotoUrls(serverForm, form),
+    [serverForm, form],
+  );
 
   const serverDefaultsRef = useRef({
     name: resolvedName,
@@ -236,6 +292,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   const [photoResetKey, setPhotoResetKey] = useState(0);
   const [photos, setPhotos] = useState(() => initialDraft?.photos || []);
   const [photosPending, setPhotosPending] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState({ uploading: false, failed: false });
   const [uncertain, setUncertain] = useState(false);
   const [draftRestoredNotice, setDraftRestoredNotice] = useState(() => Boolean(initialDraft));
   const draftClearedOnSuccessRef = useRef(false);
@@ -247,6 +304,13 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     }
     setPhotos(urls);
     setPhotosPending(pending);
+  }, []);
+  const onPhotoStatusChange = useCallback((status) => {
+    setPhotoStatus((prev) =>
+      prev.uploading === Boolean(status?.uploading) && prev.failed === Boolean(status?.failed)
+        ? prev
+        : { uploading: Boolean(status?.uploading), failed: Boolean(status?.failed) },
+    );
   }, []);
 
   // Hydrate untouched empty fields consistently when full form detail arrives after mount
@@ -369,6 +433,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     setInitialDraftPhotos([]);
     setPhotos([]);
     setPhotosPending(false);
+    setPhotoStatus({ uploading: false, failed: false });
     setPhotoResetKey((k) => k + 1);
     setDraftRestoredNotice(false);
   };
@@ -377,6 +442,17 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     (item) => !item.hidden || (Boolean(resolvedCategoryId) && item.id === resolvedCategoryId)
   );
   const hasSlotMetadata = categories.some((item) => Boolean(normalizeTryOnSlot(item)));
+  const memberDeclaredCategory = categories.find((item) => item.id === resolvedCategoryId) || null;
+  const memberDeclaredSlot = normalizeTryOnSlot(memberDeclaredCategory);
+
+  useEffect(() => {
+    if (hasRestoredDraftRef.current || touchedRef.current.slotFilter) return;
+    if (memberDeclaredSlot) {
+      serverDefaultsRef.current.slotFilter = memberDeclaredSlot;
+      setSlotFilter((prev) => (prev === 'ALL' ? memberDeclaredSlot : prev));
+    }
+  }, [memberDeclaredSlot]);
+
   const visibleCategories =
     slotFilter !== 'ALL' && hasSlotMetadata
       ? categories.filter((item) => normalizeTryOnSlot(item) === slotFilter)
@@ -388,23 +464,47 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   const selectedCategory = categories.find((item) => item.id === categoryId) || null;
   const effectiveSlot = normalizeTryOnSlot(selectedCategory);
   const effectiveSlotConfig = effectiveSlot ? formatTryOnSlot(effectiveSlot) : null;
+  const effectiveSlotLabel = effectiveSlot ? (SLOT_DISPLAY_LABELS[effectiveSlot] || effectiveSlotConfig?.label) : '';
   const inferredNameSlot = inferTryOnSlotFromName(name);
   const hasSlotMismatch =
     Boolean(effectiveSlot) && Boolean(inferredNameSlot) && inferredNameSlot !== effectiveSlot;
+  const hasMemberCategoryGroupMismatch = Boolean(
+    memberDeclaredCategory &&
+    memberDeclaredSlot &&
+    ((effectiveSlot && effectiveSlot !== memberDeclaredSlot) ||
+      (slotFilter !== 'ALL' && slotFilter !== memberDeclaredSlot) ||
+      (selectedCategory && !effectiveSlot)),
+  );
   const brands = [...(catalog.data?.brands || []), ...(addedBrand ? [addedBrand] : [])]
     .filter((item, i, all) => !item.hidden && all.findIndex(other => other.id === item.id) === i);
+  const allMemberPhotosAdded =
+    memberPhotoUrls.length > 0 && memberPhotoUrls.every((url) => photos.includes(url));
 
+  const handleUseMemberPhotos = () => {
+    if (!memberPhotoUrls.length) return;
+    const nextUrls = [...new Set([...photos, ...memberPhotoUrls])];
+    hasUserEditedRef.current = true;
+    hadPhotosRef.current = nextUrls.length > 0;
+    setInitialDraftPhotos(nextUrls);
+    setPhotos(nextUrls);
+    setPhotoStatus({ uploading: false, failed: false });
+    setPhotoResetKey((k) => k + 1);
+  };
+
+  const isPhotoUploading = photoStatus.uploading;
+  const hasPhotoFailed = photoStatus.failed;
   const hasValidName = Boolean(name.trim());
   const hasValidCategory = categories.some(item => item.id === categoryId);
   const hasValidBrand = brands.some(item => item.id === brandId);
-  const hasValidPhotos = photos.length > 0 && !photosPending;
+  const hasValidPhotos = photos.length > 0 && !photosPending && !isPhotoUploading && !hasPhotoFailed;
 
   const missingFields = [];
   if (!hasValidName) missingFields.push('Tên sản phẩm');
   if (!hasValidCategory) missingFields.push('Danh mục');
   if (!hasValidBrand) missingFields.push('Thương hiệu');
-  if (photosPending) missingFields.push('Ảnh sản phẩm (đang tải lên hoặc có ảnh tải lỗi)');
-  else if (photos.length === 0) missingFields.push('Ảnh sản phẩm (tối thiểu 1 ảnh)');
+  if (!isPhotoUploading && !hasPhotoFailed && photos.length === 0) {
+    missingFields.push('Ảnh sản phẩm (tối thiểu 1 ảnh)');
+  }
 
   const valid = canStockIn(receipt) && verification.data && !verification.data.alreadyStockedIn && !verification.error &&
     !verification.loading && !uncertain && !catalog.error && !catalog.loading &&
@@ -421,8 +521,12 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     disabledReason = 'Chưa kiểm tra được trạng thái biên nhận. Vui lòng thử tải lại.';
   } else if (uncertain) {
     disabledReason = 'Cần kiểm tra kết quả theo biên nhận trước khi gửi lại.';
+  } else if (hasPhotoFailed) {
+    disabledReason = missingFields.length > 0
+      ? `Có ảnh tải lỗi, thử lại hoặc xoá ảnh đó. Vui lòng bổ sung thêm: ${missingFields.join(', ')}.`
+      : 'Có ảnh tải lỗi, thử lại hoặc xoá ảnh đó.';
   } else if (missingFields.length > 0) {
-    disabledReason = `Chưa thể nhập kho — vui lòng bổ sung trường bắt buộc: ${missingFields.join(', ')}.`;
+    disabledReason = `Chưa thể nhập điểm ký gửi — vui lòng bổ sung trường bắt buộc: ${missingFields.join(', ')}.`;
   }
 
   const errors = operation.error?.fields || {};
@@ -453,12 +557,13 @@ export default function StockInForm({ receipt, form, onSuccess }) {
     <Card title="Nhập thông tin sản phẩm và nhập kho">
       <ResourceState resource={catalog} />
       <ResourceState resource={verification} />
-      <ResourceState resource={{ ...operation, error: operation.error?.code === 'RECEIPT_NOT_CONFIRMED'
-        ? { ...operation.error, message: 'Khách hàng chưa bấm xác nhận biên nhận trên ứng dụng. Vui lòng kiểm tra lại trước khi nhập kho.' }
-        : operation.error }} />
+      <ResourceState resource={{
+        ...operation, error: operation.error?.code === 'RECEIPT_NOT_CONFIRMED'
+            ? { ...operation.error, message: 'Khách hàng chưa bấm xác nhận biên nhận trên ứng dụng. Vui lòng kiểm tra lại trước khi nhận hàng vào điểm ký gửi.' }
+            : operation.error }} />
       {verification.data?.alreadyStockedIn ? (
         <div className="space-y-3">
-          <p>Sản phẩm đã tồn tại · {verification.data.productSku || verification.data.productId || 'Đã nhập kho'}</p>
+          <p>Sản phẩm đã tồn tại · {verification.data.productSku || verification.data.productId || 'Đã nhập điểm ký gửi'}</p>
           {verification.data.productSku && (
             <Link className="text-primary underline" to={printUrl(verification.data.productSku)}>Đến hàng đợi in tem</Link>
           )}
@@ -467,8 +572,10 @@ export default function StockInForm({ receipt, form, onSuccess }) {
         <form className="space-y-4" onSubmit={event => {
           event.preventDefault();
           if (!valid || operation.busy) return;
-          operation.mutate(options => inventoryService.create({ receiptId, name: name.trim(), size: size.trim(),
-            categoryId, brandId, color: effectiveColor.trim(), description: description.trim(), photoUrls: photos }, options), {
+          operation.mutate(options => inventoryService.create({
+            receiptId, name: name.trim(), size: size.trim(),
+            categoryId, brandId, color: effectiveColor.trim(), description: description.trim(), photoUrls: photos
+          }, options), {
             onSuccess: result => {
               const sku = result?.sku || result?.id;
               if (!sku) {
@@ -478,7 +585,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
               draftClearedOnSuccessRef.current = true;
               clearStockInDraft(draftKey);
               setDraftRestoredNotice(false);
-              toast.success(`Đã nhập kho sản phẩm ${sku} thành công! Chuyển tới hàng đợi in tem.`);
+              toast.success(`Đã nhận sản phẩm ${sku} vào điểm ký gửi thành công! Chuyển tới hàng đợi in tem.`);
               onSuccess?.(result);
               navigate(printUrl(sku));
             },
@@ -510,17 +617,43 @@ export default function StockInForm({ receipt, form, onSuccess }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Tên sản phẩm" required value={name} onChange={e => { touchedRef.current.name = true; hasUserEditedRef.current = true; setName(e.target.value); }} error={errors.name} />
             <Field label="Size" value={size} onChange={e => { touchedRef.current.size = true; hasUserEditedRef.current = true; setSize(e.target.value); }} error={errors.size} />
-            <Field label="Lọc theo Slot thử đồ AI">
-              <select value={slotFilter} onChange={e => handleSlotFilterChange(e.target.value)}>
-                <option value="ALL">Tất cả slot (tự theo danh mục)</option>
-                {SUPPORTED_TRYON_SLOTS.map(slot => (
-                  <option key={slot} value={slot}>
-                    {TRYON_SLOT_CONFIG[slot]?.label || slot}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Danh mục" error={errors.categoryId}>
+
+            {/* Slot thử đồ AI (3 nút trước ô Danh mục) */}
+            <div className="space-y-1.5 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-[#191C19]">Slot thử đồ AI</span>
+                {slotFilter !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => handleSlotFilterChange('ALL')}
+                    className="text-[11px] font-semibold text-[#5B6776] hover:text-[#006B2C] hover:underline cursor-pointer"
+                  >
+                    Hiện tất cả danh mục
+                  </button>
+                )}
+              </div>
+              <div role="group" aria-label="Slot thử đồ AI" className="flex flex-wrap gap-2">
+                {SLOT_BUTTONS.map((slotBtn) => {
+                  const active = slotFilter === slotBtn.key;
+                  return (
+                    <button
+                      key={slotBtn.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleSlotFilterChange(active ? 'ALL' : slotBtn.key)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${active
+                          ? 'border-[#006B2C] bg-[#006B2C] text-white shadow-xs'
+                          : 'border-[#DDE5D9] bg-white text-[#344054] hover:bg-[#F6F9F4] hover:border-[#006B2C]/40'
+                        }`}
+                    >
+                      {slotBtn.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Field label="Danh mục" required error={errors.categoryId}>
               <select required value={categoryId} onChange={e => handleCategoryChange(e.target.value)}>
                 <option value="">Chọn danh mục</option>
                 {groupedCategories.map(group =>
@@ -538,9 +671,41 @@ export default function StockInForm({ receipt, form, onSuccess }) {
                 )}
               </select>
             </Field>
-            <Field label="Thương hiệu" error={errors.brandId}><select required value={brandId} onChange={e => { touchedRef.current.brandId = true; hasUserEditedRef.current = true; setBrand(e.target.value); }}>
-              <option value="">Chọn thương hiệu</option>{brands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select></Field>
+
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                <div className="flex items-center gap-0.5">
+                  <label htmlFor={brandSelectId} className="block">
+                    Thương hiệu
+                  </label>
+                  <span aria-hidden="true" className="text-red-600 font-bold">*</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setQuickAdd(true)}
+                  className="text-xs font-semibold text-[#006B2C] hover:underline cursor-pointer"
+                >
+                  + Thêm nhanh thương hiệu
+                </button>
+              </div>
+              <select
+                id={brandSelectId}
+                required
+                value={brandId}
+                onChange={e => { touchedRef.current.brandId = true; hasUserEditedRef.current = true; setBrand(e.target.value); }}
+                aria-invalid={!!errors.brandId}
+                className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="">Chọn thương hiệu</option>
+                {brands.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+              {errors.brandId && (
+                <p className="text-xs text-error">
+                  {typeof errors.brandId === 'string' ? errors.brandId : 'Thông tin chưa hợp lệ.'}
+                </p>
+              )}
+            </div>
+
             <Field label="Màu sắc" error={errors.color}>
               <select
                 value={colorSelect}
@@ -571,31 +736,47 @@ export default function StockInForm({ receipt, form, onSuccess }) {
               />
             )}
           </div>
-          {effectiveSlotConfig && (
+
+          {selectedCategory && (
             <div
               data-testid="stockin-tryon-slot-badge"
               className="flex flex-wrap items-center gap-2 rounded-xl border border-[#DDE5D9] bg-[#FAFBF9] px-3.5 py-2 text-xs text-[#3F493E]"
             >
-              <span className="font-semibold">Slot thử đồ AI áp dụng:</span>
-              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-bold ${effectiveSlotConfig.badgeClass}`}>
-                {effectiveSlotConfig.label}
-              </span>
-              {selectedCategory?.name && (
-                <span className="text-[#5B6776]">theo danh mục {selectedCategory.name}</span>
+              {effectiveSlotConfig ? (
+                <>
+                  <span className="font-semibold">Thử đồ AI: ghép vào</span>{' '}
+                  <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-bold ${effectiveSlotConfig.badgeClass}`}>
+                    {effectiveSlotLabel}
+                  </span>{' '}
+                  <span className="text-[#5B6776]">theo danh mục {selectedCategory.name}</span>
+                </>
+              ) : (
+                <span className="font-medium text-[#5B6776]">Món này không dùng thử đồ AI</span>
               )}
             </div>
           )}
+
+          {hasMemberCategoryGroupMismatch && (
+            <div
+              data-testid="stockin-member-category-warning"
+              role="status"
+              className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] px-3.5 py-2.5 text-xs font-medium text-[#B54708]"
+            >
+              Khác với Member khai: <strong>{memberDeclaredCategory.name}</strong>
+            </div>
+          )}
+
           {hasSlotMismatch && (
             <div
               data-testid="stockin-slot-mismatch-warning"
               role="status"
               className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] px-3.5 py-2.5 text-xs font-medium text-[#B54708]"
             >
-              Tên sản phẩm có vẻ thuộc <strong>{formatTryOnSlot(inferredNameSlot).label}</strong>, nhưng danh mục{' '}
-              <strong>"{selectedCategory?.name}"</strong> đang gắn <strong>{effectiveSlotConfig?.label}</strong>. Vui lòng kiểm tra lại danh mục để tránh nhầm slot thử đồ AI của Member.
+              Tên sản phẩm có vẻ thuộc <strong>{SLOT_DISPLAY_LABELS[inferredNameSlot] || formatTryOnSlot(inferredNameSlot).label}</strong>, nhưng danh mục{' '}
+              <strong>"{selectedCategory?.name}"</strong> đang gắn <strong>{effectiveSlotLabel}</strong>. Vui lòng kiểm tra lại danh mục để tránh nhầm slot thử đồ AI của Member.
             </div>
           )}
-          <Button type="button" variant="outline" onClick={() => setQuickAdd(true)}>+ Thêm nhanh thương hiệu</Button>
+
           <Field label="Mô tả bán hàng" error={errors.description}>
             <textarea
               value={description}
@@ -604,13 +785,28 @@ export default function StockInForm({ receipt, form, onSuccess }) {
               placeholder="Không bắt buộc — mô tả chất liệu, kiểu dáng để hiển thị cho người mua..."
             />
           </Field>
-          <p className="text-sm">Ghi chú kiểm định: {receipt.conditionNote || '—'}</p>
+          <p className="text-sm">Ghi chú kiểm định: {resolvedConditionNote || '—'}</p>
           <PhotoUpload
             key={photoResetKey}
             required
             disabled={operation.busy}
             initialPhotos={initialDraftPhotos}
             onChange={onPhotos}
+            onStatusChange={onPhotoStatusChange}
+            headerAction={
+              memberPhotoUrls.length > 0 ? (
+                <button
+                  type="button"
+                  disabled={operation.busy || allMemberPhotosAdded}
+                  onClick={handleUseMemberPhotos}
+                  className="px-2.5 py-1 rounded-lg border border-[#006B2C] bg-[#ECFDF3] text-[11px] font-semibold text-[#006B2C] hover:bg-[#D1FADF] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  {allMemberPhotosAdded
+                    ? 'Đã dùng ảnh khách gửi'
+                    : `Dùng ảnh khách gửi (${memberPhotoUrls.length})`}
+                </button>
+              ) : null
+            }
           />
           {uncertain && <div role="alert" className="space-y-2 rounded-xl border bg-amber-50 p-4 text-sm">
             <p>Chưa xác định được kết quả nhập kho. Kiểm tra biên nhận và form trước khi gửi lại để tránh tạo trùng Mã hàng hóa.</p>
@@ -619,13 +815,22 @@ export default function StockInForm({ receipt, form, onSuccess }) {
           {!valid && !operation.busy && disabledReason && (
             <p
               data-testid="stockin-disabled-reason"
-              role="status"
-              className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900"
+              role={hasPhotoFailed ? 'alert' : 'status'}
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${hasPhotoFailed
+                  ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
             >
               {disabledReason}
             </p>
           )}
-          <Button type="submit" disabled={!valid || operation.busy} loading={operation.busy}>Nhập kho · tạo Mã hàng hóa</Button>
+          <Button
+            type="submit"
+            disabled={!valid || operation.busy}
+            loading={operation.busy || isPhotoUploading}
+          >
+            {isPhotoUploading ? 'Đang tải ảnh lên...' : 'Nhập kho · tạo Mã hàng hóa'}
+          </Button>
         </form>
       )}
       {quickAdd && <BrandQuickAddModal isOpen existingBrands={brands} onClose={() => setQuickAdd(false)} onCreated={item => {

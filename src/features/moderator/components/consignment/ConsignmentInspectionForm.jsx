@@ -4,7 +4,7 @@ import Button from "../../../../components/common/Button.jsx";
 import { consignmentService } from "../../services/warehouseApi.js";
 
 import { validMoney } from "../../models/warehouseModel.js";
-import { normalizeConditionLevel } from "../../models/consignmentModel.js";
+import { formatConditionLabel } from "../../models/consignmentModel.js";
 import { formatVndDigits, parseVndDigits } from "../../../../utils/currencyInput.js";
 import { Field, money } from "../WarehouseUi.jsx";
 
@@ -15,20 +15,11 @@ export const CONDITION_PRESETS = [
   { value: 'FLAW', label: 'Có lỗi nhỏ (80-85%)', noteTemplate: 'Có lỗi nhỏ ở viền/khuy, tổng thể 85% còn tốt' },
 ];
 
-export function ConsignmentInspectionForm({ price, term, conditionNote, declaredCondition, allChecked, resource, formId, proof, setFeedback, setReceiptId, setCondition, errors, setPrice, setTerm, termOptions, consignmentConfig, onOpenReturn }) {
-  const [selectedConditionLevel, setSelectedConditionLevel] = React.useState(() =>
-    normalizeConditionLevel(declaredCondition),
-  );
-  const manualConditionRef = React.useRef(false);
-
-  React.useEffect(() => {
-    if (!manualConditionRef.current && declaredCondition) {
-      setSelectedConditionLevel(normalizeConditionLevel(declaredCondition));
-    }
-  }, [declaredCondition]);
+export function ConsignmentInspectionForm({ price, term, conditionNote, declaredCondition, allChecked, checkedCount, totalChecks, resource, formId, proof, setFeedback, setReceiptId, setCondition, errors, setPrice, setTerm, termOptions, consignmentConfig, onOpenReturn }) {
+  const conditionSelectId = React.useId();
+  const [selectedConditionLevel, setSelectedConditionLevel] = React.useState('');
 
   const handleSelectConditionLevel = (lvl) => {
-    manualConditionRef.current = true;
     setSelectedConditionLevel(lvl);
     const preset = CONDITION_PRESETS.find((p) => p.value === lvl);
     if (preset) {
@@ -114,19 +105,31 @@ export function ConsignmentInspectionForm({ price, term, conditionNote, declared
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="Tình trạng phân loại">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-medium">
+            <label htmlFor={conditionSelectId} className="block">
+              Tình trạng phân loại
+            </label>
+            {declaredCondition && (
+              <span className="text-[11px] font-medium text-[#5B6776]">
+                Khách khai: <strong className="text-[#191C19]">{formatConditionLabel(declaredCondition)}</strong>
+              </span>
+            )}
+          </div>
           <select
+            id={conditionSelectId}
             value={selectedConditionLevel}
             onChange={(e) => handleSelectConditionLevel(e.target.value)}
-            className="w-full rounded-xl border-neutral text-xs text-[#191C19]"
+            className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
+            <option value="">Chọn tình trạng thực tế</option>
             {CONDITION_PRESETS.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>
             ))}
           </select>
-        </Field>
+        </div>
 
         <Field
           label="Ghi chú chi tiết tình trạng thực tế"
@@ -198,31 +201,63 @@ export function ConsignmentInspectionForm({ price, term, conditionNote, declared
         </div>
       )}
 
-      <p className="text-[11px] text-[#5B6776]">
-        Mặc định mỗi kỳ {effectiveTermDays} ngày, tối đa {maxRenewals} lần gia hạn (tổng {totalTerms} kỳ · {effectiveTermDays * totalTerms} ngày).
-      </p>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={!allChecked || !conditionNote.trim() || !validMoney(price)}
-          loading={resource.busy}
-          className="flex-1 py-3 font-bold text-xs"
-        >
-          Đạt kiểm định — Tạo biên nhận ký gửi
-        </Button>
-        {onOpenReturn && (
-          <Button
-            type="button"
-            variant="danger-outline"
-            onClick={onOpenReturn}
-            className="py-3 px-4 font-bold text-xs"
-          >
-            Trả đồ tại chỗ
-          </Button>
-        )}
-      </div>
+      {(() => {
+        const remainingChecks =
+          typeof totalChecks === 'number' && typeof checkedCount === 'number'
+            ? Math.max(0, totalChecks - checkedCount)
+            : allChecked
+              ? 0
+              : null;
+        const lockReasons = [];
+        if (!allChecked) {
+          lockReasons.push(
+            remainingChecks != null && remainingChecks > 0
+              ? `Còn ${remainingChecks} mục chưa tích`
+              : 'Chưa tích đủ checklist kiểm định',
+          );
+        }
+        if (!conditionNote.trim()) {
+          lockReasons.push('Thiếu ghi chú tình trạng');
+        }
+        if (!validMoney(price)) {
+          lockReasons.push('Giá chốt chưa hợp lệ');
+        }
+        const isSubmitDisabled = !allChecked || !conditionNote.trim() || !validMoney(price);
+        return (
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={isSubmitDisabled}
+                loading={resource.busy}
+                className="flex-1 py-3 font-bold text-xs"
+              >
+                Đạt kiểm định — Tạo biên nhận ký gửi
+              </Button>
+              {onOpenReturn && (
+                <Button
+                  type="button"
+                  variant="danger-outline"
+                  onClick={onOpenReturn}
+                  className="py-3 px-4 font-bold text-xs"
+                >
+                  Trả đồ tại chỗ
+                </Button>
+              )}
+            </div>
+            {isSubmitDisabled && lockReasons.length > 0 && (
+              <p
+                data-testid="inspection-submit-lock-reason"
+                role="status"
+                className="text-[11px] font-medium text-[#B54708] bg-[#FFFAEB] border border-[#FEDF89] rounded-xl px-3 py-2"
+              >
+                Chưa thể xác nhận đạt kiểm định: {lockReasons.join(' · ')}.
+              </p>
+            )}
+          </div>
+        );
+      })()}
     </form>
   );
 }

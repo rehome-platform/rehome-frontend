@@ -34,6 +34,20 @@ export const date = (value) => {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('vi-VN');
 };
+export const formatDateOnly = (value) => {
+  if (!value) return '—';
+  if (typeof value === 'string') {
+    const match = value.trim().match(DATE_ONLY_RE);
+    if (match) {
+      const [, y, m, d] = match;
+      return `${d}/${m}/${y}`;
+    }
+  }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
 export const formatDateTimeNoSeconds = (value) => {
   if (!value) return '—';
   if (typeof value === 'string') {

@@ -172,9 +172,9 @@ describe('receipt and recovery gates', () => {
       snapshot: { agreedPrice: 250000, commissionRate: 0.1 },
     });
     render(<ReceiptPanel receiptId="r1" allowStockIn />, { wrapper: Wrapper });
-    await screen.findByText(/Đang chờ Member xác nhận/);
+    await screen.findByText(/Đang chờ khách xác nhận biên nhận/);
     expect(screen.queryByLabelText('Tên sản phẩm')).not.toBeInTheDocument();
-    expect(screen.getByText('Hoa hồng: 10%')).toBeInTheDocument();
+    expect(screen.getByText('Hoa hồng theo kỳ:').parentElement).toHaveTextContent('Hoa hồng theo kỳ:10%');
   });
   it('recovers an existing product instead of offering a second stock-in', async () => {
     vi.spyOn(consignmentService, 'receipt').mockResolvedValue({

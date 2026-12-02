@@ -176,14 +176,27 @@ describe('Web Updates (18/11): Receipt Edit/Void, Unhide Campaign, ON_HOLD Reass
     const onReceiptVoided = vi.fn();
     renderWithProviders(<ReceiptPanel receiptId="rec-2" onReceiptVoided={onReceiptVoided} />);
 
-    const voidBtn = await screen.findByRole('button', { name: 'Huỷ biên nhận' });
     expect(screen.queryByRole('button', { name: 'Sửa biên nhận' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Huỷ biên nhận' })).not.toBeInTheDocument();
+
+    // Huỷ biên nhận nằm trong menu "..." (không đặt ngang nút Tải lại biên nhận)
+    const moreBtn = await screen.findByRole('button', { name: 'Tác vụ biên nhận' });
+    fireEvent.click(moreBtn);
+    const voidBtn = screen.getByRole('menuitem', { name: 'Huỷ biên nhận' });
 
     fireEvent.click(voidBtn);
     expect(screen.getByText(/Member sẽ phải xác nhận lại biên nhận mới/i)).toBeInTheDocument();
 
+    const confirmVoidBtn = screen.getByRole('button', { name: 'Xác nhận huỷ biên nhận' });
+    expect(confirmVoidBtn).toBeDisabled();
+
     fireEvent.change(screen.getByLabelText(/Lý do huỷ biên nhận/i), { target: { value: 'Nhập nhầm giá' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận huỷ biên nhận' }));
+    // Chưa tích xác nhận lại -> nút vẫn khóa
+    expect(confirmVoidBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Tôi xác nhận muốn huỷ biên nhận này/i }));
+    expect(confirmVoidBtn).toBeEnabled();
+    fireEvent.click(confirmVoidBtn);
 
     expect(await screen.findByText('Món đã nhập kho, không huỷ được')).toBeInTheDocument();
 

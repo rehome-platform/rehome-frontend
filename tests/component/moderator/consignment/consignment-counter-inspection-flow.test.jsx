@@ -298,13 +298,16 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       renderWithProviders(<ReceiptPanel receiptId="KG-2026-000127" allowStockIn />);
 
       expect(await screen.findByText(/Đang chờ khách xác nhận biên nhận/i)).toBeInTheDocument();
-      expect(screen.getByText(/Chưa nhập kho được cho tới khi khách xác nhận/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Chưa nhập kho được cho tới khi khách xác nhận/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Đang chờ Member xác nhận trên ứng dụng\. Chưa thể nhập kho\./i)).not.toBeInTheDocument();
       expect(screen.getByText(/Giá bán thỏa thuận:/i)).toBeInTheDocument();
       expect(screen.getByText(/850\.000/)).toBeInTheDocument();
       expect(screen.getByText(/Giá sàn tự tính \(50%\):/i)).toBeInTheDocument();
       expect(screen.getByText(/425\.000/)).toBeInTheDocument();
+      expect(screen.getByText('Hoa hồng theo kỳ:')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Nhắn cho khách' })).toHaveAttribute('href', '/moderator/inbox');
 
-      const stockInBtn = screen.getByRole('button', { name: /Nhập kho — chờ khách xác nhận/i });
+      const stockInBtn = screen.getByRole('button', { name: /Nhận hàng vào điểm ký gửi — chờ khách xác nhận/i });
       expect(stockInBtn).toBeDisabled();
     });
 

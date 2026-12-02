@@ -34,7 +34,7 @@ describe('photo upload and ambiguous stock-in recovery', () => {
     await user.upload(screen.getByLabelText('Ảnh sản phẩm'), file());
     await screen.findByText('File quá lớn');
     expect(onChange).toHaveBeenLastCalledWith([], true);
-    await user.click(screen.getByRole('button', { name: 'Thử tải lại' }));
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
     await screen.findByText('item.png · Đã tải ảnh gốc');
     expect(upload).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenLastCalledWith(['https://example.test/item.png'], false);

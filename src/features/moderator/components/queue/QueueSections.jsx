@@ -283,7 +283,14 @@ export function QueueTaskDetailModal({
           {titleText && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">{itemLabel}:</span>
-              <span className="font-semibold text-text text-right">{titleText}</span>
+              <span className="inline-flex flex-wrap items-center justify-end gap-1.5 font-semibold text-text text-right">
+                <span>{titleText}</span>
+                {(target.resubmitted || target.resubmittedFrom) && (
+                  <span className="inline-flex items-center rounded-full border border-[#FEDF89] bg-[#FFFAEB] px-2 py-0.5 text-[10px] font-semibold text-[#B54708] whitespace-nowrap">
+                    Gửi lại
+                  </span>
+                )}
+              </span>
             </div>
           )}
           {skuValue && (
@@ -518,7 +525,14 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
           </div>
         ) : (
           <div className="space-y-0.5">
-            <p className="font-semibold text-text break-words">{targetPrimary}</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="font-semibold text-text break-words">{targetPrimary}</p>
+              {(item.resubmitted || item.resubmittedFrom) && (
+                <span className="inline-flex items-center rounded-full border border-[#FEDF89] bg-[#FFFAEB] px-2 py-0.5 text-[10px] font-semibold text-[#B54708] whitespace-nowrap">
+                  Gửi lại
+                </span>
+              )}
+            </div>
             {targetSecondary && (
               <p className="text-[11px] text-textSecondary font-normal break-words">{targetSecondary}</p>
             )}

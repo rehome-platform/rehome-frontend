@@ -6,7 +6,7 @@ import ImageLightbox from "../../../../components/common/ImageLightbox.jsx";
 import { ConfirmDialog } from "../../../../components/common/index.js";
 import { consignmentService, queueService } from "../../services/warehouseApi.js";
 
-import { Field, money, date } from "../WarehouseUi.jsx";
+import { Field, money, formatDateOnly } from "../WarehouseUi.jsx";
 
 import { CHECKLIST_ITEMS, SAMPLE_REASONS } from "../../pages/ConsignmentDetailPage.config.js";
 import { formatConditionLabel, normalizeConsignmentForm } from "../../models/consignmentModel.js";
@@ -151,6 +151,8 @@ export function ConsignmentInspectionPanel({ allChecked, checkedCount, checklist
         conditionNote={conditionNote}
         declaredCondition={declaredCondition}
         allChecked={allChecked}
+        checkedCount={checkedCount}
+        totalChecks={CHECKLIST_ITEMS.length}
         resource={resource}
         formId={formId}
         proof={proof}
@@ -168,7 +170,7 @@ export function ConsignmentInspectionPanel({ allChecked, checkedCount, checklist
   );
 }
 
-export function ConsignmentStartPanel({ resource, formId, proof, setFeedback, onOpenReturn, cache }) {
+export function ConsignmentStartPanel({ resource, formId, queueId, currentUser, scope, proof, setFeedback, onOpenReturn, cache }) {
   return (
     <div className="rounded-2xl border-2 border-[#2b2b2b] bg-white p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between border-b border-[#e0e0e0] pb-2">
@@ -187,16 +189,41 @@ export function ConsignmentStartPanel({ resource, formId, proof, setFeedback, on
           loading={resource.busy}
           onClick={() =>
             resource.mutate(
-              (opts) => consignmentService.start(formId, proof, opts),
+              async (opts) => {
+                const started = await consignmentService.start(formId, proof, opts);
+                const alreadyClaimed = Boolean(started?.claimedBy || started?.moderator?.id);
+                if (!alreadyClaimed && queueId) {
+                  try {
+                    await queueService.claim(queueId, opts);
+                  } catch (err) {
+                    if (opts.signal?.aborted) throw err;
+                  }
+                }
+                return started;
+              },
               {
                 skipRefresh: true,
                 onSuccess: (started) => {
+                  const currentModeratorId =
+                    currentUser?.accountId || currentUser?.id || scope?.userId || null;
+                  const currentModeratorName = currentUser?.fullName || currentUser?.name || null;
                   resource.setData?.((prev) =>
                     normalizeConsignmentForm({
                       ...(prev || {}),
                       ...(started && typeof started === 'object' ? started : {}),
                       status: started?.status && started.status !== 'APPROVED' ? started.status : 'INSPECTING',
                       resumeStep: started?.resumeStep || 'INSPECTION',
+                      claimedBy:
+                        started?.claimedBy ||
+                        started?.moderator?.id ||
+                        prev?.claimedBy ||
+                        currentModeratorId,
+                      moderator:
+                        started?.moderator ||
+                        prev?.moderator ||
+                        (currentModeratorId
+                          ? { id: currentModeratorId, fullName: currentModeratorName }
+                          : null),
                       allowedActions: ['COMPLETE_INSPECTION', 'RETURN_ONSITE'],
                     }),
                   );
@@ -270,8 +297,8 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
           setFeedback({
             type: 'success',
             message: deadline
-              ? `Đã duyệt form ký gửi thành công! Hạn mang sản phẩm đến điểm ký gửi: ${date(deadline)}.`
-              : 'Đã duyệt form ký gửi thành công!',
+                ? `Đã duyệt form ký gửi thành công! Hạn mang sản phẩm đến điểm ký gửi: ${formatDateOnly(deadline)}.`
+                : 'Đã duyệt form ký gửi thành công!',
           });
         },
       },
@@ -479,10 +506,16 @@ export function ConsignmentSummary({ form }) {
           <span className="text-[#5f5f5f] w-32">Giá mong muốn</span>
           <span className="font-bold text-sm text-[#006B2C] flex-1 text-right">{money(form.desiredPrice)}</span>
         </div>
-        {form.bringDeadline && (
+        {form.bringDeadline && !['INSPECTING', 'WAITING_CONFIRMATION', 'STOCKED'].includes(form.status) && (
           <div className="px-4 py-2.5 flex justify-between">
             <span className="text-[#5f5f5f] w-32">Hạn mang đến điểm ký gửi</span>
-            <span className="font-medium text-[#191C19] flex-1 text-right">{date(form.bringDeadline)}</span>
+            <span className="font-medium text-[#191C19] flex-1 text-right">{formatDateOnly(form.bringDeadline)}</span>
+          </div>
+        )}
+        {form.description && String(form.description).trim() && (
+          <div className="px-4 py-2.5 space-y-1">
+            <span className="text-[#5f5f5f] block">Mô tả</span>
+            <p className="text-[#191C19] leading-relaxed whitespace-pre-line">{form.description}</p>
           </div>
         )}
       </div>
@@ -543,27 +576,39 @@ export function ConsignmentPhotoViewer({ photos, activePhotoIdx, photoUrl, setAc
         )}
       </div>
 
-      {/* Thumbnails 4 góc */}
+      {/* Thumbnails kèm nhãn trên từng ảnh */}
       {photos.length > 0 && (
         <div className="grid grid-cols-4 gap-2.5">
           {photos.map((p, idx) => {
-            const src = typeof p === 'string' ? p : p.url;
+            const src = typeof p === 'string' ? p : p?.url || p?.imageUrl;
+            const thumbLabel = angleLabels[idx] || `Ảnh ${idx + 1}`;
+            const isSelected = activePhotoIdx === idx;
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setActivePhotoIdx(idx)}
-                className={`aspect-square rounded-lg border-2 overflow-hidden transition-all ${activePhotoIdx === idx ? 'border-[#2b2b2b] shadow-sm' : 'border-[#d4d4d4] opacity-70 hover:opacity-100'}`}
+                className={`flex flex-col rounded-lg border overflow-hidden transition-all cursor-pointer ${isSelected
+                    ? 'border-[#006B2C] ring-1 ring-[#006B2C]/30 bg-white shadow-xs'
+                    : 'border-[#DDE5D9] bg-white opacity-80 hover:opacity-100 hover:border-[#C5D4BF]'
+                  }`}
               >
-                <img src={src} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                <div className="aspect-square w-full overflow-hidden bg-[#f9faf9]">
+                  <img src={src} alt="" className="w-full h-full object-cover" />
+                </div>
+                <span
+                  className={`w-full px-1.5 py-1 text-center text-[10px] font-semibold truncate border-t ${isSelected
+                      ? 'bg-[#ECFDF3] text-[#006B2C] border-[#ABEFC6]'
+                      : 'bg-[#F6F9F4] text-[#5B6776] border-[#DDE5D9]'
+                    }`}
+                >
+                  {thumbLabel}
+                </span>
               </button>
             );
           })}
         </div>
       )}
-      <p className="text-[11px] text-[#7a7a7a]">
-        Thứ tự ảnh: mặt trước · mặt sau · nhãn mác · tem thương hiệu
-      </p>
 
       {lightboxOpen && lightboxItems.length > 0 && (
         <ImageLightbox
@@ -578,38 +623,47 @@ export function ConsignmentPhotoViewer({ photos, activePhotoIdx, photoUrl, setAc
   );
 }
 
-export function ConsignmentProgress({ identified, form }) {
+export function ConsignmentProgress({ identified, form, receiptStep = false, receiptConfirmed = false }) {
+  const status = form?.status;
+  const isStocked = status === 'STOCKED' || Boolean(form?.productSku);
+  const step1Done = Boolean(identified || receiptStep || isStocked);
+  const step2Done = Boolean(receiptStep || status === 'WAITING_CONFIRMATION' || isStocked);
+  const step2Active = !step2Done && status === 'INSPECTING';
+  const step3Done = Boolean(receiptConfirmed || isStocked);
+  const step3Active = !step3Done && (receiptStep || status === 'WAITING_CONFIRMATION');
+  const step4Active = !isStocked && receiptConfirmed;
+
   return (
     <div className="rounded-2xl border border-[#8a8a8a] bg-white p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div className="flex items-center gap-2">
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${identified ? 'bg-[#006B2C] text-white' : 'border border-[#006B2C] text-[#006B2C]'}`}>
-          {identified ? '✓' : '1'}
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${step1Done ? 'bg-[#006B2C] text-white' : 'border border-[#006B2C] text-[#006B2C]'}`}>
+          {step1Done ? '✓' : '1'}
         </span>
-        <span className={identified ? 'font-semibold' : 'text-[#717971]'}>1. Đối chiếu tại quầy</span>
+        <span className={step1Done ? 'font-semibold' : 'text-[#717971]'}>1. Đối chiếu tại quầy</span>
       </div>
       <span className="w-8 h-px bg-[#d4d4d4] hidden sm:block" />
 
       <div className="flex items-center gap-2">
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${form.status === 'INSPECTING' ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : form.status === 'WAITING_CONFIRMATION' || form.status === 'STOCKED' ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
-          {form.status === 'WAITING_CONFIRMATION' || form.status === 'STOCKED' ? '✓' : '2'}
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${step2Active ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : step2Done ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
+          {step2Done ? '✓' : '2'}
         </span>
-        <span className={form.status === 'INSPECTING' ? 'font-bold text-[#191C19]' : 'text-[#717971]'}>2. Ghi kết quả kiểm định</span>
+        <span className={step2Active ? 'font-bold text-[#191C19]' : step2Done ? 'font-semibold' : 'text-[#717971]'}>2. Ghi kết quả kiểm định</span>
       </div>
       <span className="w-8 h-px bg-[#d4d4d4] hidden sm:block" />
 
-      <div className="flex items-center gap-2">
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${form.status === 'WAITING_CONFIRMATION' ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : form.status === 'STOCKED' ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
-          {form.status === 'STOCKED' ? '✓' : '3'}
+      <div className="flex items-center gap-2" aria-current={step3Active ? 'step' : undefined}>
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${step3Active ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : step3Done ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
+          {step3Done ? '✓' : '3'}
         </span>
-        <span className={form.status === 'WAITING_CONFIRMATION' ? 'font-bold text-[#191C19]' : 'text-[#717971]'}>3. Chốt giá & kỳ</span>
+        <span className={step3Active ? 'font-bold text-[#191C19]' : step3Done ? 'font-semibold' : 'text-[#717971]'}>3. Chốt giá & ký</span>
       </div>
       <span className="w-8 h-px bg-[#d4d4d4] hidden sm:block" />
 
-      <div className="flex items-center gap-2">
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${form.status === 'STOCKED' ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
-          4
+      <div className="flex items-center gap-2" aria-current={step4Active ? 'step' : undefined}>
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${isStocked || step4Active ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
+          {isStocked ? '✓' : '4'}
         </span>
-        <span className={form.status === 'STOCKED' ? 'font-bold text-[#006B2C]' : 'text-[#717971]'}>4. Nhập kho & in tem</span>
+        <span className={isStocked || step4Active ? 'font-bold text-[#006B2C]' : 'text-[#717971]'}>4. Nhận hàng vào điểm ký gửi & in tem</span>
       </div>
     </div>
   );
