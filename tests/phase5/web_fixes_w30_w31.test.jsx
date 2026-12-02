@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { resolveReturnResultMeta } from '../../src/features/moderator/models/historyTableModel.js';
 import { ReturnQueueRow } from '../../src/features/moderator/components/returns/ReturnQueueRow.jsx';
@@ -139,6 +139,7 @@ describe('W31: Consignment form status updates immediately after approve/reject 
     expect(await screen.findByText('Chờ duyệt')).toBeInTheDocument();
     const approveBtn = screen.getByRole('button', { name: /Duyệt form/i });
     fireEvent.click(approveBtn);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Duyệt form' }));
 
     expect(await screen.findByText(/Đã duyệt form ký gửi thành công/i)).toBeInTheDocument();
     expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
@@ -196,6 +197,7 @@ describe('W31: Consignment form status updates immediately after approve/reject 
 
     const approveBtn = await screen.findByRole('button', { name: /Duyệt form/i });
     fireEvent.click(approveBtn);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Duyệt form' }));
 
     const backLink = await screen.findByRole('link', { name: /Quay lại danh sách form \(Đã duyệt, chờ mang đến\)/i });
     fireEvent.click(backLink);

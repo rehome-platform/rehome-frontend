@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Button from "../../../../components/common/Button.jsx";
 import Modal from "../../../../components/common/Modal.jsx";
 import TableActionButton from "../../../../components/common/TableActionButton.jsx";
+import { ConfirmDialog } from "../../../../components/common/index.js";
 
 import { WORK_TYPES, WORK_TYPE_GROUPS } from "../../pages/ConsignmentQueuePage.config.js";
 import {
@@ -875,6 +876,7 @@ function WithdrawalModalContent({
   const [reasonError, setReasonError] = React.useState('');
   const [detail, setDetail] = React.useState(null);
   const [lightboxOpen, setLightboxOpen] = React.useState(false);
+  const [confirmApproveOpen, setConfirmApproveOpen] = React.useState(false);
 
   const sku = cleanQueueText(target.sku) || cleanQueueText(target.productId) || cleanQueueText(detail?.sku) || cleanQueueText(detail?.id);
   const existingImage = target.productImageUrl || target.imageUrl || target.photoUrl || firstPhotoUrl(target.photos);
@@ -1038,35 +1040,39 @@ function WithdrawalModalContent({
       ) : isPendingApproval && isMine && (onApprove || onReject) ? (
         <div className="space-y-3">
           {!rejectMode ? (
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button variant="outline" className="py-2 px-4 text-xs" disabled={busy} onClick={onClose}>
-                Đóng
-              </Button>
-              {onRelease && (
-                <Button variant="outline" className="py-2 px-3 text-xs" disabled={busy} onClick={() => onRelease(target)}>
-                  Nhả việc
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-2">
+                <Button variant="outline" className="py-2 px-4 text-xs" disabled={busy} onClick={onClose}>
+                  Đóng
                 </Button>
-              )}
-              <Button
-                variant="danger-outline"
-                className="flex-1 py-2 text-xs font-bold"
-                disabled={busy}
-                onClick={() => {
-                  setRejectMode(true);
-                  setReasonError('');
-                }}
-              >
-                Từ chối
-              </Button>
-              <Button
-                variant="primary"
-                className="flex-1 py-2 text-xs font-bold"
-                loading={busy}
-                disabled={busy}
-                onClick={() => onApprove?.(target)}
-              >
-                Duyệt
-              </Button>
+                {onRelease && (
+                  <Button variant="outline" className="py-2 px-3 text-xs" disabled={busy} onClick={() => onRelease(target)}>
+                    Nhả việc
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="danger-outline"
+                  className="py-2 px-4 text-xs font-bold"
+                  disabled={busy}
+                  onClick={() => {
+                    setRejectMode(true);
+                    setReasonError('');
+                  }}
+                >
+                  Từ chối
+                </Button>
+                <Button
+                  variant="primary"
+                  className="py-2 px-5 text-xs font-bold"
+                  loading={busy}
+                  disabled={busy}
+                  onClick={() => setConfirmApproveOpen(true)}
+                >
+                  Duyệt
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="space-y-2.5 rounded-xl border border-red-200 bg-red-50/50 p-3">
@@ -1143,6 +1149,25 @@ function WithdrawalModalContent({
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmApproveOpen}
+        onClose={() => {
+          if (!busy) setConfirmApproveOpen(false);
+        }}
+        variant="primary"
+        title="Xác nhận duyệt yêu cầu rút hàng?"
+        description="Yêu cầu rút hàng sẽ được chấp thuận để khách hàng đến điểm ký gửi nhận lại sản phẩm."
+        confirmLabel="Duyệt yêu cầu"
+        loading={busy}
+        onConfirm={async () => {
+          try {
+            await onApprove?.(target);
+          } finally {
+            setConfirmApproveOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }

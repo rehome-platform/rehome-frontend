@@ -464,6 +464,8 @@ describe('ConsignmentDetailPage component behaviors', () => {
 
     const approveBtn = screen.getByRole('button', { name: /Duyệt form/ });
     fireEvent.click(approveBtn);
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Duyệt form' }));
 
     await waitFor(() => {
       expect(approveSpy).toHaveBeenCalledWith('form-101', expect.anything());
@@ -497,6 +499,8 @@ describe('ConsignmentDetailPage component behaviors', () => {
 
     const rejectBtn = screen.getByRole('button', { name: 'Từ chối form ký gửi' });
     await user.click(rejectBtn);
+    const confirmDialog = await screen.findByRole('dialog');
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Từ chối form' }));
 
     await waitFor(() => {
       expect(rejectSpy).toHaveBeenCalledWith('form-101', 'Ảnh quá mờ không xem được', expect.anything());

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 
 import Button from "../../../../components/common/Button.jsx";
 import ImageLightbox from "../../../../components/common/ImageLightbox.jsx";
+import { ConfirmDialog } from "../../../../components/common/index.js";
 import { consignmentService, queueService } from "../../services/warehouseApi.js";
 
 import { Field, money, date } from "../WarehouseUi.jsx";
@@ -228,13 +229,93 @@ export function ConsignmentStartPanel({ resource, formId, proof, setFeedback, on
 }
 
 export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache }) {
+  const [confirmDecision, setConfirmDecision] = useState(null);
+
+  const executeApprove = () =>
+    resource.mutate(
+      async (opts) => {
+        const approved = await queueService.approve(formId, opts);
+        if (approved?.bringInDeadline || approved?.bringDeadline) return approved;
+        try {
+          return await consignmentService.read(formId, opts);
+        } catch (error) {
+          if (opts.signal?.aborted) throw error;
+          // Approval has succeeded even if the deadline cannot be fetched.
+          return approved;
+        }
+      },
+      {
+        skipRefresh: true,
+        onSuccess: (approved) => {
+          const deadline = approved?.bringInDeadline || approved?.bringDeadline || null;
+          resource.setData?.((prev) => {
+            const base = prev || {};
+            const approvedObj = approved && typeof approved === 'object' ? approved : {};
+            const nextStatus =
+              approvedObj.status && approvedObj.status !== 'PENDING'
+                ? approvedObj.status
+                : 'APPROVED';
+            return normalizeConsignmentForm({
+              ...base,
+              ...approvedObj,
+              status: nextStatus,
+              resumeStep: approvedObj.resumeStep || 'START_INSPECTION',
+              bringDeadline: deadline ?? approvedObj.bringDeadline ?? base.bringDeadline ?? null,
+              bringInDeadline: deadline ?? approvedObj.bringInDeadline ?? base.bringInDeadline ?? null,
+              allowedActions: ['START_INSPECTION'],
+            });
+          });
+          cache?.evict(['consignments:', 'queue:', 'history:']);
+          notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
+          setFeedback({
+            type: 'success',
+            message: deadline
+              ? `Đã duyệt form ký gửi thành công! Hạn mang sản phẩm đến điểm ký gửi: ${date(deadline)}.`
+              : 'Đã duyệt form ký gửi thành công!',
+          });
+        },
+      },
+    );
+
+  const executeReject = () =>
+    resource.mutate(
+      (opts) => queueService.reject(formId, rejectReason.trim(), opts),
+      {
+        skipRefresh: true,
+        onSuccess: (rejected) => {
+          const reasonText = rejectReason.trim();
+          resource.setData?.((prev) => {
+            const base = prev || {};
+            const rejectedObj = rejected && typeof rejected === 'object' ? rejected : {};
+            return normalizeConsignmentForm({
+              ...base,
+              ...rejectedObj,
+              status:
+                rejectedObj.status && rejectedObj.status !== 'PENDING'
+                  ? rejectedObj.status
+                  : 'REJECTED',
+              rejectReason: rejectedObj.rejectReason || reasonText,
+              resumeStep: 'COMPLETED',
+              allowedActions: [],
+            });
+          });
+          cache?.evict(['consignments:', 'queue:', 'history:']);
+          notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
+          setFeedback({
+            type: 'success',
+            message: 'Đã từ chối form ký gửi và gửi lý do đến khách hàng.',
+          });
+        },
+      },
+    );
+
   return (
     <div className="rounded-2xl border-2 border-[#2b2b2b] bg-white p-5 space-y-4 shadow-sm">
       <h3 className="text-sm font-bold text-[#191C19]">Kết luận duyệt form</h3>
 
       {/* Radio 1: Duyệt */}
       <label
-        className={`block p-3.5 rounded-xl border-2 cursor-pointer transition-colors ${decision === 'APPROVE' ? 'border-[#2b2b2b] bg-[#fafafa]' : 'border-[#d4d4d4]'}`}
+        className={`block p-3.5 rounded-xl border-2 cursor-pointer transition-colors ${decision === 'APPROVE' ? 'border-[#006B2C] bg-[#F0F7F2]' : 'border-[#d4d4d4]'}`}
         onClick={() => setDecision('APPROVE')}
       >
         <div className="flex items-start gap-2.5">
@@ -254,7 +335,7 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
 
       {/* Radio 2: Từ chối */}
       <label
-        className={`block p-3.5 rounded-xl border-2 cursor-pointer transition-colors ${decision === 'REJECT' ? 'border-[#2b2b2b] bg-[#fafafa]' : 'border-[#d4d4d4]'}`}
+        className={`block p-3.5 rounded-xl border-2 cursor-pointer transition-colors ${decision === 'REJECT' ? 'border-[#D92D20] bg-[#FEF2F2]' : 'border-[#d4d4d4]'}`}
         onClick={() => setDecision('REJECT')}
       >
         <div className="flex items-start gap-2.5">
@@ -304,52 +385,7 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
             variant="primary"
             className="w-full py-2.5 font-semibold text-sm"
             loading={resource.busy}
-            onClick={() =>
-              resource.mutate(
-                async (opts) => {
-                  const approved = await queueService.approve(formId, opts);
-                  if (approved?.bringInDeadline || approved?.bringDeadline) return approved;
-                  try {
-                    return await consignmentService.read(formId, opts);
-                  } catch (error) {
-                    if (opts.signal?.aborted) throw error;
-                    // Approval has succeeded even if the deadline cannot be fetched.
-                    return approved;
-                  }
-                },
-                {
-                  skipRefresh: true,
-                  onSuccess: (approved) => {
-                    const deadline = approved?.bringInDeadline || approved?.bringDeadline || null;
-                    resource.setData?.((prev) => {
-                      const base = prev || {};
-                      const approvedObj = approved && typeof approved === 'object' ? approved : {};
-                      const nextStatus =
-                        approvedObj.status && approvedObj.status !== 'PENDING'
-                          ? approvedObj.status
-                          : 'APPROVED';
-                      return normalizeConsignmentForm({
-                        ...base,
-                        ...approvedObj,
-                        status: nextStatus,
-                        resumeStep: approvedObj.resumeStep || 'START_INSPECTION',
-                        bringDeadline: deadline ?? approvedObj.bringDeadline ?? base.bringDeadline ?? null,
-                        bringInDeadline: deadline ?? approvedObj.bringInDeadline ?? base.bringInDeadline ?? null,
-                        allowedActions: ['START_INSPECTION'],
-                      });
-                    });
-                    cache?.evict(['consignments:', 'queue:', 'history:']);
-                    notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
-                    setFeedback({
-                      type: 'success',
-                      message: deadline
-                        ? `Đã duyệt form ký gửi thành công! Hạn mang sản phẩm đến điểm ký gửi: ${date(deadline)}.`
-                        : 'Đã duyệt form ký gửi thành công!',
-                    });
-                  },
-                },
-              )
-            }
+            onClick={() => setConfirmDecision('APPROVE')}
           >
             Duyệt form — Mời khách mang đến điểm ký gửi
           </Button>
@@ -359,43 +395,55 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
             className="w-full py-3 font-bold text-xs"
             disabled={!rejectReason.trim()}
             loading={resource.busy}
-            onClick={() =>
-              resource.mutate(
-                (opts) => queueService.reject(formId, rejectReason.trim(), opts),
-                {
-                  skipRefresh: true,
-                  onSuccess: (rejected) => {
-                    const reasonText = rejectReason.trim();
-                    resource.setData?.((prev) => {
-                      const base = prev || {};
-                      const rejectedObj = rejected && typeof rejected === 'object' ? rejected : {};
-                      return normalizeConsignmentForm({
-                        ...base,
-                        ...rejectedObj,
-                        status:
-                          rejectedObj.status && rejectedObj.status !== 'PENDING'
-                            ? rejectedObj.status
-                            : 'REJECTED',
-                        rejectReason: rejectedObj.rejectReason || reasonText,
-                        resumeStep: 'COMPLETED',
-                        allowedActions: [],
-                      });
-                    });
-                    cache?.evict(['consignments:', 'queue:', 'history:']);
-                    notifyWarehouseChanged(['consignments:', 'queue:', 'history:']);
-                    setFeedback({
-                      type: 'success',
-                      message: 'Đã từ chối form ký gửi và gửi lý do đến khách hàng.',
-                    });
-                  },
-                },
-              )
-            }
+            onClick={() => setConfirmDecision('REJECT')}
           >
             Từ chối form ký gửi
           </Button>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDecision === 'APPROVE'}
+        onClose={() => {
+          if (!resource.busy) setConfirmDecision(null);
+        }}
+        variant="primary"
+        title="Xác nhận duyệt form ký gửi?"
+        description="Khách hàng sẽ nhận được thông báo mang sản phẩm đến điểm ký gửi để kiểm định."
+        confirmLabel="Duyệt form"
+        loading={resource.busy}
+        onConfirm={async () => {
+          try {
+            await executeApprove();
+          } finally {
+            setConfirmDecision(null);
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmDecision === 'REJECT'}
+        onClose={() => {
+          if (!resource.busy) setConfirmDecision(null);
+        }}
+        variant="danger"
+        title="Xác nhận từ chối form ký gửi?"
+        description="Form ký gửi sẽ bị từ chối và lý do sẽ được gửi trực tiếp đến khách hàng."
+        details={
+          <p className="mt-2 rounded-lg bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+            Lý do: {rejectReason.trim()}
+          </p>
+        }
+        confirmLabel="Từ chối form"
+        loading={resource.busy}
+        onConfirm={async () => {
+          try {
+            await executeReject();
+          } finally {
+            setConfirmDecision(null);
+          }
+        }}
+      />
     </div>
   );
 }

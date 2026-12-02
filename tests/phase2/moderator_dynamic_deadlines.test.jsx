@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Phase2Provider, usePhase2 } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
 import { consignmentService, inventoryService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
@@ -50,6 +50,7 @@ describe('Moderator uses stored consignment deadlines', () => {
 
     renderPage('/moderator/consignments/form-deadline', '/moderator/consignments/:formId', <ConsignmentDetailPage />);
     fireEvent.click(await screen.findByRole('button', { name: /Duyệt form/ }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Duyệt form' }));
 
     expect(await screen.findByText(/Đã duyệt form ký gửi thành công.*19\/12\/2026/)).toBeInTheDocument();
     await waitFor(() => {
@@ -66,6 +67,7 @@ describe('Moderator uses stored consignment deadlines', () => {
 
     renderPage('/moderator/consignments/form-deadline', '/moderator/consignments/:formId', <ConsignmentDetailPage />);
     fireEvent.click(await screen.findByRole('button', { name: /Duyệt form/ }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Duyệt form' }));
 
     expect(await screen.findByText('Đã duyệt form ký gửi thành công!')).toBeInTheDocument();
     expect(screen.queryByText(/có 7 ngày/)).not.toBeInTheDocument();

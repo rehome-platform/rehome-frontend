@@ -178,6 +178,8 @@ describe('API 28 queue contract', () => {
     expect(within(dialog).queryByRole('link', { name: /Đến Quầy bàn giao/ })).not.toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Duyệt' }));
+    const confirmDialog = screen.getAllByRole('dialog').at(-1);
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Duyệt yêu cầu' }));
     await waitFor(() => expect(approveCalled).toBe(true));
     expect(await within(dialog).findByRole('link', { name: /Đến Quầy bàn giao/ })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('link', { name: 'Mở việc' })).toHaveAttribute('href', expect.stringContaining('/moderator/counter')));
