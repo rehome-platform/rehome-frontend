@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MockStompSocket } from '../../support/mocks/mockStompBroker.js';
 import { StompClientService } from '../../../src/services/stompClientService.js';

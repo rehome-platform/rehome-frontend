@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { getSockJsUrl, getWsSockJsUrl, API_ENDPOINTS } from '../../../src/configs/api.config.js';
 
