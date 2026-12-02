@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { warehouseDateTime, waitingDuration } from "../../models/warehouseTime.js";
-import Button from "../../../../components/common/Button.jsx";
+import { Button, ConfirmDialog } from "../../../../components/common/index.js";
 
 /**
  * Dòng dữ liệu hàng đợi đóng gói theo chuẩn bảng Wireframe DG-01-HangDoi
@@ -15,8 +15,11 @@ export function PackingQueueItem({
   handleClaim,
   handleRelease,
 }) {
+  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
+  const [releasing, setReleasing] = useState(false);
   const isClaimedByOther = item.claimedBy && !isMine;
   const isPacked = String(item.status || '').toUpperCase() === 'PACKED';
+  const releaseBusy = Boolean(releasing || queue?.busy);
 
   return (
     <tr
@@ -93,8 +96,8 @@ export function PackingQueueItem({
               <Button
                 size="sm"
                 variant="outline"
-                disabled={queue.busy}
-                onClick={() => handleRelease(item.queueId || targetOrderId)}
+                disabled={releaseBusy}
+                onClick={() => setConfirmReleaseOpen(true)}
                 className="text-xs text-[#BA1A1A] hover:bg-red-50 whitespace-nowrap"
                 title="Nhả đơn để người khác nhận"
               >
@@ -122,6 +125,27 @@ export function PackingQueueItem({
             </Button>
           )}
         </div>
+        <ConfirmDialog
+          isOpen={confirmReleaseOpen}
+          onClose={() => {
+            if (!releaseBusy) setConfirmReleaseOpen(false);
+          }}
+          onConfirm={async () => {
+            if (releaseBusy) return;
+            setReleasing(true);
+            try {
+              await handleRelease(item.queueId || targetOrderId);
+            } finally {
+              setReleasing(false);
+              setConfirmReleaseOpen(false);
+            }
+          }}
+          variant="danger"
+          title="Xác nhận nhả đơn đóng gói?"
+          description="Đơn hàng sẽ được trả về hàng chờ chung để nhân viên khác tiếp nhận."
+          confirmLabel="Nhả việc"
+          loading={releaseBusy}
+        />
       </td>
     </tr>
   );

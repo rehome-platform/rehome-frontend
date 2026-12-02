@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Page, Card, ResourceState, Status, date } from '../components/WarehouseUi.jsx';
 import Button from '../../../components/common/Button.jsx';
+import { ConfirmDialog } from '../../../components/common/index.js';
 import { usePhase2, useResource } from '../hooks/warehouseHooks.jsx';
 import { listItems } from '../models/warehouseModel.js';
 import { skuLabelService } from '../services/warehouseApi.js';
@@ -24,6 +25,7 @@ export default function ConsignmentPrintQueuePage() {
   const [downloadedSkus, setDownloadedSkus] = useState([]);
   const [busy, setBusy] = useState(false);
   const [markingBusy, setMarkingBusy] = useState(false);
+  const [confirmPrintOpen, setConfirmPrintOpen] = useState(false);
   const lock = useRef(false);
   const activeRequest = useRef(null);
   const [feedback, setFeedback] = useState(null);
@@ -321,18 +323,10 @@ export default function ConsignmentPrintQueuePage() {
           </Card>
 
           {pendingConfirmSkus.length > 0 ? (
-            <div className="space-y-2.5 rounded-2xl border border-[#A5D6A7] bg-[#F0F7F2] p-4">
+            <div className="space-y-3 rounded-2xl border border-[#A5D6A7] bg-[#F0F7F2] p-4">
               <p className="text-xs font-semibold text-[#006B2C]">
-                Đã tải PDF A4 cho {pendingConfirmSkus.length} tem. In xong bấm nút dưới để xác nhận đã in:
+                Đã tải PDF A4 cho {pendingConfirmSkus.length} tem. Kiểm tra bản in hoặc tải lại bên dưới:
               </p>
-              <Button
-                className="w-full"
-                loading={markingBusy}
-                disabled={anyBusy}
-                onClick={handleConfirmPrinted}
-              >
-                Xác nhận đã in ({pendingConfirmSkus.length} tem)
-              </Button>
               <div className="flex gap-2">
                 <Button
                   type="button"
@@ -359,6 +353,20 @@ export default function ConsignmentPrintQueuePage() {
                   Chọn lô khác
                 </Button>
               </div>
+              <div className="space-y-2 border-t border-[#A5D6A7] pt-3">
+                <p className="text-xs text-[#414942]">
+                  Chỉ xác nhận sau khi máy in đã in đủ tất cả tem trong lô.
+                </p>
+                <Button
+                  type="button"
+                  className="w-full"
+                  loading={markingBusy}
+                  disabled={anyBusy}
+                  onClick={() => setConfirmPrintOpen(true)}
+                >
+                  Xác nhận đã in ({pendingConfirmSkus.length} tem)
+                </Button>
+              </div>
             </div>
           ) : (
             <Button
@@ -372,6 +380,24 @@ export default function ConsignmentPrintQueuePage() {
           )}
         </div>
       </div>
+      <ConfirmDialog
+        isOpen={confirmPrintOpen}
+        onClose={() => {
+          if (!markingBusy) setConfirmPrintOpen(false);
+        }}
+        onConfirm={async () => {
+          try {
+            await handleConfirmPrinted();
+          } finally {
+            setConfirmPrintOpen(false);
+          }
+        }}
+        title="Xác nhận đã in đủ tem?"
+        description={`Đánh dấu ${pendingConfirmSkus.length} tem đã in xong và gỡ khỏi hàng đợi? Hãy chắc chắn máy in đã in đủ tất cả tem trước khi xác nhận.`}
+        confirmLabel="Đã in xong"
+        variant="primary"
+        loading={markingBusy}
+      />
     </Page>
   );
 }

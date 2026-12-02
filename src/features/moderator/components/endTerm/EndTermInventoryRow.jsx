@@ -3,13 +3,20 @@ import { Link } from 'react-router-dom';
 
 import Button, { getButtonClasses } from "../../../../components/common/Button.jsx";
 
-import { Status, date } from "../WarehouseUi.jsx";
+import { Status, date, formatDeadlineWithCountdown } from "../WarehouseUi.jsx";
 import { isCounterResponseOverdue } from "../../models/reConsignModel.js";
+import { productStatusKey, resolveProductStatusLabel } from "../../../../constants/productStatus.js";
 
 export function EndTermInventoryRow({ item, sku, change }) {
   const isProposed = item.reConsignStatus === 'PROPOSAL_SENT' || item.reConsignStatus === 'PROPOSED';
   const isCountered = item.reConsignStatus === 'COUNTER_OFFERED';
   const counterOverdue = isCounterResponseOverdue(item);
+  const isPendingTakeBack = Boolean(
+    item.status === 'WITHDRAWN' &&
+      (item.pendingTakeBack === true ||
+        (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false)),
+  );
+  const takeBackDeadline = item.takeBackDeadline || item.pickupDeadline || null;
   return (
     <div
       key={item.sku}
@@ -22,7 +29,7 @@ export function EndTermInventoryRow({ item, sku, change }) {
           <span className="font-mono font-bold text-text">{item.sku}</span>
           <span className="text-textSecondary">·</span>
           <span className="font-semibold text-text">{item.name}</span>
-          <Status>{item.status}</Status>
+          <Status label={resolveProductStatusLabel(item)}>{productStatusKey(item)}</Status>
           {item.status === 'WAREHOUSE' && (
             <span className={`text-xs ${counterOverdue ? 'font-bold text-[#B42318]' : ''}`}>
               {isCountered
@@ -38,6 +45,11 @@ export function EndTermInventoryRow({ item, sku, change }) {
           )}
         </div>
         <div className="flex items-center gap-3 text-xs text-textSecondary flex-wrap">
+          {isPendingTakeBack && takeBackDeadline && (
+            <span className="text-[#B54708] font-semibold">
+              Hạn lấy: {formatDeadlineWithCountdown(takeBackDeadline)}
+            </span>
+          )}
           {item.deadline && (
             <span>
               Hạn: <span className="font-medium text-text">{date(item.deadline)}</span>

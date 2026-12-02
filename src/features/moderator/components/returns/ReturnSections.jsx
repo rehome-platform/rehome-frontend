@@ -5,7 +5,7 @@ import { getReturnPrimaryLabel, needsItemAction } from '../../services/returnApi
 import { resolveReturnResultMeta } from '../../models/historyTableModel.js';
 import React from "react";
 import { Link } from "react-router-dom";
-import { Button, Modal, ImageLightbox, ZoomableImage } from "../../../../components/common/index.js";
+import { Button, ConfirmDialog, Modal, Tooltip, ImageLightbox, ZoomableImage } from "../../../../components/common/index.js";
 import { formatCurrencyVND } from "../../../../utils/formatters.js";
 import { date, formatDeadlineWithCountdown, money } from "../WarehouseUi.jsx";
 import returnService from "../../services/returnApi.js";
@@ -297,6 +297,7 @@ export function DegradedCaseModal({
 }) {
   const fileInputRef = React.useRef(null);
   const [lightboxState, setLightboxState] = React.useState(null);
+  const [confirmRemovePhotoIdx, setConfirmRemovePhotoIdx] = React.useState(null);
   if (!selectedItem) return null;
   const fullCompensation = selectedItem.compensationAmount;
   const halfCompensation = selectedItem.halfCompensationAmount ?? (
@@ -426,9 +427,9 @@ export function DegradedCaseModal({
                       disabled={degradedSubmitting || evidenceUploading}
                       onClick={(e) => {
                         e.stopPropagation();
-                        removePhoto(i);
+                        setConfirmRemovePhotoIdx(i);
                       }}
-                      className="absolute top-0.5 right-0.5 bg-black/75 hover:bg-[#D92D20] text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold transition-colors"
+                      className="absolute top-0.5 right-0.5 bg-black/75 hover:bg-[#D92D20] text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold transition-colors"
                     >
                       ×
                     </button>
@@ -542,6 +543,26 @@ export function DegradedCaseModal({
           categoryLabel={lightboxState?.categoryLabel || ''}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmRemovePhotoIdx !== null}
+        onClose={() => {
+          if (!degradedSubmitting && !evidenceUploading) setConfirmRemovePhotoIdx(null);
+        }}
+        onConfirm={() => {
+          if (confirmRemovePhotoIdx === null || degradedSubmitting || evidenceUploading) return;
+          try {
+            removePhoto(confirmRemovePhotoIdx);
+          } finally {
+            setConfirmRemovePhotoIdx(null);
+          }
+        }}
+        variant="danger"
+        title="Xác nhận xóa ảnh bằng chứng?"
+        description="Ảnh bằng chứng này sẽ bị gỡ khỏi danh sách tải lên."
+        confirmLabel="Xóa ảnh"
+        loading={Boolean(degradedSubmitting || evidenceUploading)}
+      />
     </Modal>
   );
 }
@@ -718,7 +739,15 @@ export function ReturnInspectionVerdict({
   releasingReturn = false,
   savingInspection = false,
   isClaimedByOther = false,
+  onConfirmVerdictOpenChange,
 }) {
+  const [confirmVerdictOpen, setConfirmVerdictOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    onConfirmVerdictOpenChange?.(confirmVerdictOpen);
+    return () => onConfirmVerdictOpenChange?.(false);
+  }, [confirmVerdictOpen, onConfirmVerdictOpenChange]);
+
   return (
     <div className="lg:col-span-6 space-y-4 font-sans">
       {/* Cảnh báo kiểm định viên */}
@@ -816,7 +845,7 @@ export function ReturnInspectionVerdict({
           size="sm"
           loading={savingInspection}
           disabled={isClaimedByOther || !inspectionVerdict || savingInspection}
-          onClick={handleSaveInspection}
+          onClick={() => setConfirmVerdictOpen(true)}
           className="py-2.5 px-6 text-xs font-bold"
         >
           Lưu kết luận
@@ -825,6 +854,26 @@ export function ReturnInspectionVerdict({
           <span className="text-xs text-textSecondary">Chọn kết luận mới lưu được</span>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmVerdictOpen}
+        onClose={() => {
+          if (!savingInspection) setConfirmVerdictOpen(false);
+        }}
+        onConfirm={async () => {
+          await handleSaveInspection?.();
+          setConfirmVerdictOpen(false);
+        }}
+        variant={inspectionVerdict === 'VALID' ? 'primary' : 'danger'}
+        title="Xác nhận lưu kết luận kiểm tra?"
+        description={
+          inspectionVerdict === 'VALID'
+            ? 'Xác nhận hàng trả hợp lệ và hoàn tiền về ví người mua.'
+            : 'Xác nhận khiếu nại không hợp lệ và khóa kết quả kiểm tra.'
+        }
+        confirmLabel="Lưu kết luận"
+        loading={savingInspection}
+      />
     </div>
   );
 }
@@ -1196,6 +1245,7 @@ function getReturnWaybillHeading(item) {
 export function ReturnReviewDecision({
   selectedItem,
   handleApproveAndCreateWaybill,
+  onRequestApprove,
   setIsRejectModalOpen,
   handleOpenOutcomeModal,
   approvingReturn = false,
@@ -1365,16 +1415,18 @@ export function ReturnReviewDecision({
       {/* Footer Buttons */}
       {selectedItem?.status === 'PENDING_APPROVAL' && (
         <div className="pt-2 flex flex-col sm:flex-row gap-3">
-          <Button
-            type="button"
-            variant="primary"
-            loading={approvingReturn}
-            disabled={approvingReturn || isClaimedByOther}
-            onClick={handleApproveAndCreateWaybill}
-            className="flex-1 py-2.5 px-4 text-xs font-bold"
-          >
-            Duyệt & tạo vận đơn trả
-          </Button>
+          <Tooltip content="Duyệt & tạo vận đơn trả" shortcut="A" className="flex-1">
+            <Button
+              type="button"
+              variant="primary"
+              loading={approvingReturn}
+              disabled={approvingReturn || isClaimedByOther}
+              onClick={onRequestApprove || handleApproveAndCreateWaybill}
+              className="w-full py-2.5 px-4 text-xs font-bold"
+            >
+              Duyệt & tạo vận đơn trả
+            </Button>
+          </Tooltip>
           <Button
             type="button"
             variant="danger-outline"

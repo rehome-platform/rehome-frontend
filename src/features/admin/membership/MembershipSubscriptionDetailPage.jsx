@@ -7,6 +7,7 @@ import GrantMembershipModal from './GrantMembershipModal.jsx';
 import CancelMembershipModal from './CancelMembershipModal.jsx';
 import TierBadge from './TierBadge.jsx';
 import {
+  PAID_TIERS,
   TIER_LABELS,
   SUBSCRIPTION_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
@@ -133,7 +134,11 @@ export default function MembershipSubscriptionDetailPage() {
 
   if (!detail) return null;
 
-  const isTerminal = detail.status === 'CANCELLED' || detail.status === 'EXPIRED';
+  const isTerminal =
+    detail.status === 'CANCELLED' ||
+    detail.status === 'EXPIRED' ||
+    detail.status === 'REPLACED' ||
+    detail.tier === 'FREE';
   const reasonText = detail.reason || detail.grantReason || detail.cancelReason || detail.note;
   const quotaUsage = detail.quotaUsage;
   const payments = Array.isArray(detail.payments) ? detail.payments : [];
@@ -377,6 +382,7 @@ export default function MembershipSubscriptionDetailPage() {
           fetchDetail({ force: true });
         }}
         member={memberForGrant}
+        defaultTier={PAID_TIERS.includes(detail?.tier) ? detail.tier : undefined}
       />
 
       <CancelMembershipModal

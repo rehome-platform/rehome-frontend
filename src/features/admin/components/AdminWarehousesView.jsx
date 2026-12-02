@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Button, Badge, Modal, Input, Spinner, TableActionButton } from '../../../components/common/index.js';
+import { Button, Badge, ConfirmDialog, Modal, Input, Spinner, TableActionButton } from '../../../components/common/index.js';
 import adminApi from '../services/adminApi.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import OpeningHoursPicker from './OpeningHoursPicker.jsx';
@@ -33,6 +33,7 @@ export default function AdminWarehousesView({ onLogAction }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingWarehouse, setEditingWarehouse] = useState(null);
   const [stockBlockModal, setStockBlockModal] = useState(null);
+  const [toggleConfirmWarehouse, setToggleConfirmWarehouse] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
 
@@ -426,8 +427,19 @@ export default function AdminWarehousesView({ onLogAction }) {
   };
 
   // Ẩn / Mở lại điểm ký gửi (Quy tắc F-155: Hết hàng ký gửi rồi mới được ẩn)
-  const handleToggleHide = async (w) => {
+  const handleToggleHide = (w) => {
     if (togglingId) return;
+
+    if (w.status === 'ACTIVE' && w.inventoryCount > 0) {
+      setStockBlockModal(w);
+      return;
+    }
+
+    setToggleConfirmWarehouse(w);
+  };
+
+  const executeToggleHide = async (w) => {
+    if (!w || togglingId) return;
 
     if (w.status === 'ACTIVE') {
       if (w.inventoryCount > 0) {
@@ -938,6 +950,39 @@ export default function AdminWarehousesView({ onLogAction }) {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(toggleConfirmWarehouse)}
+        onClose={() => {
+          if (togglingId) return;
+          setToggleConfirmWarehouse(null);
+        }}
+        onConfirm={async () => {
+          if (!toggleConfirmWarehouse) return;
+          try {
+            await executeToggleHide(toggleConfirmWarehouse);
+          } finally {
+            setToggleConfirmWarehouse(null);
+          }
+        }}
+        title={
+          toggleConfirmWarehouse?.status === 'ACTIVE'
+            ? 'Xác nhận ẩn điểm ký gửi?'
+            : 'Xác nhận mở hoạt động điểm ký gửi?'
+        }
+        description={
+          toggleConfirmWarehouse?.status === 'ACTIVE'
+            ? `Điểm ký gửi "${toggleConfirmWarehouse.name}" sẽ tạm ẩn khỏi hệ thống cho đến khi được mở lại.`
+            : toggleConfirmWarehouse
+            ? `Điểm ký gửi "${toggleConfirmWarehouse.name}" sẽ được mở hoạt động trở lại trên hệ thống.`
+            : ''
+        }
+        confirmLabel={
+          toggleConfirmWarehouse?.status === 'ACTIVE' ? 'Ẩn điểm ký gửi' : 'Mở hoạt động'
+        }
+        variant={toggleConfirmWarehouse?.status === 'ACTIVE' ? 'danger' : 'primary'}
+        loading={Boolean(togglingId)}
+      />
     </div>
   );
 }

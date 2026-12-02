@@ -14,7 +14,7 @@ import {
   counterFormWorkflowPriority,
 } from '../components/counter/CounterSections.jsx';
 import React, { useState, useMemo, useEffect } from "react";
-import Button from '../../../components/common/Button.jsx';
+import { Button, ConfirmDialog } from '../../../components/common/index.js';
 import QRScannerModal from '../../../components/QRScannerModal.jsx';
 
 import { Page, ResourceState } from "../components/WarehouseUi.jsx";
@@ -41,6 +41,7 @@ function matchesActionableFormFilter(task, filterKey) {
 export default function CounterPage() {
   const model = useCounter();
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [confirmSwitchOpen, setConfirmSwitchOpen] = useState(false);
 
   useEffect(() => {
     setStatusFilter('ALL');
@@ -152,7 +153,16 @@ export default function CounterPage() {
                 Tải lại
               </Button>
             )}
-            <Button variant="outline" onClick={model.reset}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (model.confirmed) {
+                  setConfirmSwitchOpen(true);
+                } else {
+                  model.reset();
+                }
+              }}
+            >
               Đổi khách
             </Button>
           </>
@@ -173,7 +183,7 @@ export default function CounterPage() {
         <div className="space-y-6">
           {/* Form tra cứu chính (QT-01) — thu gọn sau khi đã chọn khách (U8) */}
           {model.selected ? (
-            <CounterCollapsedLookup selected={model.selected} onChangeCustomer={model.reset} />
+            <CounterCollapsedLookup selected={model.selected} />
           ) : (
             <CounterLookupForm {...model.sections.CounterLookupForm} />
           )}
@@ -318,6 +328,22 @@ export default function CounterPage() {
       {model.confirmHandover && (
         <CounterHandoverDialog {...model.sections.CounterHandoverDialog} />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmSwitchOpen}
+        onClose={() => setConfirmSwitchOpen(false)}
+        onConfirm={() => {
+          try {
+            model.reset();
+          } finally {
+            setConfirmSwitchOpen(false);
+          }
+        }}
+        variant="warning"
+        title="Xác nhận đổi khách hàng?"
+        description="Phiên đối chiếu danh tính hiện tại sẽ kết thúc."
+        confirmLabel="Đổi khách"
+      />
     </Page>
   );
 }

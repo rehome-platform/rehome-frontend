@@ -1,3 +1,4 @@
+export const WARNING_WAIT_THRESHOLD_HOURS = 24;
 export const OVERDUE_THRESHOLD_HOURS = 48;
 
 export const WORK_TYPES = [

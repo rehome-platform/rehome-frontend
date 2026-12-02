@@ -1,11 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../../../components/common/Button.jsx";
+import { ConfirmDialog } from "../../../../components/common/index.js";
 import { queueService } from "../../services/warehouseApi.js";
 
 import { Status } from "../WarehouseUi.jsx";
 
 export function ConsignmentClaimBanner({ form, owned, resource }) {
+  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
+
   return (
     <div className="flex items-center justify-between p-3.5 bg-white rounded-xl border border-[#8a8a8a] text-xs">
       <div className="flex items-center gap-3">
@@ -21,11 +24,29 @@ export function ConsignmentClaimBanner({ form, owned, resource }) {
           </Button>
         )}
         {form.claimedBy && owned && form.queueId && (
-          <Button variant="outline" loading={resource.busy} onClick={() => resource.mutate((opts) => queueService.release(form.queueId, opts))}>
+          <Button variant="outline" loading={resource.busy} onClick={() => setConfirmReleaseOpen(true)}>
             Nhả việc
           </Button>
         )}
       </div>
+      <ConfirmDialog
+        isOpen={confirmReleaseOpen}
+        onClose={() => {
+          if (!resource.busy) setConfirmReleaseOpen(false);
+        }}
+        variant="danger"
+        title="Xác nhận nhả việc?"
+        description="Đơn ký gửi sẽ được trả về hàng chờ chung để nhân viên khác tiếp nhận."
+        confirmLabel="Nhả việc"
+        loading={resource.busy}
+        onConfirm={async () => {
+          try {
+            await resource.mutate((opts) => queueService.release(form.queueId, opts));
+          } finally {
+            setConfirmReleaseOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }

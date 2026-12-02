@@ -252,7 +252,15 @@ export function CounterMemberResults({ submitted, results, resultList, selected,
         Kết quả
       </div>
       <div className="p-4 space-y-3">
-    
+        {!submitted && !results.loading && !resultList.length && (
+          <div className="py-3 text-center space-y-1">
+            <p className="text-xs font-semibold text-[#5B6776]">Chưa tra cứu</p>
+            <p className="text-[11px] text-[#717971]">
+              Nhập mã Member, số điện thoại hoặc quét QR bên trái để tìm khách.
+            </p>
+          </div>
+        )}
+
         {submitted && !results.loading && !resultList.length && (
           <p className="text-xs text-[#BA1A1A] font-semibold py-2">
             Không tìm thấy Member phù hợp với thông tin đã nhập.
@@ -757,7 +765,7 @@ export function CounterStepBar({ selected, confirmed }) {
   );
 }
 
-export function CounterCollapsedLookup({ selected, onChangeCustomer }) {
+export function CounterCollapsedLookup({ selected }) {
   if (!selected) return null;
   return (
     <div className="rounded-2xl border border-neutral bg-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -780,15 +788,6 @@ export function CounterCollapsedLookup({ selected, onChangeCustomer }) {
           </span>
         )}
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onChangeCustomer}
-        className="text-xs whitespace-nowrap"
-      >
-        Đổi khách
-      </Button>
     </div>
   );
 }

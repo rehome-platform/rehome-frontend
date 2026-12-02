@@ -8,10 +8,16 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:legacy": "node --test tests/*.test.mjs",
-    "test:e2e": "playwright test",
-    "test:e2e:api-mode": "playwright test --config playwright.api-mode.config.js",
-    "test:e2e:integration": "playwright test --config playwright.integration.config.js"
+    "test:watch": "vitest",
+    "test:changed": "vitest run --changed",
+    "test:unit": "vitest run tests/unit",
+    "test:component": "vitest run tests/component",
+    "test:integration": "vitest run tests/integration",
+    "test:legacy": "node --test tests/unit/auth/*.test.mjs",
+    "test:e2e": "playwright test --config tests/config/playwright.e2e.config.js",
+    "test:e2e:matrix": "node -e \"const { spawnSync } = require('node:child_process'); const r = spawnSync(process.execPath, [require.resolve('@playwright/test/cli'), 'test', '--config', 'tests/config/playwright.e2e.config.js', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, E2E_MATRIX: '1' } }); process.exit(r.status ?? 1);\"",
+    "test:e2e:api-mode": "playwright test --config tests/config/playwright.api-mode.config.js",
+    "test:e2e:integration": "playwright test --config tests/config/playwright.integration.config.js"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

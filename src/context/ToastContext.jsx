@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useRe
 
 const ToastContext = createContext(null);
 const DEDUPE_WINDOW_MS = 1500;
+const MAX_VISIBLE_TOASTS = 3;
+const getDedupeKey = (type, message) => `${type}::${String(message || '').trim()}`;
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -11,16 +13,14 @@ export function ToastProvider({ children }) {
     setToasts((prev) => {
       const removed = prev.find((t) => t.id === id);
       if (removed) {
-        const key = `${removed.type}::${String(removed.message || '').trim()}`;
-        recentToastsRef.current.delete(key);
+        recentToastsRef.current.delete(getDedupeKey(removed.type, removed.message));
       }
       return prev.filter((t) => t.id !== id);
     });
   }, []);
 
-  const showToast = useCallback(({ type = 'info', message = '', duration = 4000 }) => {
-    const trimmed = String(message || '').trim();
-    const dedupeKey = `${type}::${trimmed}`;
+  const showToast = useCallback(({ type = 'info', message = '', duration }) => {
+    const dedupeKey = getDedupeKey(type, message);
     const now = Date.now();
     const existingRecord = recentToastsRef.current.get(dedupeKey);
     if (existingRecord && now - existingRecord.ts < DEDUPE_WINDOW_MS) {
@@ -29,12 +29,21 @@ export function ToastProvider({ children }) {
 
     const id = `toast-${now}-${Math.random().toString(36).substring(2, 7)}`;
     recentToastsRef.current.set(dedupeKey, { id, ts: now });
-    const newToast = { id, type, message, duration };
+    const resolvedDuration = duration ?? (type === 'error' ? 6000 : 4000);
+    const newToast = { id, type, message, duration: resolvedDuration };
     setToasts((prev) => {
-      if (prev.some((t) => t.type === type && String(t.message || '').trim() === trimmed)) {
+      if (prev.some((t) => getDedupeKey(t.type, t.message) === dedupeKey)) {
         return prev;
       }
-      return [...prev, newToast];
+      const next = [...prev, newToast];
+      if (next.length > MAX_VISIBLE_TOASTS) {
+        const evicted = next.slice(0, next.length - MAX_VISIBLE_TOASTS);
+        evicted.forEach((evictedToast) => {
+          recentToastsRef.current.delete(getDedupeKey(evictedToast.type, evictedToast.message));
+        });
+        return next.slice(-MAX_VISIBLE_TOASTS);
+      }
+      return next;
     });
     if (type === 'success' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('rehome:self-action', { detail: { source: 'toast' } }));

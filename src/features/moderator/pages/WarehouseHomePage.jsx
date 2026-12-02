@@ -89,6 +89,7 @@ export default function WarehouseHomePage() {
   const [feedback, setFeedback] = useState(null);
   const [claimTarget, setClaimTarget] = useState(null);
   const [detailTarget, setDetailTarget] = useState(null);
+  const [busyQueueId, setBusyQueueId] = useState(null);
 
   const allQueues = useResource((o) => queueService.list({}, o), [], {
     cacheKey: ALL_QUEUE_CACHE_KEY,
@@ -151,34 +152,39 @@ export default function WarehouseHomePage() {
     resources.forEach((r) => r.refresh());
   };
 
-  const handleClaim = (task) => {
+  const handleClaim = async (task) => {
     setFeedback(null);
-    allQueues.mutate((o) => queueService.claim(task.queueId, o), {
-      skipRefresh: true,
-      onSuccess: () => {
-        setClaimTarget(null);
-        setDetailTarget(null);
-        cache?.invalidate(['queue:', 'consignments:', 'inventory:', 'returns:', 'verifications:', 'violation-reports:']);
-        const isWithdrawal = task.kind === 'WITHDRAWAL' || task.kind === 'ITEM_WITHDRAWAL';
-        const targetUrl =
-          isWithdrawal && task.status === 'PENDING_APPROVAL'
-            ? `/moderator/queue?type=WITHDRAWAL&queueId=${encodeURIComponent(task.queueId)}`
-            : getQueueLinkTarget(task);
-        if (targetUrl) {
-          navigate(targetUrl);
-          return;
-        }
-        setFeedback({
-          type: 'success',
-          message: `Đã nhận việc "${task.kindLabel}" (${task.formId || task.orderId || task.refId || task.queueId}) thành công.`,
-        });
-        refresh(false);
-      },
-      onError: () => {
-        setClaimTarget(null);
-        setDetailTarget(null);
-      },
-    });
+    setBusyQueueId(task.queueId);
+    try {
+      await allQueues.mutate((o) => queueService.claim(task.queueId, o), {
+        skipRefresh: true,
+        onSuccess: () => {
+          setClaimTarget(null);
+          setDetailTarget(null);
+          cache?.invalidate(['queue:', 'consignments:', 'inventory:', 'returns:', 'verifications:', 'violation-reports:']);
+          const isWithdrawal = task.kind === 'WITHDRAWAL' || task.kind === 'ITEM_WITHDRAWAL';
+          const targetUrl =
+            isWithdrawal && task.status === 'PENDING_APPROVAL'
+              ? `/moderator/queue?type=WITHDRAWAL&queueId=${encodeURIComponent(task.queueId)}`
+              : getQueueLinkTarget(task);
+          if (targetUrl) {
+            navigate(targetUrl);
+            return;
+          }
+          setFeedback({
+            type: 'success',
+            message: `Đã nhận việc "${task.kindLabel}" (${task.formId || task.orderId || task.refId || task.queueId}) thành công.`,
+          });
+          refresh(false);
+        },
+        onError: () => {
+          setClaimTarget(null);
+          setDetailTarget(null);
+        },
+      });
+    } finally {
+      setBusyQueueId((current) => (current === task.queueId ? null : current));
+    }
   };
 
   return (
@@ -266,6 +272,9 @@ export default function WarehouseHomePage() {
                   {sorted.map((task) => {
                     const mine = ownsClaim(task, scope.userId);
                     const isOverdue = Boolean(task.isOverdue);
+                    const isWarningWait = Boolean(task.isWarningWait);
+                    const isRowBusy = Boolean(busyQueueId && busyQueueId === task.queueId);
+                    const isAnyBusy = Boolean(busyQueueId || task.source.busy);
                     const { primary: targetPrimary, secondary: targetSecondary } = resolveQueueTargetLines(task);
                     const isWithdrawal = task.kind === 'WITHDRAWAL' || task.kind === 'ITEM_WITHDRAWAL';
                     const link = task.kind === 'PACKING'
@@ -276,8 +285,22 @@ export default function WarehouseHomePage() {
                             ...(task.kind ? { type: task.kind } : {}),
                             queueId: task.queueId,
                           })}`;
+                    const handleRowClick = (e) => {
+                      if (e.target.closest('button, a, input, select, textarea, [role="button"]')) return;
+                      setDetailTarget(task);
+                    };
                     return (
-                      <tr key={`${task.kind}-${task.queueId}`} className={`transition-colors ${isOverdue ? 'border-l-4 border-l-[#F04438] bg-[#FEF3F2]/40 hover:bg-[#FEF3F2]/70' : 'hover:bg-[#F6F9F4]/60'}`}>
+                      <tr
+                        key={`${task.kind}-${task.queueId}`}
+                        onClick={handleRowClick}
+                        className={`transition-colors cursor-pointer ${
+                          isOverdue
+                            ? 'border-l-4 border-l-[#D92D20] bg-[#FEF3F2]/40 hover:bg-[#FEF3F2]/70'
+                            : isWarningWait
+                              ? 'border-l-4 border-l-[#F79009] bg-[#FFFAEB]/50 hover:bg-[#FFFAEB]/80'
+                              : 'hover:bg-[#F6F9F4]/60'
+                        }`}
+                      >
                         <td className="py-3 px-3.5 font-semibold text-[#191C19] whitespace-nowrap">{task.kindLabel}</td>
                         <td className="py-3 px-3.5 font-medium text-text">
                           <p className="font-semibold text-text">{targetPrimary}</p>
@@ -286,9 +309,14 @@ export default function WarehouseHomePage() {
                           )}
                         </td>
                         <td className="py-3 px-3.5 whitespace-nowrap">
-                          <span className={isOverdue ? 'font-semibold text-[#B42318]' : 'text-textSecondary'}>
-                            {formatElapsedHours(task.hours)}
-                          </span>
+                          <div className="space-y-0.5">
+                            <span className={isOverdue ? 'font-bold text-[#B42318]' : isWarningWait ? 'font-semibold text-[#B54708]' : 'text-textSecondary'}>
+                              {task.waitTimeFormatted || formatElapsedHours(task.hours)}
+                            </span>
+                            {task.formattedTime && (
+                              <p className="text-[11px] text-textSecondary">{task.formattedTime}</p>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-3.5 whitespace-nowrap">
                           {task.claimedBy ? (
@@ -317,16 +345,29 @@ export default function WarehouseHomePage() {
                           >
                             <TableActionButton
                               action="view"
-                              onClick={() => setDetailTarget(task)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDetailTarget(task);
+                              }}
                             />
                             {!task.claimedBy ? (
-                              <Button size="sm" className={`${QUEUE_PRIMARY_BTN_CLASS} w-full`} loading={task.source.busy} onClick={() => handleClaim(task)}>
+                              <Button
+                                size="sm"
+                                className={`${QUEUE_PRIMARY_BTN_CLASS} w-full`}
+                                loading={isRowBusy}
+                                disabled={isAnyBusy && !isRowBusy}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleClaim(task);
+                                }}
+                              >
                                 Nhận & xử lý
                               </Button>
                             ) : mine ? (
                               <Link
                                 className={`${QUEUE_PRIMARY_LINK_CLASS} w-full`}
                                 to={link}
+                                onClick={(e) => e.stopPropagation()}
                               >
                                 Mở
                               </Link>

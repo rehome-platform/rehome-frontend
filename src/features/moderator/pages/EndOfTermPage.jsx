@@ -321,7 +321,11 @@ export default function EndOfTermPage() {
                                     : 'bg-[#F2F4F7] text-[#344054] border-[#D0D5DD]'
                                 }`}
                               >
-                                {isMine ? 'Bạn đang phụ trách' : 'Moderator khác đang giữ'}
+                                {isMine
+                                  ? 'Bạn đang phụ trách'
+                                  : row.claimedByName
+                                    ? `Moderator khác đang giữ (${row.claimedByName})`
+                                    : 'Moderator khác đang giữ'}
                               </span>
                             );
                           })()}

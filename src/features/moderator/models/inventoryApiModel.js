@@ -1,6 +1,6 @@
 import { Phase2Error } from './warehouseTransportModel.js';
 
-const UI_ONLY_STATUSES = new Set(['WAITING_END_OF_TERM', 'TERM_EXPIRED', 'PLATFORM_FINAL', 'DEGRADED']);
+const UI_ONLY_STATUSES = new Set(['WAITING_END_OF_TERM', 'TERM_EXPIRED', 'PENDING_TAKE_BACK', 'PLATFORM_FINAL', 'DEGRADED']);
 
 function supportedStatus(params) {
   return params?.status && !UI_ONLY_STATUSES.has(params.status) ? params.status : undefined;
@@ -50,7 +50,9 @@ function inventoryActions(res) {
     if (!actions.includes('RE_CONSIGN')) actions.push('RE_CONSIGN');
   }
   if (res?.status === 'UNCLAIMED' && !actions.includes('TRANSFER')) actions.push('TRANSFER');
-  if (res?.status === 'WITHDRAWN' && res?.decision === 'TAKE_BACK') actions.push('HANDOVER');
+  if (res?.status === 'WITHDRAWN' && (res?.pendingTakeBack === true || (res?.decision === 'TAKE_BACK' && !res?.takenBackAt))) {
+    actions.push('HANDOVER');
+  }
   return actions;
 }
 

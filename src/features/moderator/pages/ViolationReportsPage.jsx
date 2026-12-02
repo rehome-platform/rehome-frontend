@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
 import { TableActionButton } from '../../../components/common/index.js';
-import { Button, Badge, Modal, ImageLightbox } from '../../../components/common/index.js';
+import { Button, Badge, ConfirmDialog, Modal, ImageLightbox } from '../../../components/common/index.js';
 import Spinner from '../../../components/common/Spinner.jsx';
 import { violationReportService } from '../services/violationReportApi.js';
 import { useModerationShortcuts } from '../hooks/useModerationShortcuts.js';
@@ -31,7 +31,7 @@ const TARGET_TYPE_MAP = {
   ORGANIZATION_ACCOUNT: { label: 'Tổ chức', color: 'bg-[#F4F3FF] text-[#5925DC] border-[#D9D6FE]' },
 };
 
-const DESTRUCTIVE_ACTIONS = new Set(['REMOVE_POST', 'HIDE_CAMPAIGN', 'PROPOSE_BAN']);
+const DESTRUCTIVE_ACTIONS = new Set(['REMOVE_POST', 'HIDE_CAMPAIGN', 'WARN_ORG', 'PROPOSE_BAN']);
 
 const ACTION_LABEL_MAP = {
   REMOVE_POST: 'Gỡ bài viết vi phạm',
@@ -152,6 +152,7 @@ export default function ViolationReportsPage() {
   const [actionReason, setActionReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmDestructiveOpen, setConfirmDestructiveOpen] = useState(false);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const listCacheRef = useRef({});
 
   // Tải danh sách báo cáo từ API thật GET /violation-reports (có cache theo tab/filter)
@@ -262,6 +263,7 @@ export default function ViolationReportsPage() {
       setSelectedAction('');
       setActionReason('');
       setConfirmDestructiveOpen(false);
+      setConfirmLeaveOpen(false);
       setViewMode('DETAIL');
     } catch (err) {
       console.error('Lỗi tải chi tiết báo cáo vi phạm:', err);
@@ -296,11 +298,18 @@ export default function ViolationReportsPage() {
     fetchReports({ force: true });
   };
 
+  const isResolvedOrDismissed = selectedReport?.status === 'RESOLVED' || selectedReport?.status === 'DISMISSED';
+
   useModerationShortcuts({
-    enabled: !lightboxState && viewMode === 'DETAIL' && !confirmDestructiveOpen,
+    enabled: !lightboxState && viewMode === 'DETAIL' && !confirmDestructiveOpen && !confirmLeaveOpen,
     onEscape: () => {
-      if (viewMode === 'DETAIL' && !confirmDestructiveOpen) {
-        handleBackToQueue();
+      if (viewMode === 'DETAIL' && !confirmDestructiveOpen && !confirmLeaveOpen) {
+        const isDirty = !isResolvedOrDismissed && Boolean(selectedAction || actionReason.trim());
+        if (isDirty) {
+          setConfirmLeaveOpen(true);
+        } else {
+          handleBackToQueue();
+        }
       }
     },
   });
@@ -383,7 +392,6 @@ export default function ViolationReportsPage() {
 
   const targetSnapshot = selectedReport?.targetSnapshot;
   const history = selectedReport?.organizationViolationHistory;
-  const isResolvedOrDismissed = selectedReport?.status === 'RESOLVED' || selectedReport?.status === 'DISMISSED';
 
   // Gom danh sách tất cả lý do Member đã gửi
   const allReportsList = [];
@@ -1080,6 +1088,20 @@ export default function ViolationReportsPage() {
           </div>
         </div>
       </Modal>
+
+      {/* XÁC NHẬN THOÁT KHI ĐANG NHẬP DỞ */}
+      <ConfirmDialog
+        isOpen={confirmLeaveOpen}
+        onClose={() => setConfirmLeaveOpen(false)}
+        onConfirm={() => {
+          setConfirmLeaveOpen(false);
+          handleBackToQueue();
+        }}
+        variant="warning"
+        title="Thoát khỏi báo cáo đang xử lý?"
+        description="Lựa chọn xử lý và ghi chú bạn vừa nhập sẽ bị mất."
+        confirmLabel="Thoát"
+      />
 
       {/* LIGHTBOX XEM & PHÓNG TO ẢNH */}
       {lightboxState && (

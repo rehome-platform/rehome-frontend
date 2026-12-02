@@ -355,6 +355,7 @@ export default function MembershipSubscriptionsPage() {
                   const isTerminal =
                     item.status === 'CANCELLED' ||
                     item.status === 'EXPIRED' ||
+                    item.status === 'REPLACED' ||
                     item.tier === 'FREE';
 
                   return (

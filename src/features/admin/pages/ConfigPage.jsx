@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import { Button, Spinner } from '../../../components/common/index.js';
+import { Button, ConfirmDialog, Spinner } from '../../../components/common/index.js';
 import {
   DEFAULT_SYSTEM_CONFIGS,
   SYSTEM_CONFIG_FIELDS,
@@ -159,7 +159,10 @@ export default function ConfigPage() {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [editingKeys, setEditingKeys] = useState(() => new Set());
+  const [pendingSave, setPendingSave] = useState(null);
+  const [confirmRevertOpen, setConfirmRevertOpen] = useState(false);
 
+  const savingRef = useRef(false);
   const hasDirtyRef = useRef(false);
   const reqSeqRef = useRef(0);
   const mountedRef = useRef(true);
@@ -283,7 +286,20 @@ export default function ConfigPage() {
     }
     return result;
   }, [configs, savedConfigs, loaded]);
-  hasDirtyRef.current = dirtyFields.length > 0;
+  const hasChanges = dirtyFields.length > 0;
+  hasDirtyRef.current = hasChanges;
+
+  useEffect(() => {
+    if (!hasChanges) return;
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [hasChanges]);
 
   const isDirty = (group, field) =>
     dirtyFields.some(d => d.group === group && d.field === field);
@@ -323,32 +339,65 @@ export default function ConfigPage() {
     setErrorMessage('');
   };
 
-  const handleSave = async (e) => {
+  const buildValidatedPayload = () => {
+    const dirtySet = new Set(dirtyFields.map((d) => `${d.group}.${d.field}`));
+    const dirtyMetaMap = new Map(dirtyFields.map((d) => [`${d.group}.${d.field}`, d]));
+    const targetItems = SYSTEM_CONFIG_FIELDS.filter(
+      item => specs[item.key] && dirtySet.has(`${item.group}.${item.field}`)
+    );
+    if (targetItems.length === 0) {
+      return { configKeyMap: [], summaryRows: [] };
+    }
+    const configKeyMap = [];
+    const summaryRows = [];
+    for (const { key, group, field, percent } of targetItems) {
+      const raw = configs[group][field];
+      const value = percent ? Number((Number(raw) / 100).toPrecision(15)) : Number(raw);
+      const spec = specs[key];
+      if (String(raw).trim() === '' || !Number.isFinite(value)
+          || value < Number(spec.min) || value > Number(spec.max)
+          || (spec.type === 'INT' && !Number.isInteger(value))) {
+        throw new Error(`Tham số [${key}] phải ${spec.type === 'INT' ? 'là số nguyên và ' : ''}nằm trong khoảng ${Number(spec.min) * (percent ? 100 : 1)} – ${Number(spec.max) * (percent ? 100 : 1)}${percent ? '%' : ''}.`);
+      }
+      configKeyMap.push({ key, value: String(value) });
+      const meta = dirtyMetaMap.get(`${group}.${field}`);
+      const savedRaw = savedConfigs[group]?.[field];
+      const suffix = percent ? '%' : '';
+      summaryRows.push({
+        key,
+        label: meta?.label || key,
+        beforeDisplay: `${formatNumber(savedRaw)}${suffix}`,
+        afterDisplay: `${formatNumber(raw)}${suffix}`,
+      });
+    }
+    return { configKeyMap, summaryRows };
+  };
+
+  const handleSave = (e) => {
     e.preventDefault();
     if (loading || saving || !loaded) return;
+    setSavedSuccess(false);
+    setErrorMessage('');
+
+    try {
+      const payload = buildValidatedPayload();
+      if (payload.configKeyMap.length === 0) return;
+      setPendingSave(payload);
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || 'Lỗi khi kiểm tra cấu hình tham số.';
+      setErrorMessage(errMsg);
+    }
+  };
+
+  const executeSave = async () => {
+    if (!pendingSave || savingRef.current) return;
+    const { configKeyMap } = pendingSave;
+    savingRef.current = true;
     setSaving(true);
     setSavedSuccess(false);
     setErrorMessage('');
 
     try {
-      const dirtySet = new Set(dirtyFields.map((d) => `${d.group}.${d.field}`));
-      const targetItems = SYSTEM_CONFIG_FIELDS.filter(
-        item => specs[item.key] && dirtySet.has(`${item.group}.${item.field}`)
-      );
-      if (targetItems.length === 0) {
-        return;
-      }
-      const configKeyMap = targetItems.map(({ key, group, field, percent }) => {
-        const raw = configs[group][field];
-        const value = percent ? Number((Number(raw) / 100).toPrecision(15)) : Number(raw);
-        const spec = specs[key];
-        if (String(raw).trim() === '' || !Number.isFinite(value)
-            || value < Number(spec.min) || value > Number(spec.max)
-            || (spec.type === 'INT' && !Number.isInteger(value))) {
-          throw new Error(`Tham số [${key}] phải ${spec.type === 'INT' ? 'là số nguyên và ' : ''}nằm trong khoảng ${Number(spec.min) * (percent ? 100 : 1)} – ${Number(spec.max) * (percent ? 100 : 1)}${percent ? '%' : ''}.`);
-        }
-        return { key, value: String(value) };
-      });
       // Wait for every request: PUTs are independent, so a failure can be partial.
       const results = await Promise.allSettled(configKeyMap.map(({ key, value }) => adminApi.updateConfig(key, value)));
       const failures = results.flatMap((result, index) => result.status === 'rejected'
@@ -369,17 +418,17 @@ export default function ConfigPage() {
           action: 'Cập nhật cấu hình tham số hệ thống (API 146 - PUT /api/admin/config/{key})',
         });
       }
-
     } catch (err) {
       const errMsg = err.response?.data?.message || err.message || 'Lỗi khi cập nhật cấu hình tham số.';
       setErrorMessage(errMsg);
     } finally {
+      savingRef.current = false;
       setSaving(false);
+      setPendingSave(null);
     }
   };
 
   const currentTab = TABS.find(t => t.id === activeTab) || TABS[0];
-  const hasChanges = dirtyFields.length > 0;
 
   /** Thẻ hiển thị một tham số: xem giá trị, bấm Sửa để chỉnh */
   const renderField = ({ group, field, label, hint }) => {
@@ -557,7 +606,7 @@ export default function ConfigPage() {
           </div>
           <button
             type="button"
-            onClick={handleRevertAll}
+            onClick={() => setConfirmRevertOpen(true)}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#F59E0B]/50 bg-white text-[11px] font-bold text-[#92400E] hover:bg-[#FDE68A]/40 self-start sm:self-auto shrink-0"
           >
             <span className="material-symbols-outlined text-[14px]">undo</span>
@@ -612,6 +661,46 @@ export default function ConfigPage() {
           </div>
         </div>
       </form>
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingSave)}
+        onClose={() => !saving && setPendingSave(null)}
+        onConfirm={executeSave}
+        title="Xác nhận áp dụng tham số hệ thống?"
+        description="Các thay đổi sau sẽ áp dụng ngay trên toàn hệ thống:"
+        details={
+          pendingSave ? (
+            <ul className="mt-2 max-h-48 overflow-y-auto space-y-1.5 rounded-xl bg-[#F6F9F4] p-3 text-xs">
+              {pendingSave.summaryRows.map((row) => (
+                <li key={row.key} className="flex items-center justify-between gap-2 text-[#1F2A37]">
+                  <span className="font-medium">{row.label}:</span>
+                  <span className="font-mono font-semibold whitespace-nowrap">
+                    <span className="text-[#5B6776]">{row.beforeDisplay}</span>
+                    {' → '}
+                    <span className="text-[#006B2C]">{row.afterDisplay}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null
+        }
+        confirmLabel="Áp dụng thay đổi"
+        variant="primary"
+        loading={saving}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmRevertOpen}
+        onClose={() => setConfirmRevertOpen(false)}
+        onConfirm={() => {
+          handleRevertAll();
+          setConfirmRevertOpen(false);
+        }}
+        title="Hoàn tác tất cả thay đổi chưa lưu?"
+        description="Toàn bộ các tham số bạn đã chỉnh sửa trên tất cả các tab sẽ được khôi phục về giá trị đang lưu."
+        confirmLabel="Hoàn tác"
+        variant="danger"
+      />
     </div>
   );
 }

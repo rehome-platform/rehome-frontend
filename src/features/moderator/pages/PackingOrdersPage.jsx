@@ -2,8 +2,7 @@ import { WarehouseHistoryTabs } from '../components/WarehouseHistoryTabs.jsx';
 import { TABLE_COLUMN_LABELS } from '../../../constants/tableColumns.js';
 import React, { useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import Button from '../../../components/common/Button.jsx';
-import Tooltip from '../../../components/common/Tooltip.jsx';
+import { Button, ConfirmDialog, Tooltip } from '../../../components/common/index.js';
 import QRScannerModal from '../../../components/QRScannerModal.jsx';
 import { Page, ResourceState } from "../components/WarehouseUi.jsx";
 import { usePhase2, useResource } from '../hooks/warehouseHooks.jsx';
@@ -27,6 +26,7 @@ export function PackingDetail({ orderId, onChanged }) {
   const navigate = useNavigate();
   const model = usePackingDetail({ orderId, onChanged });
   const [releasing, setReleasing] = useState(false);
+  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
   const [releaseError, setReleaseError] = useState('');
 
   // Xác định món đơn này đang cần (chưa quét) để hiển thị trong modal báo sai món
@@ -65,7 +65,7 @@ export function PackingDetail({ orderId, onChanged }) {
               variant="outline"
               className="text-xs text-[#D92D20] border-[#D92D20]/40 hover:bg-[#FEE4E2]"
               disabled={releasing}
-              onClick={handleUnclaim}
+              onClick={() => setConfirmReleaseOpen(true)}
             >
               {releasing ? 'Đang nhả việc...' : 'Nhả việc'}
             </Button>
@@ -175,6 +175,26 @@ export function PackingDetail({ orderId, onChanged }) {
           model.setCamera(false);
           model.scan(code);
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmReleaseOpen}
+        onClose={() => {
+          if (!releasing) setConfirmReleaseOpen(false);
+        }}
+        onConfirm={async () => {
+          if (releasing) return;
+          try {
+            await handleUnclaim();
+          } finally {
+            setConfirmReleaseOpen(false);
+          }
+        }}
+        variant="danger"
+        title="Xác nhận nhả đơn đóng gói?"
+        description="Đơn hàng sẽ được trả về hàng chờ chung để nhân viên khác tiếp nhận."
+        confirmLabel="Nhả việc"
+        loading={releasing}
       />
     </div>
   );
