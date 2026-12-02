@@ -2,11 +2,33 @@ import { fixtureFallback } from './fixtureTransport.js';
 
 import { API_ENDPOINTS } from '../../../configs/api.config.js';
 import { isFixtureMode } from "../config/warehouseContract.js";
-import { Phase2Error } from "../models/warehouseModel.js";
+import { Phase2Error, isCounterFormStocked } from "../models/warehouseModel.js";
 import { callBackend } from './warehouseTransport.js';
 import { enrichListRows } from './listDetailEnrichment.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function extractFirstPhotoUrl(item) {
+  if (!item) return null;
+  const direct =
+    item.thumbnailUrl ||
+    item.productPhotoUrl ||
+    item.photoUrl ||
+    item.coverPhoto ||
+    item.imageUrl ||
+    item.product?.thumbnailUrl ||
+    item.product?.photoUrl ||
+    null;
+  if (typeof direct === 'string' && direct.trim()) return direct.trim();
+  const lists = [item.photos, item.photoUrls, item.product?.photos, item.product?.photoUrls];
+  for (const list of lists) {
+    if (!Array.isArray(list) || list.length === 0) continue;
+    const first = list[0];
+    const url = typeof first === 'string' ? first : first?.url || first?.imageUrl;
+    if (typeof url === 'string' && url.trim()) return url.trim();
+  }
+  return null;
+}
 
 export function normalizeMemberCodeForCompare(code) {
   return String(code || '')
@@ -40,42 +62,95 @@ async function enrichCounterPendingForms(forms, options) {
     forms,
     (item) => {
       const formId = item?.id || item?.formId;
-      return Boolean(
-        formId &&
-        UUID_RE.test(String(formId)) &&
+      if (!formId || !UUID_RE.test(String(formId))) return false;
+      const missingStatus =
         !item.displayStatus &&
         !item.productStatus &&
         !item.product?.status &&
         !item.productSku &&
-        !item.resumeStep
-      );
+  !item.resumeStep;
+  const missingCounterCardMeta =
+    !isCounterFormStocked(item) &&
+    (!item.formNo || !extractFirstPhotoUrl(item));
+  return Boolean(missingStatus || missingCounterCardMeta);
+},
+async (item) => {
+  const formId = item.id || item.formId;
+  const detail = await callBackend(
+    {
+      method: 'get',
+      url: API_ENDPOINTS.MODERATOR.CONSIGNMENT_FORM_DETAIL(formId),
+    },
+    { signal: options?.signal }
+  );
+  if (!detail) return item;
+  const productStatus = detail.product?.status || detail.productStatus || null;
+  const productSku = detail.productSku || detail.product?.sku || null;
+  const receiptId = detail.receiptId || detail.receipt?.id || null;
+  const confirmedAt = detail.confirmedAt || detail.receipt?.confirmedAt || null;
+  const resumeStep = detail.resumeStep || null;
+  const detailPhotos =
+    Array.isArray(detail.photoUrls) && detail.photoUrls.length > 0
+      ? detail.photoUrls
+      : Array.isArray(detail.photos) && detail.photos.length > 0
+        ? detail.photos
+        : null;
+  const detailThumb = extractFirstPhotoUrl(detail);
+  return {
+    ...item,
+    formNo: detail.formNo || item.formNo,
+    formStatus: detail.status || item.formStatus || item.status,
+    productStatus: item.productStatus || productStatus,
+    productSku: item.productSku || productSku,
+    product: item.product || detail.product || null,
+    receiptId: item.receiptId || receiptId,
+    confirmedAt: item.confirmedAt || confirmedAt,
+    receiptConfirmed: Boolean(item.receiptConfirmed || confirmedAt || detail.receiptConfirmed),
+    resumeStep: item.resumeStep || resumeStep,
+    thumbnailUrl: item.thumbnailUrl || detailThumb || null,
+    photoUrl: item.photoUrl || detailThumb || null,
+    ...(detailPhotos && !(Array.isArray(item.photos) && item.photos.length > 0) ? { photos: detailPhotos } : {}),
+    ...(Array.isArray(detail.photoUrls) && detail.photoUrls.length > 0 && !(Array.isArray(item.photoUrls) && item.photoUrls.length > 0)
+      ? { photoUrls: detail.photoUrls }
+      : {}),
+    bringInDeadline: item.bringInDeadline || detail.bringInDeadline || null,
+  };
+},
+  options
+  );
+}
+
+async function enrichCounterHandoverPhotos(items, options) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  return enrichListRows(
+    items,
+    (item) => {
+      const sku = item?.sku || item?.productSku || item?.productId;
+      return Boolean(sku && !extractFirstPhotoUrl(item));
     },
     async (item) => {
-      const formId = item.id || item.formId;
+      const sku = item.sku || item.productSku || item.productId;
       const detail = await callBackend(
         {
           method: 'get',
-          url: API_ENDPOINTS.MODERATOR.CONSIGNMENT_FORM_DETAIL(formId),
+          url: API_ENDPOINTS.MODERATOR.PRODUCT_BY_SKU(sku),
         },
         { signal: options?.signal }
       );
       if (!detail) return item;
-      const productStatus = detail.product?.status || detail.productStatus || null;
-      const productSku = detail.productSku || detail.product?.sku || null;
-      const receiptId = detail.receiptId || detail.receipt?.id || null;
-      const confirmedAt = detail.confirmedAt || detail.receipt?.confirmedAt || null;
-      const resumeStep = detail.resumeStep || null;
+      const detailThumb = extractFirstPhotoUrl(detail);
+      const detailPhotos =
+        Array.isArray(detail.photos) && detail.photos.length > 0
+          ? detail.photos
+          : Array.isArray(detail.photoUrls) && detail.photoUrls.length > 0
+            ? detail.photoUrls
+            : null;
+      if (!detailThumb && !detailPhotos) return item;
       return {
         ...item,
-        formNo: detail.formNo || item.formNo,
-        formStatus: detail.status || item.status,
-        productStatus,
-        productSku,
-        product: detail.product || null,
-        receiptId,
-        confirmedAt,
-        receiptConfirmed: Boolean(confirmedAt || detail.receiptConfirmed),
-        resumeStep,
+        thumbnailUrl: item.thumbnailUrl || detailThumb || null,
+        photoUrl: item.photoUrl || detailThumb || null,
+        ...(detailPhotos && !(Array.isArray(item.photos) && item.photos.length > 0) ? { photos: detailPhotos } : {}),
       };
     },
     options
@@ -192,10 +267,28 @@ export const counterService = {
     if (Array.isArray(res)) {
       return enrichCounterPendingForms(res, options);
     }
-    const pendingForms = Array.isArray(res?.pendingForms)
-      ? await enrichCounterPendingForms(res.pendingForms, options)
-      : res?.pendingForms;
-    return { ...res, ...(pendingForms !== undefined ? { pendingForms } : {}), isMock: false };
+    const [
+      pendingForms,
+      pendingWithdrawals,
+      pendingEndOfTerm,
+      pendingDegradedItems,
+      pendingInvalidReturns,
+    ] = await Promise.all([
+      Array.isArray(res?.pendingForms) ? enrichCounterPendingForms(res.pendingForms, options) : res?.pendingForms,
+      Array.isArray(res?.pendingWithdrawals) ? enrichCounterHandoverPhotos(res.pendingWithdrawals, options) : res?.pendingWithdrawals,
+      Array.isArray(res?.pendingEndOfTerm) ? enrichCounterHandoverPhotos(res.pendingEndOfTerm, options) : res?.pendingEndOfTerm,
+      Array.isArray(res?.pendingDegradedItems) ? enrichCounterHandoverPhotos(res.pendingDegradedItems, options) : res?.pendingDegradedItems,
+      Array.isArray(res?.pendingInvalidReturns) ? enrichCounterHandoverPhotos(res.pendingInvalidReturns, options) : res?.pendingInvalidReturns,
+    ]);
+    return {
+      ...res,
+      ...(pendingForms !== undefined ? { pendingForms } : {}),
+      ...(pendingWithdrawals !== undefined ? { pendingWithdrawals } : {}),
+      ...(pendingEndOfTerm !== undefined ? { pendingEndOfTerm } : {}),
+      ...(pendingDegradedItems !== undefined ? { pendingDegradedItems } : {}),
+      ...(pendingInvalidReturns !== undefined ? { pendingInvalidReturns } : {}),
+      isMock: false,
+    };
   },
 
   // API 72: POST /counter/handover (Context: ITEM_WITHDRAWAL / END_OF_TERM_TAKE_BACK)

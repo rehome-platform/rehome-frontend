@@ -274,10 +274,12 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       expect(screen.getAllByText('Đang bán').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText(/HCM-V-000108/)).toBeInTheDocument();
 
-      // Nút điều hướng đúng từng resumeStep (thống nhất "điểm ký gửi")
+      // Nút điều hướng đúng từng resumeStep (thống nhất "điểm ký gửi") & bỏ tiêu đề lặp trạng thái
       expect(screen.getAllByRole('button', { name: /Bắt đầu kiểm định/i })).toHaveLength(1);
       expect(screen.getByRole('button', { name: /Xem biên nhận chờ xác nhận/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Tiếp tục nhập điểm ký gửi/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Tiếp tục nhận hàng vào điểm ký gửi/i })).toBeInTheDocument();
+      expect(screen.queryByText('Đã duyệt online — Tiếp nhận & Kiểm định')).not.toBeInTheDocument();
+      expect(screen.queryByText('Member đã xác nhận — Sẵn sàng nhận hàng vào điểm ký gửi')).not.toBeInTheDocument();
     });
   });
 
@@ -296,13 +298,16 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       renderWithProviders(<ReceiptPanel receiptId="KG-2026-000127" allowStockIn />);
 
       expect(await screen.findByText(/Đang chờ khách xác nhận biên nhận/i)).toBeInTheDocument();
-      expect(screen.getByText(/Chưa nhập kho được cho tới khi khách xác nhận/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Chưa nhập kho được cho tới khi khách xác nhận/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Đang chờ Member xác nhận trên ứng dụng\. Chưa thể nhập kho\./i)).not.toBeInTheDocument();
       expect(screen.getByText(/Giá bán thỏa thuận:/i)).toBeInTheDocument();
       expect(screen.getByText(/850\.000/)).toBeInTheDocument();
       expect(screen.getByText(/Giá sàn tự tính \(50%\):/i)).toBeInTheDocument();
       expect(screen.getByText(/425\.000/)).toBeInTheDocument();
+      expect(screen.getByText('Hoa hồng theo kỳ:')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Nhắn cho khách' })).toHaveAttribute('href', '/moderator/inbox');
 
-      const stockInBtn = screen.getByRole('button', { name: /Nhập kho — chờ khách xác nhận/i });
+      const stockInBtn = screen.getByRole('button', { name: /Nhận hàng vào điểm ký gửi — chờ khách xác nhận/i });
       expect(stockInBtn).toBeDisabled();
     });
 
@@ -401,7 +406,7 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       vi.spyOn(skuLabelService, 'list').mockImplementation(async () => items);
       const pdf = vi.spyOn(skuLabelService, 'pdf').mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
       const mark = vi.spyOn(skuLabelService, 'markPrinted').mockImplementation(async () => { items = []; });
-      vi.spyOn(labelDownload, 'downloadLabelPdf').mockImplementation(() => {});
+      vi.spyOn(labelDownload, 'downloadLabelPdf').mockImplementation(() => { });
       const user = userEvent.setup();
       renderWithProviders(<ConsignmentPrintQueuePage />);
 

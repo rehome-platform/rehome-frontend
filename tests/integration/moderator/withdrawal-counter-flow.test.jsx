@@ -170,8 +170,8 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     // QT-03 Task groups shown: 4 categories
     await waitFor(() => {
       expect(screen.getByText(/Hồ sơ Member tại quầy/i)).toBeInTheDocument();
-      // 4. Pending forms (U9: bàn giao trước -> tiếp nhận & kiểm định sau)
-      expect(screen.getByText(/Tiếp nhận hàng ký gửi & Kiểm định/i)).toBeInTheDocument();
+      // 4. Pending forms (U9: bàn giao trước -> ký gửi của khách sau)
+      expect(screen.getByText(/Ký gửi của khách/i)).toBeInTheDocument();
       // 2. Pending withdrawal (L-06)
       expect(screen.getByText(/hàng rút giữa kỳ/i)).toBeInTheDocument();
       expect(screen.getByText(/RH-K9B47T/i)).toBeInTheDocument();
@@ -425,7 +425,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     await waitFor(() => {
       expect(screen.getByText(/Rút hàng giữa kỳ \(Chờ nhận lại\)/i)).toBeInTheDocument();
     });
-    expect(screen.queryByText(/Tiếp nhận hàng ký gửi & Kiểm định/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ký gửi của khách/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Đã hoàn trả người bán')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bàn giao cho khách' }));
@@ -518,7 +518,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     await waitFor(() => {
       expect(screen.getByText(/Rút hàng giữa kỳ \(Chờ nhận lại\)/i)).toBeInTheDocument();
     });
-    expect(screen.queryByText(/Tiếp nhận hàng ký gửi & Kiểm định/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ký gửi của khách/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Đã hoàn trả người bán')).not.toBeInTheDocument();
   });
 

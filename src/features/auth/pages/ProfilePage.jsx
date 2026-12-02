@@ -366,11 +366,10 @@ function ProfileTabs({ activeTab, setActiveTab }) {
         type="button"
         id="tab-profile-info"
         onClick={() => setActiveTab('profile')}
-        className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all ${
-          activeTab === 'profile'
+        className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTab === 'profile'
             ? 'bg-[#006B2C] text-white shadow-xs'
             : 'text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4]'
-        }`}
+          }`}
       >
         <span className="material-symbols-outlined text-base">badge</span>
         <span>Thông tin cá nhân</span>
@@ -379,11 +378,10 @@ function ProfileTabs({ activeTab, setActiveTab }) {
         type="button"
         id="tab-profile-security"
         onClick={() => setActiveTab('security')}
-        className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all ${
-          activeTab === 'security'
+        className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTab === 'security'
             ? 'bg-[#006B2C] text-white shadow-xs'
             : 'text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4]'
-        }`}
+          }`}
       >
         <span className="material-symbols-outlined text-base">lock_reset</span>
         <span>Đổi mật khẩu</span>
@@ -392,11 +390,10 @@ function ProfileTabs({ activeTab, setActiveTab }) {
         type="button"
         id="tab-profile-sessions"
         onClick={() => setActiveTab('sessions')}
-        className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all ${
-          activeTab === 'sessions'
+        className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all ${activeTab === 'sessions'
             ? 'bg-[#006B2C] text-white shadow-xs'
             : 'text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4]'
-        }`}
+          }`}
       >
         <span className="material-symbols-outlined text-base">devices</span>
         <span>Phiên làm việc</span>

@@ -11,7 +11,7 @@ import InventoryDetailPage from '../../../../src/features/moderator/pages/Invent
 import { CounterHandoverTask } from '../../../../src/features/moderator/components/counter/CounterHandoverTask.jsx';
 import { WithdrawalCheckModal } from '../../../../src/features/moderator/components/queue/QueueSections.jsx';
 import { DegradedCaseSummary } from '../../../../src/features/moderator/components/DegradedCaseDetails.jsx';
-import { formatCountdown, formatDeadlineWithCountdown } from '../../../../src/features/moderator/components/WarehouseUi.jsx';
+import { formatCountdown, formatDateTimeNoSeconds, formatDeadlineWithCountdown, getDeadlineUrgency } from '../../../../src/features/moderator/components/WarehouseUi.jsx';
 
 vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
@@ -77,7 +77,7 @@ describe('Moderator uses stored consignment deadlines', () => {
     [{}, 'Chưa có thông tin thời hạn'],
     [{ deadline: '2026-12-19T10:00:00Z' }, '19/12/2026'],
   ])('shows counter deadline data without inventing a duration (%j)', (item, expected) => {
-    render(<CounterHandoverTask item={{ id: 'task-1', ...item }} context="END_OF_TERM_TAKE_BACK" setConfirmHandover={() => {}} />);
+    render(<CounterHandoverTask item={{ id: 'task-1', ...item }} context="END_OF_TERM_TAKE_BACK" setConfirmHandover={() => { }} />);
     expect(screen.getByText(new RegExp(expected))).toBeInTheDocument();
     expect(screen.queryByText(/30 ngày/)).not.toBeInTheDocument();
   });
@@ -106,6 +106,16 @@ describe('Moderator uses stored consignment deadlines', () => {
     expect(formatCountdown('2026-11-11T10:25:00Z', now)).toBe('còn 25 phút');
     expect(formatCountdown('2026-11-10T10:00:00Z', now)).toBe('Đã quá hạn');
     expect(formatDeadlineWithCountdown(null, 'Chưa có thông tin thời hạn', now)).toBe('Chưa có thông tin thời hạn');
+
+    const localTarget = new Date(2026, 11, 4, 2, 13, 46);
+    const localNow = localTarget.getTime() - (36 * 60 * 60 * 1000);
+    expect(formatDateTimeNoSeconds(localTarget)).toBe('02:13 04/12/2026');
+    expect(formatDeadlineWithCountdown(localTarget, 'Chưa có thông tin thời hạn', localNow)).toBe(
+      '02:13 04/12/2026 (còn 1 ngày 12 giờ)'
+    );
+    expect(getDeadlineUrgency(localTarget, localNow)).toBe('normal');
+    expect(getDeadlineUrgency(localTarget, localTarget.getTime() - 12 * 60 * 60 * 1000)).toBe('urgent');
+    expect(getDeadlineUrgency(localTarget, localTarget.getTime() + 60 * 1000)).toBe('overdue');
   });
 
   it('WithdrawalCheckModal uses stored pickupDeadline with countdown and does not invent +7 days from createdAt', () => {
@@ -117,7 +127,7 @@ describe('Moderator uses stored consignment deadlines', () => {
             targetName: 'Áo sơ mi Linen',
             createdAt: '2026-11-01T10:00:00Z',
           }}
-          onClose={() => {}}
+          onClose={() => { }}
         />
       </MemoryRouter>
     );
@@ -133,7 +143,7 @@ describe('Moderator uses stored consignment deadlines', () => {
             targetName: 'Áo sơ mi Linen',
             pickupDeadline: futureDeadline,
           }}
-          onClose={() => {}}
+          onClose={() => { }}
         />
       </MemoryRouter>
     );
@@ -205,7 +215,7 @@ describe('Moderator uses stored consignment deadlines', () => {
     expect(screen.getByText('Ngày 21 – 40')).toBeInTheDocument();
     expect(screen.getByText('Ngày 41 – 60')).toBeInTheDocument();
     expect(screen.queryByText('Ngày 0 – 30')).not.toBeInTheDocument();
-    expect(screen.getByText(/Mặc định mỗi kỳ 20 ngày, tối đa 2 lần gia hạn \(tổng 3 kỳ · 60 ngày\)\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Mặc định mỗi kỳ/)).not.toBeInTheDocument();
 
     const termSelect = screen.getByLabelText(/Độ dài kỳ ký gửi/i);
     expect(termSelect).toHaveTextContent('20 ngày / kỳ (tối đa 2 lần gia hạn)');

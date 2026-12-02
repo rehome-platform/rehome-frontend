@@ -81,7 +81,7 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
 
     // Hint now clearly pinpoints ONLY Thương hiệu
     expect(screen.getByTestId('stockin-disabled-reason')).toHaveTextContent(
-      'Chưa thể nhập kho — vui lòng bổ sung trường bắt buộc: Thương hiệu.',
+      'Chưa thể nhập điểm ký gửi — vui lòng bổ sung trường bắt buộc: Thương hiệu.',
     );
     expect(submitBtn).toBeDisabled();
 
@@ -114,6 +114,7 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
     await user.selectOptions(screen.getByLabelText('Thương hiệu'), 'brand-1');
     await user.selectOptions(screen.getByLabelText('Màu sắc'), 'Khác');
     await user.type(screen.getByLabelText('Nhập màu sắc khác'), 'Xanh rêu');
+    await user.clear(screen.getByLabelText('Mô tả bán hàng'));
     await user.type(screen.getByLabelText('Mô tả bán hàng'), 'Form rộng, vải dày dặn');
 
     const file = new File(['img'], 'restored-jacket.jpg', { type: 'image/jpeg' });
@@ -223,12 +224,12 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
       { wrapper: Wrapper },
     );
 
-    // Untouched fields hydrate consistently once full detail loads
+    // Untouched fields hydrate consistently once full detail loads (ghép mô tả Member + ghi chú kiểm định)
     await waitFor(() => {
       expect(screen.getByLabelText('Danh mục')).toHaveValue('cat-1');
       expect(screen.getByLabelText('Thương hiệu')).toHaveValue('brand-1');
       expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue(
-        'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.',
+        'Mới mặc 2 lần, còn rất mới, định ký gửi nhưng chưa chọn điểm ký gửi.\nTình trạng thực tế: Tốt 95%',
       );
     });
 
@@ -281,5 +282,75 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
     expect(screen.getByLabelText('Mô tả bán hàng')).toHaveValue('');
     expect(screen.getByAltText('p1.jpg')).toBeInTheDocument();
     expect(screen.getByAltText('p2.jpg')).toBeInTheDocument();
+  });
+
+  it('separates uploading (no warning + loading button), 100% processing label, and failed photo (red border + retry/delete + warning)', async () => {
+    let firstProgress;
+    let resolveFirst;
+    let rejectSecond;
+    vi.spyOn(inventoryService, 'upload')
+      .mockImplementationOnce(
+        (_file, opts) =>
+          new Promise((resolve) => {
+            firstProgress = opts?.onUploadProgress;
+            resolveFirst = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectSecond = reject;
+          }),
+      );
+
+    const user = userEvent.setup();
+    render(
+      <StockInForm receipt={{ id: 'rcpt-draft-1', confirmedAt: '2026-12-01T08:00:00Z', agreedPrice: 450000 }} />,
+      { wrapper: Wrapper },
+    );
+
+    await user.type(await screen.findByLabelText('Tên sản phẩm'), 'Áo kiểu Adidas');
+    await user.selectOptions(screen.getByLabelText('Danh mục'), 'cat-1');
+    await user.selectOptions(screen.getByLabelText('Thương hiệu'), 'brand-1');
+
+    // 1. Đang tải: không hiện khung cảnh báo, nút chuyển thành "Đang tải ảnh lên..." (disabled)
+    await user.upload(screen.getByLabelText('Ảnh sản phẩm'), new File(['1'], 'upload1.jpg', { type: 'image/jpeg' }));
+    const uploadingBtn = await screen.findByRole('button', { name: 'Đang tải ảnh lên...' });
+    expect(uploadingBtn).toBeDisabled();
+    expect(screen.queryByTestId('stockin-disabled-reason')).not.toBeInTheDocument();
+
+    // 2. Đã gửi 100% nhưng server chưa trả: hiện "Đang xử lý..." thay vì "100%"
+    firstProgress?.({ loaded: 100, total: 100 });
+    expect(await screen.findAllByText('Đang xử lý...')).not.toHaveLength(0);
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('stockin-disabled-reason')).not.toBeInTheDocument();
+
+    // Hoàn tất tải -> nút sáng lại
+    resolveFirst({ url: 'https://cdn.rehome.test/upload1.jpg' });
+    await screen.findByText('upload1.jpg · Đã tải ảnh gốc');
+    const readyBtn = screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' });
+    await waitFor(() => expect(readyBtn).toBeEnabled());
+
+    // 3. Tải ảnh thứ 2 bị lỗi -> viền đỏ + nút "Thử lại" / "Xoá" + khung cảnh báo riêng
+    await user.upload(screen.getByLabelText('Ảnh sản phẩm'), new File(['2'], 'broken.jpg', { type: 'image/jpeg' }));
+    rejectSecond(new Error('Lỗi mạng'));
+
+    const failedReason = await screen.findByTestId('stockin-disabled-reason');
+    expect(failedReason).toHaveTextContent('Có ảnh tải lỗi, thử lại hoặc xoá ảnh đó.');
+    const retryBtn = screen.getByRole('button', { name: 'Thử lại' });
+    const deleteBtn = screen.getByRole('button', { name: 'Xoá' });
+    expect(retryBtn).toBeInTheDocument();
+    expect(deleteBtn).toBeInTheDocument();
+
+    const failedCard = retryBtn.closest('[data-photo-status="FAILED"]');
+    expect(failedCard).toHaveClass('border-[#D92D20]');
+    expect(readyBtn).toBeDisabled();
+
+    // Xoá ảnh lỗi -> cảnh báo biến mất và nút nhập sáng trở lại (vì ảnh 1 đã hợp lệ)
+    await user.click(deleteBtn);
+    await waitFor(() => {
+      expect(screen.queryByTestId('stockin-disabled-reason')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' })).toBeEnabled();
+    });
   });
 });

@@ -136,7 +136,7 @@ describe('Member selection', () => {
     expect(screen.getByText('Quần jeans')).toBeInTheDocument();
     expect(screen.getByText('2. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
     expect(screen.getByText('Đầm hoa')).toBeInTheDocument();
-    expect(screen.getByText('3. Tiếp nhận hàng ký gửi & Kiểm định')).toBeInTheDocument();
+    expect(screen.getByText('3. Ký gửi của khách')).toBeInTheDocument();
     expect(screen.getByText('Áo khoác gió')).toBeInTheDocument();
 
     const handoverButtons = screen.getAllByRole('button', { name: 'Bàn giao cho khách' });
@@ -172,9 +172,9 @@ describe('receipt and recovery gates', () => {
       snapshot: { agreedPrice: 250000, commissionRate: 0.1 },
     });
     render(<ReceiptPanel receiptId="r1" allowStockIn />, { wrapper: Wrapper });
-    await screen.findByText(/Đang chờ Member xác nhận/);
+    await screen.findByText(/Đang chờ khách xác nhận biên nhận/);
     expect(screen.queryByLabelText('Tên sản phẩm')).not.toBeInTheDocument();
-    expect(screen.getByText('Hoa hồng: 10%')).toBeInTheDocument();
+    expect(screen.getByText('Hoa hồng theo kỳ:').parentElement).toHaveTextContent('Hoa hồng theo kỳ:10%');
   });
   it('recovers an existing product instead of offering a second stock-in', async () => {
     vi.spyOn(consignmentService, 'receipt').mockResolvedValue({

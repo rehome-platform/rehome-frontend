@@ -61,8 +61,8 @@ describe('Task 1: Vietnamese declared condition in consignment details', () => {
   });
 });
 
-describe('Task 3: Pre-fill inspection price and condition from member declaration', () => {
-  it('defaults condition level dropdown to declaredCondition and lets moderator change it', () => {
+describe('Task 3: Inspection price pre-fill and manual condition classification with member declaration hint', () => {
+  it('leaves condition level dropdown empty by default, displays "Khách khai: ..." beside it, and lets moderator choose', () => {
     const setCondition = vi.fn();
     const setPrice = vi.fn();
 
@@ -73,6 +73,8 @@ describe('Task 3: Pre-fill inspection price and condition from member declaratio
         term="30"
         conditionNote=""
         allChecked={true}
+        checkedCount={5}
+        totalChecks={5}
         resource={{ busy: false, mutate: vi.fn() }}
         formId="form-1"
         proof={{}}
@@ -88,7 +90,9 @@ describe('Task 3: Pre-fill inspection price and condition from member declaratio
     );
 
     const select = screen.getByLabelText('Tình trạng phân loại');
-    expect(select.value).toBe('GOOD');
+    expect(select.value).toBe('');
+    expect(screen.getByText(/Khách khai:/i).parentElement).toHaveTextContent('Khách khai: Tốt, có dấu hiệu dùng (90-95%)');
+    expect(screen.getByTestId('inspection-submit-lock-reason')).toHaveTextContent('Thiếu ghi chú tình trạng');
 
     fireEvent.change(select, { target: { value: 'FLAW' } });
     expect(select.value).toBe('FLAW');
@@ -97,7 +101,7 @@ describe('Task 3: Pre-fill inspection price and condition from member declaratio
     );
   });
 
-  it('pre-fills price and conditionNote from member form in useConsignmentDetail without overwriting moderator edits', async () => {
+  it('pre-fills price from member form in useConsignmentDetail while keeping conditionNote empty for moderator assessment', async () => {
     vi.spyOn(consignmentService, 'read').mockResolvedValue({
       id: 'form-prefill-1',
       formId: 'form-prefill-1',
@@ -144,9 +148,7 @@ describe('Task 3: Pre-fill inspection price and condition from member declaratio
 
     await waitFor(() => {
       expect(priceInput.value).toBe('650000');
-      expect(condInput.value).toBe(
-        CONDITION_PRESETS.find((p) => p.value === 'GOOD').noteTemplate,
-      );
+      expect(condInput.value).toBe('');
       expect(screen.getByTestId('declared-condition').textContent).toBe('GOOD');
     });
 

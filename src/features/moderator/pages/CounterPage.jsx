@@ -23,7 +23,7 @@ import { isCounterFormActionable } from "../models/warehouseModel.js";
 const ACTIONABLE_COUNTER_FILTERS = [
   { key: 'ALL', label: 'Tất cả' },
   { key: 'HANDOVER', label: 'Bàn giao / Nhận lại' },
-  { key: 'STOCK_IN', label: 'Nhập điểm ký gửi' },
+  { key: 'STOCK_IN', label: 'Nhận hàng vào điểm ký gửi' },
   { key: 'INSPECTING', label: 'Kiểm định' },
   { key: 'PENDING', label: 'Chờ duyệt' },
 ];
@@ -84,7 +84,7 @@ export default function CounterPage() {
     };
   }, [model.taskGroups, actionableForms, statusFilter]);
 
-  // U9 + W50d: Luồng "Cần làm ngay" xếp bàn giao -> nhập điểm ký gửi -> kiểm định -> chờ duyệt, đánh số liên tục.
+  // U9 + W50d: Luồng "Cần làm ngay" xếp bàn giao -> nhận hàng vào điểm ký gửi -> kiểm định -> chờ duyệt, đánh số liên tục.
   const visibleSections = useMemo(() => {
     const sections = [];
     if (filteredGroups.pendingWithdrawals.length > 0) {
@@ -274,6 +274,7 @@ export default function CounterPage() {
                             key={section.key}
                             taskGroups={filteredGroups}
                             sectionNumber={sectionNumber}
+                            selectedMember={model.selected}
                           />
                         );
                       }
@@ -297,6 +298,7 @@ export default function CounterPage() {
                 <CounterOtherItemsSection
                   key={model.selected.memberId || model.selected.memberCode}
                   items={otherForms}
+                  selectedMember={model.selected}
                 />
               )}
             </div>
