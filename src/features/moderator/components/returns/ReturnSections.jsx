@@ -297,6 +297,7 @@ export function DegradedCaseModal({
 }) {
   const fileInputRef = React.useRef(null);
   const [lightboxState, setLightboxState] = React.useState(null);
+  const [confirmRemovePhotoIdx, setConfirmRemovePhotoIdx] = React.useState(null);
   if (!selectedItem) return null;
   const fullCompensation = selectedItem.compensationAmount;
   const halfCompensation = selectedItem.halfCompensationAmount ?? (
@@ -426,9 +427,9 @@ export function DegradedCaseModal({
                       disabled={degradedSubmitting || evidenceUploading}
                       onClick={(e) => {
                         e.stopPropagation();
-                        removePhoto(i);
+                        setConfirmRemovePhotoIdx(i);
                       }}
-                      className="absolute top-0.5 right-0.5 bg-black/75 hover:bg-[#D92D20] text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold transition-colors"
+                      className="absolute top-0.5 right-0.5 bg-black/75 hover:bg-[#D92D20] text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold transition-colors"
                     >
                       ×
                     </button>
@@ -542,6 +543,26 @@ export function DegradedCaseModal({
           categoryLabel={lightboxState?.categoryLabel || ''}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmRemovePhotoIdx !== null}
+        onClose={() => {
+          if (!degradedSubmitting && !evidenceUploading) setConfirmRemovePhotoIdx(null);
+        }}
+        onConfirm={() => {
+          if (confirmRemovePhotoIdx === null || degradedSubmitting || evidenceUploading) return;
+          try {
+            removePhoto(confirmRemovePhotoIdx);
+          } finally {
+            setConfirmRemovePhotoIdx(null);
+          }
+        }}
+        variant="danger"
+        title="Xác nhận xóa ảnh bằng chứng?"
+        description="Ảnh bằng chứng này sẽ bị gỡ khỏi danh sách tải lên."
+        confirmLabel="Xóa ảnh"
+        loading={Boolean(degradedSubmitting || evidenceUploading)}
+      />
     </Modal>
   );
 }

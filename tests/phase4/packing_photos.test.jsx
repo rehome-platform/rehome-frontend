@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
 import { PackingDetail } from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
@@ -88,8 +88,10 @@ describe('Ảnh đóng gói đơn hàng (ORDER_PACKING + PUT /orders/{id}/pack/p
     });
     expect(await screen.findByText('2 / 5 ảnh')).toBeInTheDocument();
 
-    // Xóa ảnh thứ 1
+    // Xóa ảnh thứ 1 (xác nhận qua ConfirmDialog)
     fireEvent.click(screen.getByRole('button', { name: /Xóa ảnh đóng gói 1/i }));
+    const deleteDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Xóa ảnh' }));
     await waitFor(() => {
       expect(updatePhotosSpy).toHaveBeenCalledWith(
         'o1',
@@ -178,8 +180,10 @@ describe('Ảnh đóng gói đơn hàng (ORDER_PACKING + PUT /orders/{id}/pack/p
     await waitFor(() => expect(shipmentBtn).toBeEnabled());
     expect(screen.queryByTestId('packing-photo-required-notice')).not.toBeInTheDocument();
 
-    // Xóa hết ảnh -> nút Tạo vận đơn GHN bị khóa lại và nhắc lại
+    // Xóa hết ảnh -> xác nhận qua ConfirmDialog -> nút Tạo vận đơn GHN bị khóa lại và nhắc lại
     fireEvent.click(screen.getByRole('button', { name: /Xóa ảnh đóng gói 1/i }));
+    const deleteDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Xóa ảnh' }));
     expect(await screen.findByText('0 / 5 ảnh')).toBeInTheDocument();
     await waitFor(() => expect(shipmentBtn).toBeDisabled());
     expect(screen.getByTestId('packing-photo-required-notice')).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
@@ -68,7 +68,10 @@ it('locks unknown shipment outcomes, reconciles and never retries automatically'
   mount();
   const button = await screen.findByRole('button', { name: 'Tạo vận đơn GHN' });
   await waitFor(() => expect(button).toBeEnabled());
-  fireEvent.click(button); fireEvent.click(button);
+  fireEvent.click(button);
+  const confirmDialog = await screen.findByRole('dialog');
+  const confirmShipBtn = within(confirmDialog).getByRole('button', { name: 'Tạo vận đơn' });
+  fireEvent.click(confirmShipBtn); fireEvent.click(confirmShipBtn);
   await screen.findByText('Đang kiểm tra kết quả tạo vận đơn. Chưa thể tạo mới.');
   expect(shipment).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tạo vận đơn GHN' })).toBeDisabled());
@@ -150,6 +153,8 @@ it('never auto-retries createWaybill on ECONNABORTED timeout and keeps shipment 
   await waitFor(() => expect(button).toBeEnabled());
 
   fireEvent.click(button);
+  const confirmDialog = await screen.findByRole('dialog');
+  fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Tạo vận đơn' }));
   await screen.findByText('Đang kiểm tra kết quả tạo vận đơn. Chưa thể tạo mới.');
   expect(shipment).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tạo vận đơn GHN' })).toBeDisabled());
@@ -255,6 +260,8 @@ it('uses canonical resolved order.id UUID for packing mutations when mounted wit
   const shipBtn = screen.getByRole('button', { name: 'Tạo vận đơn GHN' });
   await waitFor(() => expect(shipBtn).toBeEnabled());
   fireEvent.click(shipBtn);
+  const confirmDialog = await screen.findByRole('dialog');
+  fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Tạo vận đơn' }));
 
   await waitFor(() => expect(shipmentSpy).toHaveBeenCalledWith(realUuid, expect.any(Object)));
   readSpy.mockRestore();

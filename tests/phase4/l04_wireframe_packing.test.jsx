@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { it, expect, vi, describe, beforeEach } from 'vitest';
 import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
@@ -144,6 +144,8 @@ describe('L-04 Moderator Packing Wireframe Test Suite (DG-01 to DG-04)', () => {
     const shipmentBtn = await screen.findByRole('button', { name: 'Tạo vận đơn GHN' });
     await waitFor(() => expect(shipmentBtn).toBeEnabled());
     fireEvent.click(shipmentBtn);
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Tạo vận đơn' }));
 
     // Xuất hiện modal in phiếu vận đơn
     await screen.findByRole('heading', { name: 'Chi tiết phiếu giao hàng' });

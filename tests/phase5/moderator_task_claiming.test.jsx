@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ReConsignNegotiationPage from '../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
 import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
@@ -126,6 +126,8 @@ describe('Moderator task claiming rules (re-consign negotiation)', () => {
 
     const releaseBtn = await screen.findByRole('button', { name: 'Nhả việc' });
     fireEvent.click(releaseBtn);
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Nhả việc' }));
 
     await waitFor(() => {
       expect(releaseSpy).toHaveBeenCalledWith('q-rc-1', expect.any(Object));

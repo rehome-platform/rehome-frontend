@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
   canPack,
@@ -134,6 +134,8 @@ describe('Requirement R2: Moderator Packing Gating & Timing Alignment', () => {
     expect(unclaimBtn).toBeInTheDocument();
 
     fireEvent.click(unclaimBtn);
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Nhả việc' }));
     await waitFor(() => expect(releaseSpy).toHaveBeenCalledWith('queue-unclaim'));
   });
 });

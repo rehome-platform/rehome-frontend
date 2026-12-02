@@ -237,10 +237,12 @@ describe('L-04 Phase 4: Mock API Integration Suite (APIs 68-72)', () => {
     await scanSku('RH-C2M08P');
     await screen.findByText('Đã quét 2/2 Mã hàng hóa');
 
-    // API 70: Bấm "Tạo vận đơn GHN"
+    // API 70: Bấm "Tạo vận đơn GHN" -> xác nhận qua ConfirmDialog
     const shipmentBtn = screen.getByRole('button', { name: 'Tạo vận đơn GHN' });
     await waitFor(() => expect(shipmentBtn).toBeEnabled());
     fireEvent.click(shipmentBtn);
+    const confirmShipDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmShipDialog).getByRole('button', { name: 'Tạo vận đơn' }));
 
     // Modal in phiếu vận đơn xuất hiện
     await screen.findByText('In phiếu giao hàng GHN');
@@ -363,6 +365,8 @@ describe('L-04 Phase 4: Mock API Integration Suite (APIs 68-72)', () => {
 
     await screen.findByText('DH-00244');
     fireEvent.click(screen.getByRole('button', { name: 'Nhả' }));
+    const confirmReleaseDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmReleaseDialog).getByRole('button', { name: 'Nhả việc' }));
 
     await screen.findByText('Bạn chưa nhận đơn đóng gói nào.');
     expect(screen.queryByText('DH-00244')).not.toBeInTheDocument();

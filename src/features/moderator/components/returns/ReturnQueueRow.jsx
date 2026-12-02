@@ -121,15 +121,17 @@ export function ReturnQueueRow({
                 Theo dõi
               </Button>
               {handleMarkLost && (
-                <Button
-                  size="sm"
-                  variant="danger-outline"
-                  className="whitespace-nowrap"
-                  onClick={() => handleMarkLost(r)}
-                  title="Báo bưu kiện thất lạc bởi đơn vị giao vận"
-                >
-                  Báo thất lạc
-                </Button>
+                <span className="ml-1 pl-2 border-l border-neutral">
+                  <Button
+                    size="sm"
+                    variant="danger-outline"
+                    className="whitespace-nowrap"
+                    onClick={() => handleMarkLost(r)}
+                    title="Báo bưu kiện thất lạc bởi đơn vị giao vận"
+                  >
+                    Báo thất lạc
+                  </Button>
+                </span>
               )}
             </>
           )}

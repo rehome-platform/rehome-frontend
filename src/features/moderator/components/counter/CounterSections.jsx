@@ -757,7 +757,7 @@ export function CounterStepBar({ selected, confirmed }) {
   );
 }
 
-export function CounterCollapsedLookup({ selected, onChangeCustomer }) {
+export function CounterCollapsedLookup({ selected }) {
   if (!selected) return null;
   return (
     <div className="rounded-2xl border border-neutral bg-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -780,15 +780,6 @@ export function CounterCollapsedLookup({ selected, onChangeCustomer }) {
           </span>
         )}
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onChangeCustomer}
-        className="text-xs whitespace-nowrap"
-      >
-        Đổi khách
-      </Button>
     </div>
   );
 }
