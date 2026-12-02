@@ -97,7 +97,7 @@ describe('ConsignmentListPage & Flow separation', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('HQ-02: ConsignmentQueuePage changes "Nhận việc" to "Nhả việc" with no "Mở" button in table', async () => {
+  it('HQ-02: ConsignmentQueuePage renders "Nhận & xử lý" for unclaimed and "Nhả việc" for mine with no "Mở" link', async () => {
     vi.spyOn(queueService, 'list').mockResolvedValue([
       {
         id: 'q-free-1',
@@ -121,15 +121,15 @@ describe('ConsignmentListPage & Flow separation', () => {
 
     render(<ConsignmentQueuePage />, { wrapper: Wrapper });
 
-    // Dòng chưa ai nhận -> có nút "Nhận việc"
+    // Dòng chưa ai nhận -> có nút "Nhận & xử lý" (U6)
     expect(await screen.findByText('chưa ai nhận')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nhận & xử lý' })).toBeInTheDocument();
 
-    // Dòng bạn đang nhận việc -> hiển thị "Bạn đang nhận việc này" và duy nhất nút "Nhả việc"
+    // Dòng bạn đang nhận việc -> hiển thị "Bạn đang nhận việc này" và nút "Nhả việc"
     expect(screen.getByText('Bạn đang nhận việc này')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nhả việc' })).toBeInTheDocument();
 
-    // Tuyệt đối không có nút "Mở" ở hàng đợi công việc
+    // Không có link ngắn "Mở" (chỉ có "Mở việc" cho việc đang nhận)
     expect(screen.queryByRole('link', { name: 'Mở' })).not.toBeInTheDocument();
   });
 });

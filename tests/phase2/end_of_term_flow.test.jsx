@@ -50,7 +50,7 @@ describe('Luồng Hết hạn 3 kỳ (TK-02 & BG-01)', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Áo len cổ lọ Muji' })).toBeInTheDocument();
-    expect(screen.getByText('ĐƯỢC YÊU CẦU NHẬN LẠI HÀNG')).toBeInTheDocument();
+    expect(screen.getByText('CHỜ KHÁCH ĐẾN NHẬN LẠI')).toBeInTheDocument();
     expect(screen.getByText(/Khách đã chọn nhận lại cuối kỳ \(miễn phí\)/)).toBeInTheDocument();
     expect(screen.getByText(/30\/10\/2026/)).toBeInTheDocument();
 

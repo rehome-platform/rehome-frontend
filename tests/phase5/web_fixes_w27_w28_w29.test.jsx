@@ -155,9 +155,9 @@ describe('W28: Queue and Donations tables avoid fixed desktop min-widths that cl
     const table = screen.getByRole('table');
     expect(table.className).not.toContain('min-w-[780px]');
     expect(table.innerHTML).not.toContain('w-[300px]');
-    const createdHeader = screen.getByRole('columnheader', { name: 'Tạo lúc' });
-    expect(createdHeader.className).toContain('hidden');
-    expect(createdHeader.className).toContain('xl:table-cell');
+    // U17: cột "Tạo lúc" được gộp vào cột "Đã chờ"
+    expect(screen.queryByRole('columnheader', { name: 'Tạo lúc' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Đã chờ' })).toBeInTheDocument();
   });
 
   it('renders DonationsPage tables without rigid min-w-[760px] or min-w-[240px]', async () => {

@@ -56,14 +56,15 @@ describe('productStatus constants and helpers', () => {
     });
   });
 
-  it('defines 9 tabs in the agreed order', () => {
+  it('defines 10 tabs in the agreed order (including U14 & W48)', () => {
     expect(PRODUCT_TABS.map((t) => t.label)).toEqual([
       'Đang bán',
       'Đang giữ giỏ',
       'Đã bán',
       'Chờ phân loại hoàn',
       'Hàng xuống cấp',
-      'Hết hạn ký gửi',
+      'Hết kỳ – chờ xử lý',
+      'Chờ khách lấy',
       'Đã hoàn trả người bán',
       'Quá hạn nhận lại',
       'Tài sản nền tảng / Đã xử lý',
@@ -72,13 +73,15 @@ describe('productStatus constants and helpers', () => {
 
   it('resolves WAREHOUSE by business reason and falls back cleanly for unknown/null/undefined', () => {
     expect(resolveProductStatusLabel({ status: 'WAREHOUSE', warehouseReason: WAREHOUSE_REASON.DEGRADED })).toBe('Hàng xuống cấp');
-    expect(resolveProductStatusLabel({ status: 'WAREHOUSE', warehouseReason: WAREHOUSE_REASON.TERM_EXPIRED })).toBe('Hết hạn ký gửi');
+    expect(resolveProductStatusLabel({ status: 'WAREHOUSE', warehouseReason: WAREHOUSE_REASON.TERM_EXPIRED })).toBe('Hết kỳ – chờ xử lý');
     expect(resolveProductStatusLabel({ status: 'WAREHOUSE', warehouseReason: WAREHOUSE_REASON.NEGOTIATING })).toBe('Đang thương lượng');
     expect(resolveProductStatusLabel({ status: 'WAREHOUSE', activeWithdrawalStatus: 'PENDING_APPROVAL' })).toBe('Chờ duyệt rút hàng');
     expect(resolveProductStatusLabel({ status: 'WAREHOUSE', activeWithdrawalStatus: 'PENDING_PICKUP' })).toBe('Chờ nhận lại');
     expect(resolveProductStatusLabel({ status: 'WITHDRAWN', activeWithdrawalStatus: 'PENDING_PICKUP' })).toBe('Chờ nhận lại');
+    expect(resolveProductStatusLabel({ status: 'WITHDRAWN', pendingTakeBack: true })).toBe('Chờ khách đến nhận lại');
     expect(resolveProductStatusLabel({ status: 'WITHDRAWN', activeWithdrawalStatus: null })).toBe('Đã hoàn trả người bán');
     expect(resolveProductStatusLabel({ status: 'WAREHOUSE' })).toBe(WAREHOUSE_UNCLASSIFIED_LABEL);
+    expect(WAREHOUSE_UNCLASSIFIED_LABEL).toBe('Đang giữ tại điểm ký gửi');
 
     expect(resolveProductStatusLabel({ status: 'UNKNOWN_ENUM' })).toBe(PRODUCT_STATUS_FALLBACK);
     expect(resolveProductStatusLabel({ status: null })).toBe(PRODUCT_STATUS_FALLBACK);
@@ -183,6 +186,39 @@ describe('inventoryService.list TERM_EXPIRED and PLATFORM_FINAL', () => {
 
     const page2 = await inventoryService.list({ status: 'PLATFORM_FINAL', page: 2, size: 4 });
     expect(page2.items.map((i) => i.sku)).toEqual(['DS-1', 'DS-2', 'DS-3', 'DS-4']);
+  });
+
+  it('W48: PENDING_TAKE_BACK filter returns WITHDRAWN pendingTakeBack and WAREHOUSE PENDING_PICKUP items only', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.INVENTORY}`, ({ request }) => {
+        const status = new URL(request.url).searchParams.get('status');
+        if (status === 'WITHDRAWN') {
+          return HttpResponse.json({
+            content: [
+              { id: 'SKU-TB-1', name: 'Áo chờ lấy cuối kỳ', status: 'WITHDRAWN', pendingTakeBack: true, takeBackDeadline: '2026-12-10T00:00:00Z' },
+              { id: 'SKU-DONE-1', name: 'Áo đã trả xong', status: 'WITHDRAWN', pendingTakeBack: false, takenBackAt: '2026-12-01T00:00:00Z' },
+            ],
+            totalElements: 2,
+            totalPages: 1,
+          });
+        }
+        if (status === 'WAREHOUSE') {
+          return HttpResponse.json({
+            content: [
+              { id: 'SKU-WD-1', name: 'Váy chờ lấy rút giữa kỳ', status: 'WAREHOUSE', activeWithdrawalStatus: 'PENDING_PICKUP' },
+              { id: 'SKU-WAIT-1', name: 'Quần chờ duyệt rút', status: 'WAREHOUSE', activeWithdrawalStatus: 'PENDING_APPROVAL' },
+            ],
+            totalElements: 2,
+            totalPages: 1,
+          });
+        }
+        return HttpResponse.json({ content: [], totalElements: 0, totalPages: 0 });
+      }),
+    );
+
+    const res = await inventoryService.list({ status: 'PENDING_TAKE_BACK', page: 0, size: 20 });
+    expect(res.items.map((i) => i.sku)).toEqual(['SKU-TB-1', 'SKU-WD-1']);
+    expect(res.totalElements).toBe(2);
   });
 });
 

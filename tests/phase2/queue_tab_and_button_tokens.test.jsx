@@ -189,9 +189,9 @@ describe('HQ-01: Tab selection in place, Claim flow, and "Mở việc" without a
     renderQueueApp();
 
     const packRow = (await screen.findByText('Nguyễn Văn B')).closest('tr');
-    // 7 columns: Nhận/Nhả việc được gộp vào cột Thao tác (căn trái)
+    // U17: 6 columns (gộp Tạo lúc vào Đã chờ, Nhận/Nhả việc trong cột Thao tác)
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent.trim());
-    expect(headers).toEqual(['Loại việc', 'Đối tượng', 'Tạo lúc', 'Đã chờ', 'Người nhận', 'Chi tiết', 'Thao tác']);
+    expect(headers).toEqual(['Loại việc', 'Đối tượng', 'Đã chờ', 'Người nhận', 'Chi tiết', 'Thao tác']);
 
     const packDetailBtn = within(packRow).getByRole('button', { name: 'Xem chi tiết' });
     const packReleaseBtn = within(packRow).getByRole('button', { name: 'Nhả việc' });

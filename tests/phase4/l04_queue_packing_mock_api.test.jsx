@@ -106,18 +106,19 @@ describe('L-04 Phase 4: Mock API Integration Suite (APIs 68-72)', () => {
       </MemoryRouter>
     );
 
-    // Xác nhận gọi queueService.list với param type: 'PACKING' (API 68)
+    // U4: Gọi GET /queues thống nhất và chọn nhóm "Đơn hàng & Trả hàng" + bộ lọc con "Đóng gói"
     await waitFor(() => {
       expect(listSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'PACKING' }),
+        expect.objectContaining({ page: 0 }),
         expect.anything()
       );
     });
 
-    // Tab Đóng gói được chọn
-    const packingTab = screen.getByRole('tab', { name: 'Đóng gói' });
-    expect(packingTab).toBeInTheDocument();
-    expect(packingTab).toHaveAttribute('aria-selected', 'true');
+    // Tab nhóm "Đơn hàng & Trả hàng" được chọn và nút con "Đóng gói" đang hoạt động
+    const ordersGroupTab = screen.getByRole('tab', { name: /Đơn hàng & Trả hàng/i });
+    expect(ordersGroupTab).toBeInTheDocument();
+    expect(ordersGroupTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /Đóng gói \(3\)/i })).toBeInTheDocument();
 
     // Bảng hàng đợi hiển thị tên đối tượng từ Mock API, ẩn mã đơn và đưa vào Chi tiết (FE-02)
     const ngoCell = await screen.findByText('Ngô Hải F');
@@ -165,19 +166,18 @@ describe('L-04 Phase 4: Mock API Integration Suite (APIs 68-72)', () => {
     const dh244Cell = await screen.findByText('Ngô Hải F');
     const dh244Row = dh244Cell.closest('tr');
 
-    // Tìm dòng DH-00244 và bấm "Nhận việc" (API 29)
+    // Tìm dòng DH-00244 và bấm "Nhận & xử lý" (U6 / API 29)
     const claimBtn = dh244Row
-      ? within(dh244Row).getByRole('button', { name: 'Nhận việc' })
-      : screen.getAllByRole('button', { name: 'Nhận việc' })[0];
+      ? within(dh244Row).getByRole('button', { name: 'Nhận & xử lý' })
+      : screen.getAllByRole('button', { name: 'Nhận & xử lý' })[0];
     fireEvent.click(claimBtn);
 
-    // Xử lý modal xác nhận nhận việc nếu có
-    const modalClaimBtn = screen.getAllByRole('button', { name: 'Nhận việc' }).find(
-      (btn) => btn.closest('[role="dialog"]')
-    );
-    if (modalClaimBtn) {
-      fireEvent.click(modalClaimBtn);
-    }
+    // Sau khi nhận việc, tải lại hàng đợi để xác nhận trạng thái đã nhận & nút "Đóng gói" / "Nhả việc"
+    await waitFor(async () => {
+      const items = await packingMockApi.listQueue({ type: 'PACKING' });
+      expect(items.find((i) => i.queueId === 'queue-pk-01')?.claimedBy).toBe('mod-a');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
 
     // Cập nhật trạng thái "Bạn đang nhận việc này"
     await screen.findByText('Bạn đang nhận việc này');

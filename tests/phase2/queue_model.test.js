@@ -9,7 +9,10 @@ import {
 
 describe('queue waits across whole days', () => {
   it.each([
-    [23 * 60, '23h'],
+    [5, '< 10 phút'],
+    [35, '30 phút'],
+    [120, '2 giờ'],
+    [23 * 60, '23 giờ'],
     [24 * 60, '1 ngày'],
     [25 * 60, '1 ngày 1 giờ'],
     [48 * 60, '2 ngày'],

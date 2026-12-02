@@ -249,7 +249,8 @@ describe('API 28 queue contract', () => {
     const donDialog = screen.getByRole('dialog');
     expect(within(donDialog).getByText('Áo khoác jean')).toBeInTheDocument();
     expect(within(donDialog).getByText(/WH-Q7-AO-000123/)).toBeInTheDocument();
-    expect(within(donDialog).getByText(/Áo ấm vùng cao · Quỹ Hy Vọng/)).toBeInTheDocument();
+    expect(within(donDialog).getByText(/Áo ấm vùng cao/)).toBeInTheDocument();
+    expect(within(donDialog).getByText(/Quỹ Hy Vọng/)).toBeInTheDocument();
     fireEvent.click(within(donDialog).getAllByRole('button', { name: 'Đóng' })[0]);
 
     const withRow = screen.getByText('Nguyễn An').closest('tr');

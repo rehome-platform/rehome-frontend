@@ -389,6 +389,8 @@ describe('INVALID return SHIP_BACK Web flow (Specs 2.1 - 2.5)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sửa: Hạn Moderator gửi hàng (ngày)' }));
     fireEvent.change(dispatchInput, { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi tham số/i }));
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Áp dụng thay đổi' }));
 
     await waitFor(() => {
       expect(putCall).toEqual({ key: 'return_ship_back_ship_within_days', value: '3' });

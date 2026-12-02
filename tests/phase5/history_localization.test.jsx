@@ -177,7 +177,7 @@ describe('formatHistoryValue & domain formatters', () => {
     expect(formatHistoryResult({ target: 'PRODUCT RH-01', result: 'WAREHOUSE', warehouseReason: WAREHOUSE_REASON.DEGRADED }))
       .toBe('Hàng xuống cấp');
     expect(formatHistoryResult({ target: 'PRODUCT RH-01', result: 'WAREHOUSE', decisionId: 'dec-1' }))
-      .toBe('Hết hạn ký gửi');
+      .toBe('Hết kỳ – chờ xử lý');
     expect(formatHistoryResult({ target: 'PRODUCT RH-01', result: 'WAREHOUSE', pricingEligible: true }))
       .toBe('Đang thương lượng');
     expect(formatHistoryResult({ target: 'PRODUCT RH-01', result: 'WAREHOUSE' }))
