@@ -147,7 +147,7 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
           status: 'APPROVED',
           resumeStep: 'START_INSPECTION',
         },
-        // Đã nhập điểm ký gửi + BE trả về currentPrice -> hiện "Giá bán", bỏ "Giá mong muốn"
+        // Đã nhận vào điểm ký gửi + BE trả về currentPrice -> hiện "Giá bán", bỏ "Giá mong muốn"
         {
           id: 'form-stocked-with-price',
           productName: 'Quần tây có giá bán',
@@ -157,7 +157,7 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
           productStatus: 'ON_SALE',
           resumeStep: 'COMPLETED',
         },
-        // Đã nhập điểm ký gửi + BE không trả giá bán -> ẩn dòng giá, không hiện "Giá mong muốn"
+        // Đã nhận vào điểm ký gửi + BE không trả giá bán -> ẩn dòng giá, không hiện "Giá mong muốn"
         {
           id: 'form-stocked-no-price',
           productName: 'Áo khoác không có giá bán',
@@ -191,17 +191,17 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
     // W50c + U9: 1 actionable form + 1 endOfTerm + 1 degraded = "3 việc đang chờ" (không đếm ON_SALE, SOLD)
     expect(await screen.findByText('3 việc đang chờ')).toBeInTheDocument();
 
-    // U9 + W50d: Luồng "Cần làm ngay" xếp bàn giao trước -> tiếp nhận & kiểm định sau, đánh số liên tục 1, 2, 3
+    // U9 + W50d: Luồng "Cần làm ngay" xếp bàn giao trước -> ký gửi của khách sau, đánh số liên tục 1, 2, 3
     expect(screen.getByText('1. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
     expect(screen.getByText('2. Khách đến nhận lại hàng xuống cấp')).toBeInTheDocument();
-    expect(screen.getByText('3. Tiếp nhận hàng ký gửi & Kiểm định')).toBeInTheDocument();
+    expect(screen.getByText('3. Ký gửi của khách')).toBeInTheDocument();
     expect(screen.queryByText(/5\. Khách đến nhận lại hàng xuống cấp/)).not.toBeInTheDocument();
 
     // W50b: "Áo len hết kỳ" chỉ xuất hiện 1 lần (ở mục nhận lại cuối kỳ, không lặp ở mục ký gửi)
     expect(screen.getAllByText('Áo len hết kỳ')).toHaveLength(1);
 
     // W50e + U9:
-    // - Món chưa nhập điểm ký gửi nằm trong "Cần làm ngay" với "Giá mong muốn"
+    // - Món chưa nhận vào điểm ký gửi nằm trong "Cần làm ngay" với "Giá mong muốn"
     expect(screen.getByText(/Giá mong muốn:\s*250\.000/)).toBeInTheDocument();
     // - Các món ON_SALE / SOLD nằm trong "Món khác của khách" (thu gọn sẵn)
     expect(screen.queryByText('Quần tây có giá bán')).not.toBeInTheDocument();
@@ -213,9 +213,9 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
     // - Món đã nhập không có giá bán -> ẩn dòng giá, không hiện "Giá mong muốn: 450.000"
     expect(screen.queryByText(/Giá mong muốn:\s*450\.000/)).not.toBeInTheDocument();
 
-    // W50a + W50d: Khi lọc "Bàn giao / Nhận lại" -> ẩn mục ký gửi & kiểm định và đánh số lại liên tục 1, 2!
+    // W50a + W50d: Khi lọc "Bàn giao / Nhận lại" -> ẩn mục ký gửi của khách và đánh số lại liên tục 1, 2!
     fireEvent.click(screen.getByRole('button', { name: 'Bàn giao / Nhận lại' }));
-    expect(screen.queryByText(/Tiếp nhận hàng ký gửi & Kiểm định/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ký gửi của khách/)).not.toBeInTheDocument();
     expect(screen.getByText('1. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
     expect(screen.getByText('2. Khách đến nhận lại hàng xuống cấp')).toBeInTheDocument();
   });

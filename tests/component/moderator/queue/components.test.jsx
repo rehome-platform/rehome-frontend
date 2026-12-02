@@ -136,7 +136,7 @@ describe('Member selection', () => {
     expect(screen.getByText('Quần jeans')).toBeInTheDocument();
     expect(screen.getByText('2. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
     expect(screen.getByText('Đầm hoa')).toBeInTheDocument();
-    expect(screen.getByText('3. Tiếp nhận hàng ký gửi & Kiểm định')).toBeInTheDocument();
+    expect(screen.getByText('3. Ký gửi của khách')).toBeInTheDocument();
     expect(screen.getByText('Áo khoác gió')).toBeInTheDocument();
 
     const handoverButtons = screen.getAllByRole('button', { name: 'Bàn giao cho khách' });

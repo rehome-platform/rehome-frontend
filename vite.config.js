@@ -43,6 +43,12 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
       },
+      "/ws-sockjs": {
+        target: "https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net",
+        ws: true,
+        changeOrigin: true,
+        secure: true,
+      },
     },
   },
 });
