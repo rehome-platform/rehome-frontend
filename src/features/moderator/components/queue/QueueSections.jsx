@@ -4,8 +4,16 @@ import Button from "../../../../components/common/Button.jsx";
 import Modal from "../../../../components/common/Modal.jsx";
 import TableActionButton from "../../../../components/common/TableActionButton.jsx";
 
-import { WORK_TYPES } from "../../pages/ConsignmentQueuePage.config.js";
-import { formatElapsedHours, isShipBackDeadlineNear, withdrawalCounterLink } from '../../models/queueModel.js';
+import { WORK_TYPES, WORK_TYPE_GROUPS } from "../../pages/ConsignmentQueuePage.config.js";
+import {
+  cleanQueueText,
+  formatElapsedHours,
+  isShipBackDeadlineNear,
+  resolveQueueTargetLines,
+  resolveQueueTodoInstruction,
+  withdrawalCounterLink,
+} from '../../models/queueModel.js';
+import { getStatusMeta } from '../../config/statusTheme.js';
 import { inventoryService } from '../../services/inventoryApi.js';
 import { date, money, formatDeadlineWithCountdown, Status } from "../WarehouseUi.jsx";
 import { ReturnImageLightbox } from "../returns/ReturnEvidence.jsx";
@@ -130,8 +138,44 @@ export function extractQueueSubjectName(item) {
   return cleaned || '—';
 }
 
-export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveWithdrawal, onRejectWithdrawal }) {
+function queueActionLabel(item) {
+  const isPackedAwaitingHandover =
+    item?.type === 'PACKING' && String(item?.status || '').toUpperCase() === 'PACKED';
+  if (item?.type === 'PACKING') return isPackedAwaitingHandover ? 'Bàn giao GHN' : 'Đóng gói';
+  if (item?.type === 'RETURN_SHIP_BACK') return 'Gửi hàng';
+  if (item?.type === 'RECONSIGN_COUNTER') return 'Phản hồi giá';
+  return 'Mở việc';
+}
+
+function TodoCallout({ item }) {
+  return (
+    <div className="rounded-xl border border-[#ABEFC6] bg-[#ECFDF3]/75 p-3 flex items-start gap-2.5">
+      <span className="px-2 py-0.5 rounded-md bg-[#006B2C] text-white text-[10px] font-bold uppercase tracking-wider shrink-0 mt-0.5">
+        CẦN LÀM
+      </span>
+      <p className="text-xs font-medium text-[#191C19] leading-relaxed">
+        {resolveQueueTodoInstruction(item)}
+      </p>
+    </div>
+  );
+}
+
+export function QueueTaskDetailModal({
+  target,
+  onClose,
+  busy = false,
+  isMine = false,
+  isClaimedByOther = false,
+  linkTarget = null,
+  onClaimAndOpen,
+  onRelease,
+  onApproveWithdrawal,
+  onRejectWithdrawal,
+}) {
   if (!target) return null;
+  const resolvedIsMine = Boolean(isMine);
+  const resolvedIsClaimedByOther = Boolean(isClaimedByOther || (target.claimedBy && !resolvedIsMine));
+  const isUnclaimed = !target.claimedBy;
   const isWithdrawal = target.type === 'WITHDRAWAL' || target.type === 'ITEM_WITHDRAWAL' || target.kind === 'WITHDRAWAL';
   if (isWithdrawal) {
     return (
@@ -147,6 +191,10 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
           key={target.refId || target.id || target.queueId}
           target={target}
           busy={busy}
+          isMine={resolvedIsMine}
+          isClaimedByOther={resolvedIsClaimedByOther}
+          onClaimAndOpen={onClaimAndOpen}
+          onRelease={onRelease}
           onApprove={onApproveWithdrawal}
           onReject={onRejectWithdrawal}
           onClose={onClose}
@@ -154,17 +202,32 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
       </Modal>
     );
   }
-  const codeValue = target.formId || target.orderNo || target.orderId || target.refId || target.queueId || '—';
+  const codeValue =
+    cleanQueueText(target.formId) ||
+    cleanQueueText(target.orderNo) ||
+    cleanQueueText(target.orderId) ||
+    cleanQueueText(target.refId) ||
+    cleanQueueText(target.queueId);
   const titleText =
-    target.targetName ||
-    target.productName ||
-    target.orgName ||
-    target.name ||
-    '—';
-  const subjectText = target.subjectSubtitle || target.memberName || target.buyerName || target.sellerName || '—';
-  const waitText = target.waitTimeFormatted || formatElapsedHours(target.hours ?? 0);
+    cleanQueueText(target.targetName) ||
+    cleanQueueText(target.productName) ||
+    cleanQueueText(target.orgName) ||
+    cleanQueueText(target.name);
+  const subjectText =
+    cleanQueueText(target.recipientName) ||
+    cleanQueueText(target.subjectSubtitle) ||
+    cleanQueueText(target.memberName) ||
+    cleanQueueText(target.buyerName) ||
+    cleanQueueText(target.sellerName);
+  const skuValue = cleanQueueText(target.sku);
+  const orderNoValue = cleanQueueText(target.orderNo);
+  const memberCodeValue = cleanQueueText(target.memberCode);
+  const campaignOrgText = [cleanQueueText(target.campaignTitle), cleanQueueText(target.organizationName)]
+    .filter(Boolean)
+    .join(' · ');
+  const waitText = cleanQueueText(target.waitTimeFormatted || formatElapsedHours(target.hours ?? 0));
+  const formattedTimeText = cleanQueueText(target.formattedTime);
   const fee = target.feeCharged ?? target.withdrawalFee ?? 0;
-  const isPaid = Boolean(target.feePaid || target.feePaidAt);
   const isReturnShipBack = target.type === 'RETURN_SHIP_BACK';
   const shipBackNearDeadline = isReturnShipBack && isShipBackDeadlineNear(target.shipBackDeadline);
   const shipBackMethodLabel =
@@ -175,22 +238,14 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
         : target.shipBackPaymentMethod === 'GHN_RECIPIENT'
           ? 'Người nhận trả cước GHN'
           : null;
-  const isPacking = target.type === 'PACKING';
-  const normalizedTargetStatus = String(target.status || '').toUpperCase();
-  const statusLabel =
-    isWithdrawal && target.status === 'PENDING_APPROVAL'
-      ? 'Chờ duyệt'
-      : isWithdrawal && target.status === 'PENDING_PICKUP'
-        ? 'Chờ bàn giao'
-        : isReturnShipBack
-          ? 'Chờ gửi lại GHN'
-          : isPacking && normalizedTargetStatus === 'PACKED'
-            ? 'Đã đóng gói · Chờ bàn giao GHN'
-            : isPacking && normalizedTargetStatus === 'PACKING'
-              ? 'Đang đóng gói'
-              : isPacking && normalizedTargetStatus === 'PAID'
-                ? 'Chờ đóng gói'
-                : target.status || 'Đang chờ xử lý';
+  const rawStatusMeta = target.status ? getStatusMeta(target.status) : null;
+  const showStatusRow = Boolean(target.status && cleanQueueText(rawStatusMeta?.label));
+  const claimedByDisplay = isUnclaimed
+    ? 'Chưa ai nhận'
+    : resolvedIsMine
+      ? 'Bạn đang giữ'
+      : cleanQueueText(target.claimedByName) || 'Moderator khác đang giữ';
+  const openActionLabel = queueActionLabel(target);
 
   return (
     <Modal
@@ -200,56 +255,62 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
       size="md"
     >
       <div className="space-y-4 text-xs text-textSecondary">
+        <TodoCallout item={target} />
+
         <div className="rounded-xl border border-neutral bg-[#F6F9F4] p-3.5 space-y-2">
           <div className="flex justify-between gap-4">
             <span className="font-semibold text-textSecondary shrink-0">Loại công việc:</span>
             <span className="font-bold text-text text-right">{target.typeLabel || target.kindLabel || 'Công việc điểm ký gửi'}</span>
           </div>
-          {target.orderNo && (
+          {orderNoValue && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Mã đơn hàng:</span>
-              <span className="font-mono font-bold text-text text-right">{target.orderNo}</span>
+              <span className="font-mono font-bold text-text text-right">{orderNoValue}</span>
             </div>
           )}
-          <div className="flex justify-between gap-4">
-            <span className="font-semibold text-textSecondary shrink-0">Mã công việc:</span>
-            <span className="font-mono font-bold text-text text-right break-all">{codeValue}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="font-semibold text-textSecondary shrink-0">Nội dung / Sản phẩm:</span>
-            <span className="font-semibold text-text text-right">{titleText}</span>
-          </div>
-          {target.sku && (
+          {codeValue && codeValue !== orderNoValue && (
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-textSecondary shrink-0">Mã công việc:</span>
+              <span className="font-mono font-bold text-text text-right break-all">{codeValue}</span>
+            </div>
+          )}
+          {titleText && (
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-textSecondary shrink-0">Nội dung / Sản phẩm:</span>
+              <span className="font-semibold text-text text-right">{titleText}</span>
+            </div>
+          )}
+          {skuValue && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Mã hàng hóa:</span>
-              <span className="font-mono font-bold text-text text-right">{target.sku}</span>
+              <span className="font-mono font-bold text-text text-right">{skuValue}</span>
             </div>
           )}
-          {(target.campaignTitle || target.organizationName) && (
+          {campaignOrgText && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Chiến dịch / Tổ chức:</span>
-              <span className="font-medium text-text text-right">
-                {[target.campaignTitle, target.organizationName].filter(Boolean).join(' · ')}
-              </span>
+              <span className="font-medium text-text text-right">{campaignOrgText}</span>
             </div>
           )}
-          <div className="flex justify-between gap-4">
-            <span className="font-semibold text-textSecondary shrink-0">{isReturnShipBack ? 'Người nhận:' : 'Đối tượng:'}</span>
-            <span className="font-medium text-text text-right">{target.recipientName || subjectText}</span>
-          </div>
-          {isReturnShipBack && target.shippingPhone && (
+          {subjectText && (
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-textSecondary shrink-0">{isReturnShipBack ? 'Người nhận:' : 'Đối tượng:'}</span>
+              <span className="font-medium text-text text-right">{subjectText}</span>
+            </div>
+          )}
+          {isReturnShipBack && cleanQueueText(target.shippingPhone) && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Số điện thoại:</span>
               <span className="text-text text-right">{target.shippingPhone}</span>
             </div>
           )}
-          {isReturnShipBack && target.shippingProvinceName && (
+          {isReturnShipBack && cleanQueueText(target.shippingProvinceName) && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Tỉnh/Thành:</span>
               <span className="font-medium text-text text-right">{target.shippingProvinceName}</span>
             </div>
           )}
-          {isReturnShipBack && target.shippingAddress && (
+          {isReturnShipBack && cleanQueueText(target.shippingAddress) && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Địa chỉ:</span>
               <span className="text-text text-right">{target.shippingAddress}</span>
@@ -280,56 +341,75 @@ export function QueueTaskDetailModal({ target, onClose, busy = false, onApproveW
               )}
             </>
           )}
-          {target.memberCode && (
+          {memberCodeValue && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Mã Member:</span>
-              <span className="font-mono font-bold text-text text-right">{target.memberCode}</span>
+              <span className="font-mono font-bold text-text text-right">{memberCodeValue}</span>
             </div>
           )}
-          {isWithdrawal && (
-            <div className="flex justify-between gap-4">
-              <span className="font-semibold text-textSecondary shrink-0">Phí rút hàng:</span>
-              <span className="text-right">
-                {fee > 0 ? (
-                  <>
-                    <strong className="text-text mr-1.5">{money(fee)}</strong>
-                    <span className={isPaid ? 'text-[#006B2C] font-semibold' : 'text-[#BA1A1A] font-semibold'}>
-                      ({isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'})
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-[#006B2C] font-semibold">Miễn phí</span>
-                )}
+          {showStatusRow && (
+            <div className="flex justify-between gap-4 items-center">
+              <span className="font-semibold text-textSecondary shrink-0">Trạng thái:</span>
+              <span className="font-semibold text-text text-right">
+                <Status>{target.status}</Status>
               </span>
             </div>
           )}
-          <div className="flex justify-between gap-4 items-center">
-            <span className="font-semibold text-textSecondary shrink-0">Trạng thái:</span>
-            <span className="font-semibold text-text text-right">
-              {target.status ? <Status>{target.status}</Status> : statusLabel}
-            </span>
-          </div>
-          {target.formattedTime && (
+          {formattedTimeText && (
             <div className="flex justify-between gap-4">
               <span className="font-semibold text-textSecondary shrink-0">Tạo lúc:</span>
-              <span className="text-text text-right">{target.formattedTime}</span>
+              <span className="text-text text-right">{formattedTimeText}</span>
+            </div>
+          )}
+          {waitText && (
+            <div className="flex justify-between gap-4">
+              <span className="font-semibold text-textSecondary shrink-0">Đã chờ:</span>
+              <span className="font-semibold text-text text-right">{waitText}</span>
             </div>
           )}
           <div className="flex justify-between gap-4">
-            <span className="font-semibold text-textSecondary shrink-0">Đã chờ:</span>
-            <span className="font-semibold text-text text-right">{waitText}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="font-semibold text-textSecondary shrink-0">Người nhận:</span>
-            <span className="font-semibold text-text text-right">
-              {target.claimedBy ? (target.claimedByName || target.claimedBy) : 'Chưa ai nhận'}
-            </span>
+            <span className="font-semibold text-textSecondary shrink-0">Người phụ trách:</span>
+            <span className="font-semibold text-text text-right">{claimedByDisplay}</span>
           </div>
         </div>
-        <div className="flex justify-end">
+
+        {resolvedIsClaimedByOther && (
+          <p className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] px-3 py-2 text-xs font-medium text-[#B54708]">
+            Việc này đang do người khác phụ trách. Bạn chỉ có thể xem thông tin.
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" size="sm" onClick={onClose} className="whitespace-nowrap">
             Đóng
           </Button>
+          {isUnclaimed && onClaimAndOpen && (
+            <Button
+              variant="primary"
+              size="sm"
+              loading={busy}
+              onClick={() => onClaimAndOpen(target)}
+              className="whitespace-nowrap"
+            >
+              Nhận & xử lý
+            </Button>
+          )}
+          {resolvedIsMine && onRelease && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => onRelease(target)}
+              className="whitespace-nowrap"
+            >
+              Nhả việc
+            </Button>
+          )}
+          {resolvedIsMine && linkTarget && (
+            <Link to={linkTarget} onClick={onClose} className={QUEUE_PRIMARY_LINK_CLASS}>
+              {openActionLabel}
+            </Link>
+          )}
         </div>
       </div>
     </Modal>
@@ -347,7 +427,7 @@ export const QUEUE_PRIMARY_BTN_CLASS =
 export const QUEUE_PRIMARY_LINK_CLASS =
   `${QUEUE_ACTION_BTN_CLASS} border-transparent bg-[#006B2C] text-white hover:bg-[#005523] hover:text-white inline-flex items-center justify-center shadow-sm transition-colors`;
 
-export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resource, handleClaim, setClaimTarget, linkTarget, setFeedback, setReleaseTarget, onCheckWithdrawal, onViewDetail }) {
+export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resource, handleClaim, onClaimAndOpen, setClaimTarget, linkTarget, setFeedback, setReleaseTarget, onCheckWithdrawal, onViewDetail }) {
   const rowRef = React.useRef(null);
   React.useEffect(() => {
     if (isFocused && !resource.loading) {
@@ -363,6 +443,7 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
     item.type === 'PACKING' && String(item.status || '').toUpperCase() === 'PACKED';
   const shipBackNearDeadline = isReturnShipBack && isShipBackDeadlineNear(item.shipBackDeadline);
   const subjectName = extractQueueSubjectName(item);
+  const { primary: targetPrimary, secondary: targetSecondary } = resolveQueueTargetLines(item);
 
   return (
     <tr
@@ -394,10 +475,12 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
         {isReturnShipBack ? (
           <div className="space-y-0.5">
             <p className="font-bold text-text">
-              {item.orderNo || '—'} · <span className="font-mono">{item.sku || '—'}</span>
+              {[cleanQueueText(item.orderNo), cleanQueueText(item.sku)].filter(Boolean).join(' · ') || targetPrimary}
             </p>
             <p className="text-[11px] text-textSecondary">
-              {item.targetName || item.name || '—'} · {item.recipientName || subjectName}
+              {[cleanQueueText(item.targetName || item.name), cleanQueueText(item.recipientName || subjectName)]
+                .filter(Boolean)
+                .join(' · ')}
               {item.shippingProvinceName ? ` (${item.shippingProvinceName})` : ''}
             </p>
             <p className="text-[11px] text-textSecondary">
@@ -411,7 +494,12 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
             )}
           </div>
         ) : (
-          <span className="break-words">{subjectName}</span>
+          <div className="space-y-0.5">
+            <p className="font-semibold text-text break-words">{targetPrimary}</p>
+            {targetSecondary && (
+              <p className="text-[11px] text-textSecondary font-normal break-words">{targetSecondary}</p>
+            )}
+          </div>
         )}
       </td>
       <td className="hidden xl:table-cell py-3 px-3 text-textSecondary whitespace-nowrap align-middle">
@@ -443,16 +531,16 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
       </td>
       <td className="py-3 px-3 xl:px-4 text-left align-middle">
         <div className="flex flex-wrap xl:grid xl:grid-cols-[140px_112px] items-center justify-items-start gap-1.5 xl:gap-2">
-          {/* Slot 1: Nhận việc / Nhả việc / Đã có người nhận */}
+          {/* Slot 1: Nhận & xử lý / Nhả việc / Đã có người nhận (U6) */}
           {!item.claimedBy ? (
             <Button
               size="sm"
               variant="primary"
               className={`${QUEUE_PRIMARY_BTN_CLASS} w-auto xl:w-full`}
               loading={resource.busy}
-              onClick={() => (setClaimTarget ? setClaimTarget(item) : handleClaim(item))}
+              onClick={() => (onClaimAndOpen ? onClaimAndOpen(item) : (setClaimTarget ? setClaimTarget(item) : handleClaim(item)))}
             >
-              Nhận việc
+              Nhận & xử lý
             </Button>
           ) : isMine ? (
             <Button
@@ -488,13 +576,7 @@ export function QueueTaskRow({ item, isFocused, isMine, isClaimedByOther, resour
             </Button>
           ) : isMine && linkTarget ? (
             <Link to={linkTarget} className={`${QUEUE_PRIMARY_LINK_CLASS} w-auto xl:w-full`}>
-              {item.type === 'PACKING'
-                ? (isPackedAwaitingHandover ? 'Bàn giao GHN' : 'Đóng gói')
-                : item.type === 'RETURN_SHIP_BACK'
-                  ? 'Gửi hàng'
-                  : item.type === 'RECONSIGN_COUNTER'
-                    ? 'Phản hồi giá'
-                    : 'Mở việc'}
+              {queueActionLabel(item)}
             </Link>
           ) : (
             <span aria-hidden="true" className="hidden xl:block" />
@@ -512,6 +594,7 @@ export function ReturnShipBackQueueRow({
   isClaimedByOther,
   resource,
   handleClaim,
+  onClaimAndOpen,
   setClaimTarget,
   linkTarget,
   setFeedback,
@@ -526,7 +609,8 @@ export function ReturnShipBackQueueRow({
   }, [isFocused, resource.loading]);
 
   const nearDeadline = isShipBackDeadlineNear(item.shipBackDeadline);
-  const recipient = item.recipientName || extractQueueSubjectName(item);
+  const recipient = cleanQueueText(item.recipientName) || cleanQueueText(extractQueueSubjectName(item));
+  const { primary: targetPrimary } = resolveQueueTargetLines(item);
 
   return (
     <tr
@@ -537,25 +621,32 @@ export function ReturnShipBackQueueRow({
       }`}
     >
       <td className="py-3 px-3 xl:px-4 align-middle break-words">
-        <p className="font-mono font-bold text-text">{item.orderNo || '—'}</p>
-        <p className="font-mono text-[11px] font-semibold text-[#006B2C]">{item.sku || '—'}</p>
+        {cleanQueueText(item.orderNo) && <p className="font-mono font-bold text-text">{item.orderNo}</p>}
+        {cleanQueueText(item.sku) && <p className="font-mono text-[11px] font-semibold text-[#006B2C]">{item.sku}</p>}
         <p className="text-xs font-medium text-text">
-          {item.productName || (item.targetName && item.targetName !== item.orderNo ? item.targetName : null) || (item.name && item.name !== item.orderNo ? item.name : null) || '—'}
+          {cleanQueueText(item.productName) ||
+            (cleanQueueText(item.targetName) && item.targetName !== item.orderNo ? item.targetName : '') ||
+            (cleanQueueText(item.name) && item.name !== item.orderNo ? item.name : '') ||
+            targetPrimary}
         </p>
       </td>
       <td className="py-3 px-2.5 xl:px-3 align-middle break-words">
-        <p className="font-semibold text-text">{recipient}</p>
-        <p className="text-[11px] text-textSecondary">{item.shippingProvinceName || '—'}</p>
+        {recipient && <p className="font-semibold text-text">{recipient}</p>}
+        {cleanQueueText(item.shippingProvinceName) && (
+          <p className="text-[11px] text-textSecondary">{item.shippingProvinceName}</p>
+        )}
       </td>
       <td className="hidden xl:table-cell py-3 px-3 align-middle whitespace-nowrap">
         <p className="font-bold text-[#006B2C]">{money(item.shipBackFee ?? item.feeCharged ?? 0)}</p>
-        <p className="text-[11px] text-textSecondary">
-          {item.shipBackFeePaidAt ? date(item.shipBackFeePaidAt) : '—'}
-        </p>
+        {item.shipBackFeePaidAt && (
+          <p className="text-[11px] text-textSecondary">
+            {date(item.shipBackFeePaidAt)}
+          </p>
+        )}
       </td>
       <td className="py-3 px-2.5 xl:px-3 align-middle">
         <span className={`font-semibold ${nearDeadline ? 'text-[#B42318] font-bold' : 'text-text'}`}>
-          {item.shipBackDeadline ? formatDeadlineWithCountdown(item.shipBackDeadline) : '—'}
+          {item.shipBackDeadline ? formatDeadlineWithCountdown(item.shipBackDeadline) : 'Chưa có hạn gửi'}
         </span>
       </td>
       <td className="py-3 px-2.5 xl:px-3 text-textSecondary xl:whitespace-nowrap align-middle">
@@ -582,9 +673,9 @@ export function ReturnShipBackQueueRow({
               variant="primary"
               className={`${QUEUE_PRIMARY_BTN_CLASS} w-auto xl:w-full`}
               loading={resource.busy}
-              onClick={() => (setClaimTarget ? setClaimTarget(item) : handleClaim(item))}
+              onClick={() => (onClaimAndOpen ? onClaimAndOpen(item) : (setClaimTarget ? setClaimTarget(item) : handleClaim(item)))}
             >
-              Nhận việc
+              Nhận & xử lý
             </Button>
           ) : isMine ? (
             <Button
@@ -683,38 +774,81 @@ export function QueueFilters({ statusFilter, sortParam = 'newest', changeFilter,
   );
 }
 
-export function QueueTabs({ typeParam, changeFilter }) {
+export function QueueTabs({
+  activeGroup = 'ALL',
+  typeParam = 'ALL',
+  groupCounts = {},
+  subTypeCounts = {},
+  changeGroup,
+  changeFilter,
+}) {
+  const currentGroupObj = WORK_TYPE_GROUPS.find((g) => g.key === activeGroup);
+  const subTypes = currentGroupObj?.subTypes || [];
+
   return (
-    <div role="tablist" aria-label="Loại công việc" className="flex flex-wrap gap-2">
-      {WORK_TYPES.map((tab) => {
-        if (tab.directUrl) {
+    <div className="space-y-2.5">
+      <div role="tablist" aria-label="Nhóm công việc" className="flex flex-wrap gap-2">
+        {WORK_TYPE_GROUPS.map((group) => {
+          const isSelected = activeGroup === group.key;
+          const count = groupCounts[group.key] ?? 0;
           return (
-            <Link
-              key={tab.key}
-              to={tab.directUrl}
-              className="px-3.5 py-1.5 rounded-xl border border-neutral bg-white text-xs font-semibold text-textSecondary hover:bg-[#F6F9F4] hover:text-[#006B2C] transition-colors whitespace-nowrap"
+            <button
+              key={group.key}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => (changeGroup ? changeGroup(group.key) : changeFilter('type', ''))}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border whitespace-nowrap cursor-pointer ${isSelected
+                  ? 'border-[#006B2C] bg-[#006B2C] text-white shadow-sm'
+                  : 'border-neutral bg-white text-textSecondary hover:bg-[#F6F9F4] hover:text-[#006B2C]'
+                }`}
             >
-              {tab.label}
-            </Link>
+              <span>{group.label}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                  isSelected ? 'bg-white/20 text-white' : 'bg-[#F2F4F7] text-[#344054]'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
           );
-        }
-        const isSelected = typeParam === tab.key;
-        return (
+        })}
+      </div>
+
+      {subTypes.length > 0 && (
+        <div role="group" aria-label={`Lọc chi tiết nhóm ${currentGroupObj.label}`} className="flex flex-wrap items-center gap-1.5">
           <button
-            key={tab.key}
             type="button"
-            role="tab"
-            aria-selected={isSelected}
-            onClick={() => changeFilter('type', tab.key === 'ALL' ? '' : tab.key)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all border whitespace-nowrap ${isSelected
-                ? 'border-[#006B2C] bg-[#006B2C] text-white shadow-sm'
-                : 'border-neutral bg-white text-textSecondary hover:bg-[#F6F9F4] hover:text-[#006B2C]'
-              }`}
+            onClick={() => changeFilter('type', '')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
+              typeParam === 'ALL'
+                ? 'border-[#006B2C] bg-[#E8F5E9] text-[#006B2C]'
+                : 'border-neutral bg-white text-textSecondary hover:bg-[#F6F9F4]'
+            }`}
           >
-            {tab.label}
+            Tất cả {currentGroupObj.label.toLowerCase()} ({groupCounts[activeGroup] ?? 0})
           </button>
-        );
-      })}
+          {subTypes.map((sub) => {
+            const active = typeParam === sub.key;
+            const count = subTypeCounts[sub.key] ?? 0;
+            return (
+              <button
+                key={sub.key}
+                type="button"
+                onClick={() => changeFilter('type', sub.key)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'border-[#006B2C] bg-[#E8F5E9] text-[#006B2C]'
+                    : 'border-neutral bg-white text-textSecondary hover:bg-[#F6F9F4]'
+                }`}
+              >
+                {sub.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -725,14 +859,24 @@ function firstPhotoUrl(photos) {
   return typeof first === 'string' ? first : first?.url || first?.imageUrl || null;
 }
 
-function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) {
+function WithdrawalModalContent({
+  target,
+  busy,
+  isMine = true,
+  isClaimedByOther = false,
+  onClaimAndOpen,
+  onRelease,
+  onApprove,
+  onReject,
+  onClose,
+}) {
   const [rejectMode, setRejectMode] = React.useState(false);
   const [rejectReason, setRejectReason] = React.useState('');
   const [reasonError, setReasonError] = React.useState('');
   const [detail, setDetail] = React.useState(null);
   const [lightboxOpen, setLightboxOpen] = React.useState(false);
 
-  const sku = target.sku || target.productId || detail?.sku || detail?.id || null;
+  const sku = cleanQueueText(target.sku) || cleanQueueText(target.productId) || cleanQueueText(detail?.sku) || cleanQueueText(detail?.id);
   const existingImage = target.productImageUrl || target.imageUrl || target.photoUrl || firstPhotoUrl(target.photos);
 
   React.useEffect(() => {
@@ -759,8 +903,12 @@ function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) 
     }
     return productImage ? [productImage] : [];
   }, [detail?.photos, target.photos, productImage]);
-  const productName = target.targetName || target.productName || detail?.name || '—';
+  const productName = cleanQueueText(target.targetName) || cleanQueueText(target.productName) || cleanQueueText(detail?.name) || 'Sản phẩm rút hàng';
+  const requestCode = cleanQueueText(target.refId) || cleanQueueText(target.id) || cleanQueueText(target.queueId);
+  const requesterName = cleanQueueText(target.subjectSubtitle) || cleanQueueText(target.memberName);
+  const memberCode = cleanQueueText(target.memberCode);
   const isPendingApproval = target.status === 'PENDING_APPROVAL';
+  const isUnclaimed = !target.claimedBy;
   const deadline = target.pickupDeadline || null;
   const fee = target.feeCharged ?? target.withdrawalFee ?? 0;
   const isPaid = Boolean(target.feePaid || target.feePaidAt);
@@ -777,6 +925,8 @@ function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) 
 
   return (
     <div className="space-y-4 text-xs text-textSecondary">
+      <TodoCallout item={target} />
+
       <div className="flex items-center gap-3.5 p-3.5 rounded-xl border border-neutral bg-white">
         {productImage ? (
           <button
@@ -798,9 +948,11 @@ function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) 
         )}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-bold text-sm text-[#006B2C] truncate">{productName}</p>
-          <p className="text-xs text-textSecondary">
-            Mã hàng hóa: <span className="font-mono font-bold text-text">{sku || '—'}</span>
-          </p>
+          {sku && (
+            <p className="text-xs text-textSecondary">
+              Mã hàng hóa: <span className="font-mono font-bold text-text">{sku}</span>
+            </p>
+          )}
         </div>
       </div>
       {productImage && (
@@ -814,21 +966,25 @@ function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) 
       )}
 
       <div className="p-3.5 rounded-xl border border-neutral bg-[#F6F9F4] space-y-2">
-        <div className="flex justify-between items-center">
-          <span className="font-semibold text-textSecondary">Mã yêu cầu rút:</span>
-          <span className="font-mono font-bold text-text">{target.refId || target.id || target.queueId}</span>
-        </div>
-        <div className="flex justify-between items-center">
-          <span className="font-semibold text-textSecondary">Người gửi yêu cầu:</span>
-          <span className="font-bold text-text">{target.subjectSubtitle || target.memberName || '—'}</span>
-        </div>
-        {target.memberCode && (
+        {requestCode && (
           <div className="flex justify-between items-center">
-            <span className="font-semibold text-textSecondary">Mã Member:</span>
-            <span className="font-mono font-bold text-text">{target.memberCode}</span>
+            <span className="font-semibold text-textSecondary">Mã yêu cầu rút:</span>
+            <span className="font-mono font-bold text-text">{requestCode}</span>
           </div>
         )}
-        {!isPendingApproval && (
+        {requesterName && (
+          <div className="flex justify-between items-center">
+            <span className="font-semibold text-textSecondary">Người gửi yêu cầu:</span>
+            <span className="font-bold text-text">{requesterName}</span>
+          </div>
+        )}
+        {memberCode && (
+          <div className="flex justify-between items-center">
+            <span className="font-semibold text-textSecondary">Mã Member:</span>
+            <span className="font-mono font-bold text-text">{memberCode}</span>
+          </div>
+        )}
+        {!isPendingApproval && deadline && (
           <div className="flex justify-between items-center">
             <span className="font-semibold text-textSecondary">Thời hạn nhận hàng:</span>
             <span className="font-semibold text-text">{formatDeadlineWithCountdown(deadline)}</span>
@@ -859,13 +1015,38 @@ function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) 
         </div>
       </div>
 
-      {isPendingApproval && (onApprove || onReject) ? (
+      {isClaimedByOther ? (
+        <div className="space-y-3">
+          <p className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] px-3 py-2 text-xs font-medium text-[#B54708]">
+            Việc này đang do người khác phụ trách. Bạn chỉ có thể xem thông tin.
+          </p>
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={onClose}>
+              Đóng
+            </Button>
+          </div>
+        </div>
+      ) : isUnclaimed && onClaimAndOpen ? (
+        <div className="flex justify-end gap-2 pt-1">
+          <Button variant="outline" size="sm" disabled={busy} onClick={onClose}>
+            Đóng
+          </Button>
+          <Button variant="primary" size="sm" loading={busy} onClick={() => onClaimAndOpen(target)}>
+            Nhận & xử lý
+          </Button>
+        </div>
+      ) : isPendingApproval && isMine && (onApprove || onReject) ? (
         <div className="space-y-3">
           {!rejectMode ? (
-            <div className="flex gap-3 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
               <Button variant="outline" className="py-2 px-4 text-xs" disabled={busy} onClick={onClose}>
                 Đóng
               </Button>
+              {onRelease && (
+                <Button variant="outline" className="py-2 px-3 text-xs" disabled={busy} onClick={() => onRelease(target)}>
+                  Nhả việc
+                </Button>
+              )}
               <Button
                 variant="danger-outline"
                 className="flex-1 py-2 text-xs font-bold"
@@ -942,10 +1123,15 @@ function WithdrawalModalContent({ target, busy, onApprove, onReject, onClose }) 
             <p>• Khi Member tới, vào <strong>Quầy tiếp nhận</strong> đối chiếu danh tính và quét Mã hàng hóa để bàn giao.</p>
           </div>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             <Button variant="outline" className="flex-1 py-2 text-xs" onClick={onClose}>
               Đóng
             </Button>
+            {isMine && onRelease && (
+              <Button variant="outline" className="py-2 px-3 text-xs" disabled={busy} onClick={() => onRelease(target)}>
+                Nhả việc
+              </Button>
+            )}
             <Link
               to={withdrawalCounterLink(target)}
               className="flex-1"

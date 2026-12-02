@@ -1,18 +1,38 @@
-import { queueItemMeta, queueListCacheKey, matchesQueueFilter, queueActionError, sortQueueItemsByDate } from '../models/queueModel.js';
+import {
+  queueItemMeta,
+  queueListCacheKey,
+  matchesQueueFilter,
+  queueActionError,
+  sortQueueItemsByDate,
+  getQueueLinkTarget,
+} from '../models/queueModel.js';
+import {
+  WORK_TYPE_GROUPS,
+  matchesWorkGroup,
+  matchesWorkType,
+  resolveWorkGroupForType,
+} from '../pages/ConsignmentQueuePage.config.js';
 
-import React, { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import React, { useState, useEffect, useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { queueService } from "../services/warehouseApi.js";
 import { usePhase2, useResource } from "./warehouseHooks.jsx";
 import { listItems } from "../models/warehouseModel.js";
 
+const VALID_GROUP_KEYS = new Set(WORK_TYPE_GROUPS.map((g) => g.key));
+
 export function useConsignmentQueue() {
   const phase2 = usePhase2();
   const scope = phase2?.scope || 'warehouse';
+  const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
 
+  const rawGroupParam = search.get('group') || '';
   const typeParam = search.get('type') || 'ALL';
+  const activeGroup = VALID_GROUP_KEYS.has(rawGroupParam)
+    ? rawGroupParam
+    : resolveWorkGroupForType(typeParam);
   const focusedQueueId = search.get('queueId');
   const claimParam = search.get('claim') || '';
   const statusFilter = search.get('status') || '';
@@ -27,13 +47,12 @@ export function useConsignmentQueue() {
   const [withdrawalCheckTarget, setWithdrawalCheckTarget] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
-  // Gọi API lấy dữ liệu hàng đợi
-  const queryType = typeParam === 'ALL' ? undefined : typeParam;
+  // U4: Gọi GET /queues thống nhất để có đủ số việc cho cả 4 nhóm + lọc ngay không gọi lặp
   const resource = useResource(
-    (options) => queueService.list({ type: queryType, claim: claimParam, page }, options),
-    [queryType, claimParam, page],
+    (options) => queueService.list({ claim: claimParam, page }, options),
+    [claimParam, page],
     {
-      cacheKey: queueListCacheKey(queryType, claimParam, page),
+      cacheKey: queueListCacheKey(undefined, claimParam, page),
       invalidatePrefixes: ['queue:', 'consignments:', 'inventory:', 'returns:', 'verifications:', 'violation-reports:'],
     },
   );
@@ -54,8 +73,37 @@ export function useConsignmentQueue() {
   const rawItems = listItems(resource.data);
 
   // Tính số giờ đã chờ và sắp xếp theo ngày (mới nhất hoặc cũ nhất)
-  const itemsWithMeta = sortQueueItemsByDate(rawItems, sortParam).map(item => queueItemMeta(item, typeParam));
-  const filteredItems = itemsWithMeta.filter(item => matchesQueueFilter(item, {
+  const itemsWithMeta = useMemo(
+    () => sortQueueItemsByDate(rawItems, sortParam).map((item) => queueItemMeta(item, typeParam)),
+    [rawItems, sortParam, typeParam],
+  );
+
+  // U4: Đếm số việc cho "Tất cả", 4 nhóm chính và các loại con
+  const { groupCounts, subTypeCounts } = useMemo(() => {
+    const gCounts = { ALL: itemsWithMeta.length };
+    const sCounts = {};
+    WORK_TYPE_GROUPS.forEach((group) => {
+      if (group.key !== 'ALL') {
+        gCounts[group.key] = itemsWithMeta.filter((item) => matchesWorkGroup(item, group.key)).length;
+      }
+      (group.subTypes || []).forEach((sub) => {
+        sCounts[sub.key] = itemsWithMeta.filter((item) => matchesWorkType(item, sub.key)).length;
+      });
+    });
+    return { groupCounts: gCounts, subTypeCounts: sCounts };
+  }, [itemsWithMeta]);
+
+  const groupScopedItems = useMemo(() => {
+    if (typeParam && typeParam !== 'ALL') {
+      return itemsWithMeta.filter((item) => matchesWorkType(item, typeParam));
+    }
+    if (activeGroup !== 'ALL') {
+      return itemsWithMeta.filter((item) => matchesWorkGroup(item, activeGroup));
+    }
+    return itemsWithMeta;
+  }, [itemsWithMeta, activeGroup, typeParam]);
+
+  const filteredItems = groupScopedItems.filter((item) => matchesQueueFilter(item, {
     overdueOnly, statusFilter, claimParam, userId: scope.userId,
   }));
 
@@ -68,7 +116,28 @@ export function useConsignmentQueue() {
       } else {
         next.delete(key);
       }
+      if (key === 'type' && value && value !== 'ALL') {
+        const parentGroup = resolveWorkGroupForType(value);
+        if (parentGroup !== 'ALL') {
+          next.set('group', parentGroup);
+        }
+      }
       if (key !== 'page') next.set('page', '0');
+      return next;
+    });
+  };
+
+  const changeGroup = (groupKey) => {
+    setFeedback(null);
+    setSearch((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('type');
+      if (groupKey && groupKey !== 'ALL') {
+        next.set('group', groupKey);
+      } else {
+        next.delete('group');
+      }
+      next.set('page', '0');
       return next;
     });
   };
@@ -120,6 +189,35 @@ export function useConsignmentQueue() {
   const handleClaim = item => mutateTask(item, false);
   const handleRelease = item => mutateTask(item, true);
 
+  // U6: "Nhận & xử lý" — claim xong mở thẳng màn xử lý (hoặc modal duyệt rút hàng)
+  const handleClaimAndOpen = (item) => {
+    if (!item?.queueId) return;
+    setFeedback(null);
+    const isWithdrawal = item.type === 'WITHDRAWAL' || item.type === 'ITEM_WITHDRAWAL';
+    const isPendingWithdrawalApproval = isWithdrawal && item.status === 'PENDING_APPROVAL';
+    const targetUrl = getQueueLinkTarget(item, typeParam);
+
+    resource.mutate((options) => queueService.claim(item.queueId, options), {
+      skipRefresh: Boolean(!isPendingWithdrawalApproval && targetUrl),
+      onSuccess: () => {
+        setClaimTarget(null);
+        setDetailTarget(null);
+        if (isPendingWithdrawalApproval) {
+          setWithdrawalCheckTarget({ ...item, claimedBy: scope.userId });
+          return;
+        }
+        if (targetUrl) {
+          navigate(targetUrl);
+          return;
+        }
+        setFeedback({
+          type: 'success',
+          message: `Đã nhận việc "${item.typeLabel}" thành công.`,
+        });
+      },
+    });
+  };
+
   const handleApproveWithdrawal = async (item) => {
     const withdrawalId = item?.refId || item?.id;
     if (!withdrawalId) return;
@@ -159,6 +257,10 @@ export function useConsignmentQueue() {
     setFeedback,
     resource,
     typeParam,
+    activeGroup,
+    groupCounts,
+    subTypeCounts,
+    changeGroup,
     changeFilter,
     statusFilter,
     sortParam,
@@ -166,10 +268,11 @@ export function useConsignmentQueue() {
     toggleOverdue,
     overdueOnly,
     filteredItems,
-    rawItems,
+    rawItems: groupScopedItems,
     feedback,
     scope,
     handleClaim,
+    handleClaimAndOpen,
     claimTarget,
     setClaimTarget,
     setReleaseTarget,
@@ -183,7 +286,16 @@ export function useConsignmentQueue() {
     handleApproveWithdrawal,
     handleRejectWithdrawal,
     sections: {
-      QueueFilters: { statusFilter, sortParam, changeFilter, claimParam, toggleOverdue, overdueOnly, filteredItems, rawItems },
+      QueueFilters: {
+        statusFilter,
+        sortParam,
+        changeFilter,
+        claimParam,
+        toggleOverdue,
+        overdueOnly,
+        filteredItems,
+        rawItems: groupScopedItems,
+      },
       QueueClaimDialog: { claimTarget, resource, setClaimTarget, handleClaim },
       QueueReleaseDialog: { releaseTarget, resource, setReleaseTarget, handleRelease },
     },
