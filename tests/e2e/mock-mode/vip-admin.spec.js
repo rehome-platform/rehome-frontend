@@ -348,7 +348,9 @@ test('W-04: VoucherTemplatesPage locks PERCENT for ORDER_DISCOUNT, converts 10% 
   await expect(page.locator('#voucher-discount-kind')).toBeDisabled();
   await expect(page.locator('#voucher-discount-kind')).toHaveValue('PERCENT');
 
+  await page.getByRole('button', { name: 'Sửa: Mức giảm (%)' }).click();
   await page.locator('#voucher-discount-value').fill('10');
+  await page.getByRole('button', { name: 'Sửa: Giảm tối đa (đ)' }).click();
   await page.locator('#voucher-max-discount').fill('40000');
   await page.locator('#tier-check-SILVER').check();
 
@@ -380,6 +382,11 @@ test('W-04: VoucherTemplatesPage locks PERCENT for ORDER_DISCOUNT, converts 10% 
 test('W-05: AdminDashboard shows membership revenue summary and MembershipSubscriptionDetailPage renders payment history', async ({
   page,
 }) => {
+  // Fallback for auxiliary AdminDashboard APIs so unmocked endpoints do not proxy to live backend (401)
+  await page.route('**/api/admin/**', (route) =>
+    route.fulfill({ json: { result: {} } }),
+  );
+
   await page.route('**/api/admin/dashboard*', (route) =>
     route.fulfill({
       json: {

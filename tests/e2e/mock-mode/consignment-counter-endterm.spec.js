@@ -86,9 +86,8 @@ test('inspect → wait Member → stock-in → SKU → detail (fixtures)', async
 
   await page.getByRole('button', { name: 'Bắt đầu kiểm định tại quầy' }).click();
   for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.check();
-  await page.getByLabel('Ghi chú tình trạng thực tế').fill('Đường may nguyên vẹn');
-  await page.getByLabel('Giá chốt thỏa thuận (VND)').fill('250000');
-  await page.getByLabel('Độ dài kỳ ký gửi', { exact: true }).selectOption('30');
+  await page.getByLabel(/Ghi chú chi tiết tình trạng thực tế/).fill('Đường may nguyên vẹn');
+  await page.getByLabel(/Giá chốt thỏa thuận \(VND\)/).fill('250000');
   await page.getByRole('button', { name: 'Đạt kiểm định — Tạo biên nhận ký gửi' }).click();
 
   await expect(page.getByText(/Đang chờ Member xác nhận/)).toBeVisible();
@@ -116,9 +115,13 @@ test('inspect → wait Member → stock-in → SKU → detail (fixtures)', async
     });
   await page.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' }).click();
 
-  // After stock-in, verify navigation to print queue or product detail and no overflow
+  // After stock-in, navigate via SPA sidebar (preserving in-memory fixtures) to inventory detail
   await expect(page).toHaveURL(/\/moderator\/(consignments\/print-queue|inventory)/);
-  await page.goto('/moderator/inventory/TEST-SKU-4');
+  await nav(page, 'Quản lý sản phẩm');
+  await page.getByRole('combobox').first().selectOption('ON_SALE');
+  await expect(page.getByText('Quần jeans thử nghiệm').first()).toBeVisible();
+  const productRow = page.getByRole('row').filter({ hasText: 'Quần jeans thử nghiệm' }).first();
+  await productRow.getByRole('link', { name: /Xem chi tiết|Quần jeans thử nghiệm/ }).first().click();
   await expect(page.getByText('Quần jeans thử nghiệm').first()).toBeVisible();
   await page.getByRole('button', { name: 'Mở / In lại tem Mã hàng hóa' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -164,7 +167,7 @@ test('shared phone selection, catalog modal and all end-of-term branches (fixtur
   await unclaimedRow.getByRole('button', { name: 'Mở xử lý' }).click();
   const orgSelect = page.getByLabel('Tổ chức từ thiện nhận chuyển giao');
   await expect(orgSelect).toBeVisible();
-  await orgSelect.selectOption('org-charity-1');
+  await orgSelect.selectOption('ORG-000102');
   await page.getByRole('button', { name: 'Chuyển giao hàng vô thừa nhận' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(page.getByText(/Đã chuyển giao thành công sản phẩm Mã hàng hóa/)).toBeVisible();
