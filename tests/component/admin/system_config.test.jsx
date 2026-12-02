@@ -1,14 +1,14 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import ConfigPage from '../../src/features/admin/pages/ConfigPage.jsx';
-import baseApi from '../../src/services/baseApi.js';
+import ConfigPage from '../../../src/features/admin/pages/ConfigPage.jsx';
+import baseApi from '../../../src/services/baseApi.js';
 
 const { onLogAction } = vi.hoisted(() => ({ onLogAction: vi.fn() }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { fullName: 'Admin' } }) }));
+vi.mock('../../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { fullName: 'Admin' } }) }));
 vi.mock('react-router-dom', () => ({ useOutletContext: () => ({ onLogAction }) }));
 // Keep the page and adminApi real; replace only the HTTP boundary.
-vi.mock('../../src/services/baseApi.js', () => ({ default: { get: vi.fn(), put: vi.fn() } }));
+vi.mock('../../../src/services/baseApi.js', () => ({ default: { get: vi.fn(), put: vi.fn() } }));
 
 const rows = [
   ['term_length_days', '45', 'INT', 1, 365],

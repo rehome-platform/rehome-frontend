@@ -1,10 +1,10 @@
 import React, { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider, useResource } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
+import { Phase2Provider, useResource } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ user: testUser, isAuthenticated: true }),
 }));
 const testUser = { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a' };

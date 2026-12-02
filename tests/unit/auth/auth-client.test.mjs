@@ -8,7 +8,7 @@ import axios from 'axios';
 import { transformSync } from 'esbuild';
 
 // Actual Axios interceptors and auth service; adapters never access the network.
-const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const project = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ok = (config, data = {}) => ({ status: 200, statusText: 'OK', headers: {}, config, data });
 function fail(config, status, message = 'Fixture rejection') {
   throw new axios.AxiosError(message, 'ERR_BAD_REQUEST', config, {}, { status, headers: {}, config, data: { message } });

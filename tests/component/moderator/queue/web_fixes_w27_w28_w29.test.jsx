@@ -2,28 +2,28 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { formatVndDigits, parseVndDigits } from '../../src/utils/currencyInput.js';
-import { ConsignmentInspectionForm } from '../../src/features/moderator/components/consignment/ConsignmentInspectionForm.jsx';
-import PlanEditModal from '../../src/features/admin/membership/PlanEditModal.jsx';
-import { ToastProvider, useToast } from '../../src/context/ToastContext.jsx';
-import ToastContainer from '../../src/components/common/ToastContainer.jsx';
-import AuthContext from '../../src/context/AuthContext.jsx';
+import { formatVndDigits, parseVndDigits } from '../../../../src/utils/currencyInput.js';
+import { ConsignmentInspectionForm } from '../../../../src/features/moderator/components/consignment/ConsignmentInspectionForm.jsx';
+import PlanEditModal from '../../../../src/features/admin/membership/PlanEditModal.jsx';
+import { ToastProvider, useToast } from '../../../../src/context/ToastContext.jsx';
+import ToastContainer from '../../../../src/components/common/ToastContainer.jsx';
+import AuthContext from '../../../../src/context/AuthContext.jsx';
 import NotificationContext, {
   NotificationProvider,
   useNotification,
   emitSelfNotificationAction,
-} from '../../src/context/NotificationContext.jsx';
-import NotificationToastContainer from '../../src/components/notification/NotificationToastContainer.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import DonationsPage from '../../src/features/moderator/pages/DonationsPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import { donationService } from '../../src/features/moderator/services/donationApi.js';
-import baseApi from '../../src/services/baseApi.js';
+} from '../../../../src/context/NotificationContext.jsx';
+import NotificationToastContainer from '../../../../src/components/notification/NotificationToastContainer.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import DonationsPage from '../../../../src/features/moderator/pages/DonationsPage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { donationService } from '../../../../src/features/moderator/services/donationApi.js';
+import baseApi from '../../../../src/services/baseApi.js';
 
 let capturedWsHandler = null;
 
-vi.mock('../../src/hooks/useWebSocket.js', () => ({
+vi.mock('../../../../src/hooks/useWebSocket.js', () => ({
   useNotificationQueue: (handler) => {
     capturedWsHandler = handler;
   },
@@ -31,7 +31,7 @@ vi.mock('../../src/hooks/useWebSocket.js', () => ({
   useConversationTopic: vi.fn(),
 }));
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 

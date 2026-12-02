@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import baseApi from '../../src/services/baseApi.js';
+import baseApi from '../../../src/services/baseApi.js';
 import membershipAdminApiDefault, {
   membershipAdminApi,
-} from '../../src/features/admin/services/membershipAdminApi.js';
+} from '../../../src/features/admin/services/membershipAdminApi.js';
 import {
   TIER_ORDER,
   PAID_TIERS,
@@ -11,9 +11,9 @@ import {
   PAYMENT_METHOD_LABELS,
   VOUCHER_TYPE_LABELS,
   formatQuotaValue,
-} from '../../src/features/admin/membership/membershipConstants.js';
+} from '../../../src/features/admin/membership/membershipConstants.js';
 
-vi.mock('../../src/services/baseApi.js', () => ({
+vi.mock('../../../src/services/baseApi.js', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),

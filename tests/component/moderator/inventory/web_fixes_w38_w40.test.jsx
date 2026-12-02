@@ -2,25 +2,25 @@ import React from 'react';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import PhotoUpload from '../../src/features/moderator/components/PhotoUpload.jsx';
-import ProductEditModal from '../../src/features/moderator/components/ProductEditModal.jsx';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import DonationsPage from '../../src/features/moderator/pages/DonationsPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
-import { useReturnProcessing } from '../../src/features/moderator/hooks/useReturnProcessing.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import PhotoUpload from '../../../../src/features/moderator/components/PhotoUpload.jsx';
+import ProductEditModal from '../../../../src/features/moderator/components/ProductEditModal.jsx';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import DonationsPage from '../../../../src/features/moderator/pages/DonationsPage.jsx';
+import EndOfTermPage from '../../../../src/features/moderator/pages/EndOfTermPage.jsx';
+import { useReturnProcessing } from '../../../../src/features/moderator/hooks/useReturnProcessing.jsx';
 import {
   catalogService,
   endTermService,
   inventoryService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { donationService } from '../../src/features/moderator/services/donationApi.js';
-import { orgVerificationService } from '../../src/features/moderator/services/orgVerificationApi.js';
-import baseApi from '../../src/services/baseApi.js';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { donationService } from '../../../../src/features/moderator/services/donationApi.js';
+import { orgVerificationService } from '../../../../src/features/moderator/services/orgVerificationApi.js';
+import baseApi from '../../../../src/services/baseApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-1', accountId: 'mod-1', role: 'MODERATOR', warehouseId: 'wh-1', warehouseName: 'Kho Q7' },

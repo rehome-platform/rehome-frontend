@@ -2,14 +2,14 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import MembershipSubscriptionsPage from '../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
-import MembershipSubscriptionDetailPage from '../../src/features/admin/membership/MembershipSubscriptionDetailPage.jsx';
-import GrantMembershipModal from '../../src/features/admin/membership/GrantMembershipModal.jsx';
-import CancelMembershipModal from '../../src/features/admin/membership/CancelMembershipModal.jsx';
-import membershipAdminApi from '../../src/features/admin/services/membershipAdminApi.js';
-import adminApi from '../../src/features/admin/services/adminApi.js';
+import MembershipSubscriptionsPage from '../../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
+import MembershipSubscriptionDetailPage from '../../../src/features/admin/membership/MembershipSubscriptionDetailPage.jsx';
+import GrantMembershipModal from '../../../src/features/admin/membership/GrantMembershipModal.jsx';
+import CancelMembershipModal from '../../../src/features/admin/membership/CancelMembershipModal.jsx';
+import membershipAdminApi from '../../../src/features/admin/services/membershipAdminApi.js';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
 
-vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/membershipAdminApi.js', () => ({
   default: {
     getSubscriptions: vi.fn(),
     getSubscriptionById: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => ({
   },
 }));
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getAccounts: vi.fn(),
   },

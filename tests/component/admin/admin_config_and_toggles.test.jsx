@@ -2,19 +2,19 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ConfigPage from '../../src/features/admin/pages/ConfigPage.jsx';
-import ViolationWordsPage from '../../src/features/admin/pages/ViolationWordsPage.jsx';
-import ReceiptClauseTemplatesPage from '../../src/features/admin/pages/ReceiptClauseTemplatesPage.jsx';
-import VoucherTemplatesPage from '../../src/features/admin/membership/VoucherTemplatesPage.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
-import violationWordAdminApi from '../../src/features/admin/services/violationWordAdminApi.js';
-import receiptClauseAdminApi from '../../src/features/admin/services/receiptClauseAdminApi.js';
-import { membershipAdminApi } from '../../src/features/admin/services/membershipAdminApi.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import ConfigPage from '../../../src/features/admin/pages/ConfigPage.jsx';
+import ViolationWordsPage from '../../../src/features/admin/pages/ViolationWordsPage.jsx';
+import ReceiptClauseTemplatesPage from '../../../src/features/admin/pages/ReceiptClauseTemplatesPage.jsx';
+import VoucherTemplatesPage from '../../../src/features/admin/membership/VoucherTemplatesPage.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
+import violationWordAdminApi from '../../../src/features/admin/services/violationWordAdminApi.js';
+import receiptClauseAdminApi from '../../../src/features/admin/services/receiptClauseAdminApi.js';
+import { membershipAdminApi } from '../../../src/features/admin/services/membershipAdminApi.js';
 
 const { onLogAction } = vi.hoisted(() => ({ onLogAction: vi.fn() }));
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ user: { fullName: 'Quản trị viên' } }),
 }));
 
@@ -26,14 +26,14 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getConfigs: vi.fn(),
     updateConfig: vi.fn(),
   },
 }));
 
-vi.mock('../../src/features/admin/services/violationWordAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/violationWordAdminApi.js', () => ({
   default: {
     search: vi.fn(),
     toggle: vi.fn(),
@@ -43,7 +43,7 @@ vi.mock('../../src/features/admin/services/violationWordAdminApi.js', () => ({
   },
 }));
 
-vi.mock('../../src/features/admin/services/receiptClauseAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/receiptClauseAdminApi.js', () => ({
   default: {
     list: vi.fn(),
     toggle: vi.fn(),
@@ -53,7 +53,7 @@ vi.mock('../../src/features/admin/services/receiptClauseAdminApi.js', () => ({
   },
 }));
 
-vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/membershipAdminApi.js', () => ({
   membershipAdminApi: {
     getVoucherTemplates: vi.fn(),
     deactivateVoucherTemplate: vi.fn(),

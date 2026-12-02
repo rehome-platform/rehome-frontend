@@ -2,9 +2,9 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ReceiptClauseTemplatesPage from '../../src/features/admin/pages/ReceiptClauseTemplatesPage.jsx';
-import receiptClauseAdminApi from '../../src/features/admin/services/receiptClauseAdminApi.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import ReceiptClauseTemplatesPage from '../../../src/features/admin/pages/ReceiptClauseTemplatesPage.jsx';
+import receiptClauseAdminApi from '../../../src/features/admin/services/receiptClauseAdminApi.js';
 
 function wrap(ui) {
   return (

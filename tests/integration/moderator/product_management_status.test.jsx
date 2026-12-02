@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
 import {
   PRODUCT_STATUS_LABELS,
   PRODUCT_STATUS_FALLBACK,
@@ -15,14 +15,14 @@ import {
   productStatusLabelByKey,
   resolveProductStatusLabel,
   warehouseReasonOf,
-} from '../../src/constants/productStatus.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import { WORK_TYPES } from '../../src/features/moderator/pages/ConsignmentQueuePage.config.js';
-import { QUEUE_TYPE_LABELS } from '../../src/features/moderator/models/queueModel.js';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import AuthContext from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+} from '../../../src/constants/productStatus.js';
+import { inventoryService } from '../../../src/features/moderator/services/inventoryApi.js';
+import WarehouseInventoryPage from '../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import { WORK_TYPES } from '../../../src/features/moderator/pages/ConsignmentQueuePage.config.js';
+import { QUEUE_TYPE_LABELS } from '../../../src/features/moderator/models/queueModel.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import AuthContext from '../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));

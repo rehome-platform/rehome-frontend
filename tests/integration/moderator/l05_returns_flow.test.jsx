@@ -4,12 +4,12 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { it, expect, vi, describe, beforeAll, afterAll, beforeEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import ReturnProcessingPage from '../../src/features/moderator/pages/ReturnProcessingPage.jsx';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { resetModeratorMockData, moderatorMockData } from '../../src/features/moderator/services/moderatorMockData.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import ReturnProcessingPage from '../../../src/features/moderator/pages/ReturnProcessingPage.jsx';
+import { returnService } from '../../../src/features/moderator/services/returnApi.js';
+import { resetModeratorMockData, moderatorMockData } from '../../../src/features/moderator/services/moderatorMockData.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-01', accountId: 'mod-01', warehouseId: 'wh-main', role: 'moderator' },
     isAuthenticated: true,

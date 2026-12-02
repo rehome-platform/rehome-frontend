@@ -2,18 +2,18 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { it, expect, vi, beforeEach, afterAll } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { PackingDetail } from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
-import { orderFixture } from './fixtures.js';
-import { phase4Contract } from '../../src/features/moderator/config/packingContract.js';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { PackingDetail } from '../../../../src/features/moderator/pages/PackingOrdersPage.jsx';
+import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
+import { orderFixture } from '../../../support/fixtures/packingFixtures.js';
+import { phase4Contract } from '../../../../src/features/moderator/config/packingContract.js';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
 const original = structuredClone(phase4Contract);
 beforeEach(() => {
   phase4Contract.revision = 'test-only'; phase4Contract.gates.scan = true; phase4Contract.gates.shipment = true;
 });
 afterAll(() => Object.assign(phase4Contract, original));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({
   user: { id: 'mod-a', warehouseId: 'warehouse-a' }, isAuthenticated: true,
 }) }));
 function mount(orderId = 'o1') {

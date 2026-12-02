@@ -3,13 +3,13 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import Button from '../../src/components/common/Button.jsx';
-import Badge from '../../src/components/common/Badge.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import Button from '../../../../src/components/common/Button.jsx';
+import Badge from '../../../../src/components/common/Badge.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a' },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import ComparisonBadge from '../../src/features/admin/components/ComparisonBadge.jsx';
+import ComparisonBadge from '../../../src/features/admin/components/ComparisonBadge.jsx';
 
 describe('ComparisonBadge', () => {
   it('renders nothing when there is no previous-period label ("Toàn thời gian")', () => {

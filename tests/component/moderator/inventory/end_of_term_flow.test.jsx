@@ -3,16 +3,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import { inventoryService, counterService, endTermService } from '../../src/features/moderator/services/warehouseApi.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import { inventoryService, counterService, endTermService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho A' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 
 describe('Luồng Hết hạn 3 kỳ (TK-02 & BG-01)', () => {
   beforeEach(() => {

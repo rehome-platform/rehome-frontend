@@ -36,39 +36,39 @@ const {
   },
 }));
 
-vi.mock('../../src/context/ToastContext.jsx', () => ({
+vi.mock('../../../../src/context/ToastContext.jsx', () => ({
   useToast: () => mockToast,
 }));
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-1', role: 'MODERATOR', warehouseId: 'wh-1', fullName: 'Mod A' },
     isAuthenticated: true,
   }),
 }));
 
-vi.mock('../../src/features/moderator/services/donationApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/donationApi.js', () => ({
   CAMPAIGN_STATUS_LABELS: { OPEN: 'Đang diễn ra', ACTIVE: 'Đang diễn ra' },
   isCampaignActive: (c) => Boolean(c && c.status === 'OPEN' && !c.organizationLocked),
   donationService: mockDonationService,
 }));
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../../src/features/admin/services/adminApi.js', () => ({
   default: mockAdminApi,
 }));
 
-vi.mock('../../src/features/moderator/services/violationReportApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/violationReportApi.js', () => ({
   violationReportService: mockViolationReportService,
 }));
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 
-import DonationsPage from '../../src/features/moderator/pages/DonationsPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import AdminAccountsView from '../../src/features/admin/components/AdminAccountsView.jsx';
-import ViolationReportsPage from '../../src/features/moderator/pages/ViolationReportsPage.jsx';
+import DonationsPage from '../../../../src/features/moderator/pages/DonationsPage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import AdminAccountsView from '../../../../src/features/admin/components/AdminAccountsView.jsx';
+import ViolationReportsPage from '../../../../src/features/moderator/pages/ViolationReportsPage.jsx';
 
 describe('Donation ON_HOLD & Org Lock Review Flows', () => {
   beforeEach(() => {

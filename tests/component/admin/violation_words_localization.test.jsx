@@ -2,8 +2,8 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ToastContainer from '../../src/components/common/ToastContainer.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import ToastContainer from '../../../src/components/common/ToastContainer.jsx';
 import ViolationWordsPage, {
   ACTION_LABELS,
   CATEGORY_LABELS,
@@ -11,9 +11,9 @@ import ViolationWordsPage, {
   formatViolationAction,
   formatViolationCategory,
   formatViolationSeverity,
-} from '../../src/features/admin/pages/ViolationWordsPage.jsx';
-import ViolationWordModal from '../../src/features/admin/pages/ViolationWordModal.jsx';
-import violationWordAdminApi from '../../src/features/admin/services/violationWordAdminApi.js';
+} from '../../../src/features/admin/pages/ViolationWordsPage.jsx';
+import ViolationWordModal from '../../../src/features/admin/pages/ViolationWordModal.jsx';
+import violationWordAdminApi from '../../../src/features/admin/services/violationWordAdminApi.js';
 
 function wrap(ui) {
   return (

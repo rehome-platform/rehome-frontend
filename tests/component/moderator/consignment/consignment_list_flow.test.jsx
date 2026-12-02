@@ -2,19 +2,19 @@ import React, { StrictMode } from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 import {
   consignmentService,
   queueService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import ConsignmentListPage from '../../src/features/moderator/pages/ConsignmentListPage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
+import ConsignmentListPage from '../../../../src/features/moderator/pages/ConsignmentListPage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho Quận 7' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 
 function Wrapper({ children }) {
   return (

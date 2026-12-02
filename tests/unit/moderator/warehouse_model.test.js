@@ -23,7 +23,7 @@ import {
   validateCatalogInput,
   validatePartnerName,
   validMoney,
-} from '../../src/features/moderator/models/warehouseModel.js';
+} from '../../../src/features/moderator/models/warehouseModel.js';
 
 describe('Phase 2 boundary rules', () => {
   it('accepts empty 204 and both supported envelopes without losing false values', () => {
@@ -325,14 +325,14 @@ describe('Phase 2 boundary rules', () => {
 
   describe('warehouseTime formatting', () => {
     it('formats server timestamps in Vietnam even when the browser timezone differs', async () => {
-      const { warehouseDateTime } = await import('../../src/features/moderator/models/warehouseTime.js');
+      const { warehouseDateTime } = await import('../../../src/features/moderator/models/warehouseTime.js');
       const value = warehouseDateTime('2026-11-14T01:05:00Z');
       expect(value).toContain('08:05');
       expect(value).toContain('14/11/26');
     });
 
     it('preserves zero and uses a missing state instead of sample waiting times', async () => {
-      const { warehouseDateTime, waitingDuration } = await import('../../src/features/moderator/models/warehouseTime.js');
+      const { warehouseDateTime, waitingDuration } = await import('../../../src/features/moderator/models/warehouseTime.js');
       expect(waitingDuration(0)).toBe('0 phút');
       expect(waitingDuration(125)).toBe('2 giờ 5 phút');
       expect(waitingDuration(null)).toBe('Chưa có thông tin');

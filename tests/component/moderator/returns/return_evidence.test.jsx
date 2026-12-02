@@ -2,15 +2,15 @@ import React from 'react';
 import { act, render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { useReturnProcessing } from '../../src/features/moderator/hooks/useReturnProcessing.jsx';
-import { returnService, mapReturnItem } from '../../src/features/moderator/services/returnApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
+import { useReturnProcessing } from '../../../../src/features/moderator/hooks/useReturnProcessing.jsx';
+import { returnService, mapReturnItem } from '../../../../src/features/moderator/services/returnApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
 import {
   ReturnInspectionProduct,
   ReturnCompareDialog,
   DegradedCaseModal,
-} from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { ReturnEvidence, ReturnPhotoComparison } from '../../src/features/moderator/components/returns/ReturnEvidence.jsx';
+} from '../../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { ReturnEvidence, ReturnPhotoComparison } from '../../../../src/features/moderator/components/returns/ReturnEvidence.jsx';
 import { within } from '@testing-library/react';
 
 const item = { id: 'ret-1', code: 'YC-1', status: 'RECEIVED_INSPECT', itemName: 'Actual item', stockInPhotos: [], buyerPhotos: [] };

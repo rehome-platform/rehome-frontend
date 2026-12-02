@@ -2,31 +2,31 @@ import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ImageLightbox from '../../src/components/common/ImageLightbox.jsx';
-import Modal from '../../src/components/common/Modal.jsx';
-import { Photos } from '../../src/features/moderator/components/WarehouseUi.jsx';
-import { ConsignmentPhotoViewer } from '../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
-import ProductEditModal from '../../src/features/moderator/components/ProductEditModal.jsx';
-import DonationsPage from '../../src/features/moderator/pages/DonationsPage.jsx';
-import WarehouseInboxPage from '../../src/features/moderator/pages/WarehouseInboxPage.jsx';
-import ViolationReportsPage from '../../src/features/moderator/pages/ViolationReportsPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { donationService } from '../../src/features/moderator/services/donationApi.js';
-import { warehouseInboxService } from '../../src/features/moderator/services/warehouseInboxApi.js';
-import { violationReportService } from '../../src/features/moderator/services/violationReportApi.js';
+import ImageLightbox from '../../../src/components/common/ImageLightbox.jsx';
+import Modal from '../../../src/components/common/Modal.jsx';
+import { Photos } from '../../../src/features/moderator/components/WarehouseUi.jsx';
+import { ConsignmentPhotoViewer } from '../../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
+import ProductEditModal from '../../../src/features/moderator/components/ProductEditModal.jsx';
+import DonationsPage from '../../../src/features/moderator/pages/DonationsPage.jsx';
+import WarehouseInboxPage from '../../../src/features/moderator/pages/WarehouseInboxPage.jsx';
+import ViolationReportsPage from '../../../src/features/moderator/pages/ViolationReportsPage.jsx';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { donationService } from '../../../src/features/moderator/services/donationApi.js';
+import { warehouseInboxService } from '../../../src/features/moderator/services/warehouseInboxApi.js';
+import { violationReportService } from '../../../src/features/moderator/services/violationReportApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-1', name: 'Moderator 1', role: 'MODERATOR', warehouseId: 'wh-1' },
     isAuthenticated: true,
   }),
 }));
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="moderator-layout">{children}</div>,
 }));
 
-vi.mock('../../src/hooks/useWebSocket.js', () => ({
+vi.mock('../../../src/hooks/useWebSocket.js', () => ({
   useConversationTopic: vi.fn(),
 }));
 

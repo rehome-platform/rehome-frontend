@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
-import { WebSocketProvider } from '../../src/context/WebSocketContext.jsx';
+import { WebSocketProvider } from '../../../src/context/WebSocketContext.jsx';
 import {
   useWebSocket,
   useNotificationQueue,
   useConversationTopic,
-} from '../../src/hooks/useWebSocket.js';
+} from '../../../src/hooks/useWebSocket.js';
 
 describe('WebSocketContext and Hooks', () => {
   let mockService;

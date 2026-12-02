@@ -2,13 +2,13 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AdminFundLedgerSection from '../../src/features/admin/components/AdminFundLedgerSection.jsx';
-import AdminFundLedgerPage from '../../src/features/admin/pages/AdminFundLedgerPage.jsx';
-import AdminSidebar from '../../src/features/admin/components/AdminSidebar.jsx';
-import AdminHeader from '../../src/features/admin/components/AdminHeader.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
+import AdminFundLedgerSection from '../../../src/features/admin/components/AdminFundLedgerSection.jsx';
+import AdminFundLedgerPage from '../../../src/features/admin/pages/AdminFundLedgerPage.jsx';
+import AdminSidebar from '../../../src/features/admin/components/AdminSidebar.jsx';
+import AdminHeader from '../../../src/features/admin/components/AdminHeader.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     loading: false,
@@ -17,7 +17,7 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
   }),
 }));
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getFundLedger: vi.fn(),
   },

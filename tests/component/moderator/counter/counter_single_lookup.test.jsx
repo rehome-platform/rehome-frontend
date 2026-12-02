@@ -2,19 +2,19 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import { counterService } from '../../src/features/moderator/services/warehouseApi.js';
-import { detectLookupKind } from '../../src/features/moderator/hooks/useCounter.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import { counterService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { detectLookupKind } from '../../../../src/features/moderator/hooks/useCounter.jsx';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho A' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 
-vi.mock('../../src/features/moderator/services/warehouseApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/warehouseApi.js', () => ({
   counterService: {
     lookup: vi.fn(),
     confirm: vi.fn(),

@@ -4,17 +4,17 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import ReturnShipBackDetailPage from '../../src/features/moderator/pages/ReturnShipBackDetailPage.jsx';
-import { ReturnReviewDecision } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { mapReturnItem } from '../../src/features/moderator/services/returnApi.js';
-import ConfigPage from '../../src/features/admin/pages/ConfigPage.jsx';
-import AdminDashboardPage from '../../src/features/admin/pages/AdminDashboardPage.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import ConsignmentQueuePage from '../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import ReturnShipBackDetailPage from '../../../src/features/moderator/pages/ReturnShipBackDetailPage.jsx';
+import { ReturnReviewDecision } from '../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { mapReturnItem } from '../../../src/features/moderator/services/returnApi.js';
+import ConfigPage from '../../../src/features/admin/pages/ConfigPage.jsx';
+import AdminDashboardPage from '../../../src/features/admin/pages/AdminDashboardPage.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-01', accountId: 'mod-01', warehouseId: 'wh-main', role: 'moderator', fullName: 'Mod A' },
     isAuthenticated: true,

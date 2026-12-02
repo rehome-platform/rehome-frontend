@@ -4,22 +4,22 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
-import Header from '../../src/components/header.jsx';
-import ModeratorLayout from '../../src/layouts/ModeratorLayout.jsx';
-import AdminHeader from '../../src/features/admin/components/AdminHeader.jsx';
-import App from '../../src/App.jsx';
+import Header from '../../../src/components/header.jsx';
+import ModeratorLayout from '../../../src/layouts/ModeratorLayout.jsx';
+import AdminHeader from '../../../src/features/admin/components/AdminHeader.jsx';
+import App from '../../../src/App.jsx';
 
-import NotificationContext, { NotificationProvider, useNotification } from '../../src/context/NotificationContext.jsx';
-import AuthContext from '../../src/context/AuthContext.jsx';
-import baseApi from '../../src/services/baseApi.js';
+import NotificationContext, { NotificationProvider, useNotification } from '../../../src/context/NotificationContext.jsx';
+import AuthContext from '../../../src/context/AuthContext.jsx';
+import baseApi from '../../../src/services/baseApi.js';
 
 // Mock AppRouter to isolate App root layout testing
-vi.mock('../../src/routes/AppRouter.jsx', () => ({
+vi.mock('../../../src/routes/AppRouter.jsx', () => ({
   default: () => <div data-testid="mock-app-router">Mock App Router</div>,
 }));
 
 // Mock WebSocket context/client to prevent real WS connections in tests
-vi.mock('../../src/services/websocket.js', () => ({
+vi.mock('../../../src/services/websocket.js', () => ({
   default: {
     connect: vi.fn(),
     disconnect: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock('../../src/services/websocket.js', () => ({
 }));
 
 // Mock notification API
-vi.mock('../../src/api/notificationApi.js', () => ({
+vi.mock('../../../src/api/notificationApi.js', () => ({
   getNotifications: vi.fn().mockResolvedValue({
     data: {
       data: [],

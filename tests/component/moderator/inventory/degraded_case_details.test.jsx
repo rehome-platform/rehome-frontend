@@ -1,13 +1,13 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import DegradedCaseDetails from '../../src/features/moderator/components/DegradedCaseDetails.jsx';
-import { latestDegradedCase, degradedCaseLabel } from '../../src/features/moderator/models/degradedCaseModel.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import DegradedCaseDetails from '../../../../src/features/moderator/components/DegradedCaseDetails.jsx';
+import { latestDegradedCase, degradedCaseLabel } from '../../../../src/features/moderator/models/degradedCaseModel.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { id: 'mod-1', warehouseId: 'wh-1' }, isAuthenticated: true }) }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { id: 'mod-1', warehouseId: 'wh-1' }, isAuthenticated: true }) }));
 const pending = { id: 'case-1', productId: 'product-1', productName: 'Actual product', photos: ['https://photos.test/a'], moderatorNote: 'Actual note', compensationAmount: 0, degradedCompensationRate: 0.4, receivedAt: '2026-11-11T10:00:00Z', decisionDeadline: '2026-12-11T10:00:00Z', status: 'PENDING_DECISION', decision: null, paidAmount: null };
 const wrapper = ({ children }) => <Phase2Provider>{children}</Phase2Provider>;
 beforeEach(() => {

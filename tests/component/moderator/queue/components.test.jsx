@@ -7,7 +7,7 @@ import {
   Phase2Provider,
   usePhase2,
   useResource,
-} from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+} from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 import {
   counterService,
   consignmentService,
@@ -16,26 +16,26 @@ import {
   queueService,
   endTermService,
   orgVerificationService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import ConsignmentDetailPage from '../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
-import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import CategoryBrandPage from '../../src/features/moderator/pages/CategoryBrandPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
-import CatalogEditor from '../../src/features/moderator/components/CatalogEditor.jsx';
-import ReceiptPanel from '../../src/features/moderator/components/ReceiptPanel.jsx';
-import StockInForm from '../../src/features/moderator/components/StockInForm.jsx';
-import BarcodePrintModal from '../../src/features/moderator/components/BarcodePrintModal.jsx';
-import Modal from '../../src/components/common/Modal.jsx';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import ConsignmentDetailPage from '../../../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
+import WarehouseInventoryPage from '../../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import CategoryBrandPage from '../../../../src/features/moderator/pages/CategoryBrandPage.jsx';
+import EndOfTermPage from '../../../../src/features/moderator/pages/EndOfTermPage.jsx';
+import CatalogEditor from '../../../../src/features/moderator/components/CatalogEditor.jsx';
+import ReceiptPanel from '../../../../src/features/moderator/components/ReceiptPanel.jsx';
+import StockInForm from '../../../../src/features/moderator/components/StockInForm.jsx';
+import BarcodePrintModal from '../../../../src/features/moderator/components/BarcodePrintModal.jsx';
+import Modal from '../../../../src/components/common/Modal.jsx';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho A' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 function Wrapper({ children }) {
   return (
     <StrictMode>

@@ -6,21 +6,21 @@ import {
   normalizeError,
   Phase2Error,
   QUEUE_ALREADY_CLAIMED_MESSAGE,
-} from '../../src/features/moderator/models/warehouseModel.js';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import ReConsignNegotiationPage from '../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
-import ReturnProcessingPage from '../../src/features/moderator/pages/ReturnProcessingPage.jsx';
-import { queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { endTermService } from '../../src/features/moderator/services/endTermApi.js';
-import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ToastContainer from '../../src/components/common/ToastContainer.jsx';
+} from '../../../../src/features/moderator/models/warehouseModel.js';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import ReConsignNegotiationPage from '../../../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
+import ReturnProcessingPage from '../../../../src/features/moderator/pages/ReturnProcessingPage.jsx';
+import { queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { endTermService } from '../../../../src/features/moderator/services/endTermApi.js';
+import { consignmentService } from '../../../../src/features/moderator/services/consignmentApi.js';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import ToastContainer from '../../../../src/components/common/ToastContainer.jsx';
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="mod-layout">{children}</div>,
 }));
 

@@ -2,14 +2,14 @@ import React from 'react';
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { inventoryService, queueService, skuLabelService } from '../../src/features/moderator/services/warehouseApi.js';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import ConsignmentPrintQueuePage from '../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
-import { ConsignmentSummary } from '../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
-import { QueueClaimDialog, QueueReleaseDialog } from '../../src/features/moderator/components/queue/QueueSections.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { inventoryService, queueService, skuLabelService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import ConsignmentPrintQueuePage from '../../../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
+import { ConsignmentSummary } from '../../../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
+import { QueueClaimDialog, QueueReleaseDialog } from '../../../../src/features/moderator/components/queue/QueueSections.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ isAuthenticated: true, user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a' } }),
 }));
 

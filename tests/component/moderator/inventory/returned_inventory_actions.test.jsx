@@ -2,12 +2,12 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import { inventoryService } from '../../src/features/moderator/services/warehouseApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import WarehouseInventoryPage from '../../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import { inventoryService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
 
 function renderWithAuth(ui, initialEntry = '/moderator/inventory') {
   return render(

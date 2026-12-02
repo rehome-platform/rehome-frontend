@@ -4,12 +4,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL } from '../../src/configs/api.config.js';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import AdminBanProposalsView from '../../src/features/admin/components/AdminBanProposalsView.jsx';
-import AdminAccountsPage from '../../src/features/admin/pages/AdminAccountsPage.jsx';
+import { API_BASE_URL } from '../../../src/configs/api.config.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import AdminBanProposalsView from '../../../src/features/admin/components/AdminBanProposalsView.jsx';
+import AdminAccountsPage from '../../../src/features/admin/pages/AdminAccountsPage.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'admin-1', fullName: 'Quản trị viên', email: 'admin@rehome.vn', role: 'admin' },
     isAuthenticated: true,

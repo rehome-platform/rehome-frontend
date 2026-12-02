@@ -3,19 +3,19 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import { inventoryService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import { inventoryService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
 import {
   ALL_QUEUE_CACHE_KEY,
   isQueueItemOverdue,
   queueItemMeta,
   queueListCacheKey,
-} from '../../src/features/moderator/models/queueModel.js';
+} from '../../../../src/features/moderator/models/queueModel.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-a', role: 'moderator', warehouseId: 'warehouse-a', warehouseName: 'Kho Q7' },

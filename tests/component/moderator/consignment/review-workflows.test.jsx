@@ -2,14 +2,14 @@ import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useReturnProcessing } from '../../src/features/moderator/hooks/useReturnProcessing.jsx';
-import { useOrgVerification } from '../../src/features/moderator/hooks/useOrgVerification.jsx';
-import { VerificationChecklist } from '../../src/features/moderator/components/verification/VerificationSections.jsx';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { orgVerificationService } from '../../src/features/moderator/services/orgVerificationApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
+import { useReturnProcessing } from '../../../../src/features/moderator/hooks/useReturnProcessing.jsx';
+import { useOrgVerification } from '../../../../src/features/moderator/hooks/useOrgVerification.jsx';
+import { VerificationChecklist } from '../../../../src/features/moderator/components/verification/VerificationSections.jsx';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { orgVerificationService } from '../../../../src/features/moderator/services/orgVerificationApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
 
-vi.mock('../../src/features/moderator/services/returnApi.js', async (importOriginal) => {
+vi.mock('../../../../src/features/moderator/services/returnApi.js', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -22,13 +22,13 @@ vi.mock('../../src/features/moderator/services/returnApi.js', async (importOrigi
   };
 });
 
-vi.mock('../../src/features/moderator/services/inventoryApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/inventoryApi.js', () => ({
   inventoryService: {
     upload: vi.fn().mockResolvedValue({ url: 'https://photos.test/ev.jpg' }),
   },
 }));
 
-vi.mock('../../src/features/moderator/services/orgVerificationApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/orgVerificationApi.js', () => ({
   orgVerificationService: {
     getQueue: vi.fn(), getLegalChanges: vi.fn(), approveOrg: vi.fn(), rejectOrg: vi.fn(),
     approveLegalChange: vi.fn(), getOrgDetail: vi.fn(), getExistingOrganizations: vi.fn(),

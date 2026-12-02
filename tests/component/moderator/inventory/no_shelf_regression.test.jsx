@@ -8,28 +8,28 @@ import {
   inventoryResult,
   inventoryDetail,
   productPayload,
-} from '../../src/features/moderator/models/inventoryApiModel.js';
+} from '../../../../src/features/moderator/models/inventoryApiModel.js';
 import {
   normalizeUnclaimedItem,
   filterUnclaimedItems,
-} from '../../src/features/moderator/models/endTermModel.js';
-import { normalizePackingOrder } from '../../src/features/moderator/models/packingModel.js';
-import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
-import StockInForm from '../../src/features/moderator/components/StockInForm.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+} from '../../../../src/features/moderator/models/endTermModel.js';
+import { normalizePackingOrder } from '../../../../src/features/moderator/models/packingModel.js';
+import WarehouseInventoryPage from '../../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import EndOfTermPage from '../../../../src/features/moderator/pages/EndOfTermPage.jsx';
+import StockInForm from '../../../../src/features/moderator/components/StockInForm.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 import {
   catalogService,
   consignmentService,
   endTermService,
   inventoryService,
-} from '../../src/features/moderator/services/warehouseApi.js';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho A' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 
 function Wrapper({ children }) {
   return (

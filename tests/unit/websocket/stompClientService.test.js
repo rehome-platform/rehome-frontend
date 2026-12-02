@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { MockStompSocket } from './mockStompBroker.js';
-import { StompClientService } from '../../src/services/stompClientService.js';
+import { MockStompSocket } from '../../support/mocks/mockStompBroker.js';
+import { StompClientService } from '../../../src/services/stompClientService.js';
 
 describe('StompClientService', () => {
   let token = 'initial-jwt-token';

@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { render, screen, fireEvent } from '@testing-library/react';
-import TableActionButton from '../../src/components/common/TableActionButton.jsx';
+import TableActionButton from '../../../src/components/common/TableActionButton.jsx';
 
 describe('TableActionButton', () => {
   it('renders standardized view, edit, and delete presets with icons and invokes onClick', () => {

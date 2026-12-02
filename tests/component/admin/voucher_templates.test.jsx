@@ -1,10 +1,10 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import VoucherTemplatesPage from '../../src/features/admin/membership/VoucherTemplatesPage.jsx';
-import { membershipAdminApi } from '../../src/features/admin/services/membershipAdminApi.js';
+import VoucherTemplatesPage from '../../../src/features/admin/membership/VoucherTemplatesPage.jsx';
+import { membershipAdminApi } from '../../../src/features/admin/services/membershipAdminApi.js';
 
-vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/membershipAdminApi.js', () => ({
   membershipAdminApi: {
     getVoucherTemplates: vi.fn(),
     createVoucherTemplate: vi.fn(),

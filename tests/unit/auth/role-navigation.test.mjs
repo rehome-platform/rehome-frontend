@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
-import * as roleConfig from '../src/configs/role.config.js';
-import * as roleLabels from '../src/constants/roleLabels.js';
+import * as roleConfig from '../../../src/configs/role.config.js';
+import * as roleLabels from '../../../src/constants/roleLabels.js';
 
 // Component logic tests with mocked React hooks, authentication and router.
 // These do not simulate browser rendering, real login, or backend authorization.
@@ -27,7 +27,7 @@ function harness(file, role = 'admin', authenticated = true) {
     useRef: initial => ({ current: initial }), useEffect() { },
   };
   const module = { exports: {} };
-  const source = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../../src/' + file, import.meta.url), 'utf8');
   vm.runInNewContext(transformSync(source, { loader: 'jsx', format: 'cjs' }).code, {
     module, exports: module.exports,
     require(name) {
@@ -42,7 +42,7 @@ function harness(file, role = 'admin', authenticated = true) {
       if (name.includes('roleLabels')) return roleLabels;
       if (name.includes('UserAccountDropdown')) {
         const subMod = { exports: {} };
-        const subSrc = readFileSync(new URL('../src/components/common/UserAccountDropdown.jsx', import.meta.url), 'utf8');
+        const subSrc = readFileSync(new URL('../../../src/components/common/UserAccountDropdown.jsx', import.meta.url), 'utf8');
         vm.runInNewContext(transformSync(subSrc, { loader: 'jsx', format: 'cjs' }).code, {
           module: subMod, exports: subMod.exports,
           require(subName) {

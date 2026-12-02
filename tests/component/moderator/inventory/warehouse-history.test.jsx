@@ -2,14 +2,14 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import { WarehouseHistoryTabs } from '../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
-import { warehouseHistoryService } from '../../src/features/moderator/services/warehouseHistoryApi.js';
-import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
-import baseApi from '../../src/services/baseApi.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({
+import { WarehouseHistoryTabs } from '../../../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
+import { warehouseHistoryService } from '../../../../src/features/moderator/services/warehouseHistoryApi.js';
+import { consignmentService } from '../../../../src/features/moderator/services/consignmentApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
+import baseApi from '../../../../src/services/baseApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({
   user: { id: 'mod', warehouseId: 'warehouse-a' }, isAuthenticated: true,
 }) }));
 

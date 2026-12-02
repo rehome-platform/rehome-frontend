@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const projectRoot = fileURLToPath(new URL('../', import.meta.url));
+const projectRoot = fileURLToPath(new URL('../../../', import.meta.url));
 process.chdir(projectRoot);
 const out = path.resolve(projectRoot, '../tmp/l02-qa');
 await mkdir(out, { recursive: true });

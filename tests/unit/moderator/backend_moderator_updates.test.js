@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { queueService } from '../../src/features/moderator/services/queueApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { warehouseInboxService } from '../../src/features/moderator/services/warehouseInboxApi.js';
-import { orgVerificationService } from '../../src/features/moderator/services/orgVerificationApi.js';
-import { callBackend } from '../../src/features/moderator/services/warehouseTransport.js';
-import { catalogService } from '../../src/features/moderator/services/catalogApi.js';
+import { queueService } from '../../../src/features/moderator/services/queueApi.js';
+import { returnService } from '../../../src/features/moderator/services/returnApi.js';
+import { warehouseInboxService } from '../../../src/features/moderator/services/warehouseInboxApi.js';
+import { orgVerificationService } from '../../../src/features/moderator/services/orgVerificationApi.js';
+import { callBackend } from '../../../src/features/moderator/services/warehouseTransport.js';
+import { catalogService } from '../../../src/features/moderator/services/catalogApi.js';
 
-vi.mock('../../src/features/moderator/services/warehouseTransport.js', () => ({ callBackend: vi.fn() }));
+vi.mock('../../../src/features/moderator/services/warehouseTransport.js', () => ({ callBackend: vi.fn() }));
 beforeEach(() => vi.clearAllMocks());
 
 describe('updated Moderator backend contracts', () => {

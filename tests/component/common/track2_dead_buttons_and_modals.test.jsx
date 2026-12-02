@@ -2,15 +2,15 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import baseApi from '../../src/services/baseApi.js';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import { AuthProvider, useAuth } from '../../src/context/AuthContext.jsx';
-import { PackingShipmentPanel, PackingScanPanel } from '../../src/features/moderator/components/packing/PackingDetailSections.jsx';
-import { PackingWrongItemModal } from '../../src/features/moderator/components/packing/PackingWrongItemModal.jsx';
-import { ReturnInspectionVerdict } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { VerificationLegalChanges } from '../../src/features/moderator/components/verification/VerificationSections.jsx';
-import orgVerificationService from '../../src/features/moderator/services/orgVerificationApi.js';
+import baseApi from '../../../src/services/baseApi.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import { AuthProvider, useAuth } from '../../../src/context/AuthContext.jsx';
+import { PackingShipmentPanel, PackingScanPanel } from '../../../src/features/moderator/components/packing/PackingDetailSections.jsx';
+import { PackingWrongItemModal } from '../../../src/features/moderator/components/packing/PackingWrongItemModal.jsx';
+import { ReturnInspectionVerdict } from '../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { returnService } from '../../../src/features/moderator/services/returnApi.js';
+import { VerificationLegalChanges } from '../../../src/features/moderator/components/verification/VerificationSections.jsx';
+import orgVerificationService from '../../../src/features/moderator/services/orgVerificationApi.js';
 
 describe('Track 2: Dead buttons, mock data removal, and modals', () => {
   beforeEach(() => {

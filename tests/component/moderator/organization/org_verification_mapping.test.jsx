@@ -7,9 +7,9 @@ import {
   VerificationDocuments,
   VerificationChecklist,
   VerificationLegalChanges,
-} from '../../src/features/moderator/components/verification/VerificationSections.jsx';
-import { useOrgVerification } from '../../src/features/moderator/hooks/useOrgVerification.jsx';
-import orgVerificationService from '../../src/features/moderator/services/orgVerificationApi.js';
+} from '../../../../src/features/moderator/components/verification/VerificationSections.jsx';
+import { useOrgVerification } from '../../../../src/features/moderator/hooks/useOrgVerification.jsx';
+import orgVerificationService from '../../../../src/features/moderator/services/orgVerificationApi.js';
 
 describe('Organization Verification Data Mapping & Design Tokens', () => {
   const mockQueue = [

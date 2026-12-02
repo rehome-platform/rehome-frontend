@@ -1,10 +1,10 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import AdminRevenueReportView from '../../src/features/admin/components/AdminRevenueReportView.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
+import AdminRevenueReportView from '../../../src/features/admin/components/AdminRevenueReportView.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getRevenueItems: vi.fn(),
   },

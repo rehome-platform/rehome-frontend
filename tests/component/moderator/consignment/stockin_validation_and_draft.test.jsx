@@ -3,16 +3,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import StockInForm, { buildStockInDraftKey } from '../../src/features/moderator/components/StockInForm.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import StockInForm, { buildStockInDraftKey } from '../../../../src/features/moderator/components/StockInForm.jsx';
 import {
   catalogService,
   consignmentService,
   inventoryService,
-} from '../../src/features/moderator/services/warehouseApi.js';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-draft-1', accountId: 'mod-draft-1', role: 'MODERATOR', warehouseId: 'wh-q7' },

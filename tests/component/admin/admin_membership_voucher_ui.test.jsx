@@ -2,13 +2,13 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import VoucherTemplatesPage from '../../src/features/admin/membership/VoucherTemplatesPage.jsx';
-import MembershipSubscriptionsPage from '../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
-import MembershipPlansPage from '../../src/features/admin/membership/MembershipPlansPage.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import VoucherTemplatesPage from '../../../src/features/admin/membership/VoucherTemplatesPage.jsx';
+import MembershipSubscriptionsPage from '../../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
+import MembershipPlansPage from '../../../src/features/admin/membership/MembershipPlansPage.jsx';
 import membershipAdminApiDefault, {
   membershipAdminApi,
-} from '../../src/features/admin/services/membershipAdminApi.js';
+} from '../../../src/features/admin/services/membershipAdminApi.js';
 
 function wrap(ui, initialEntries = ['/admin']) {
   return (

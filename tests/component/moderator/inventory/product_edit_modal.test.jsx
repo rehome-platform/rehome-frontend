@@ -1,13 +1,13 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
-import { catalogService, inventoryService } from '../../src/features/moderator/services/warehouseApi.js';
-import baseApi from '../../src/services/baseApi.js';
-import ProductEditModal from '../../src/features/moderator/components/ProductEditModal.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
+import { catalogService, inventoryService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import baseApi from '../../../../src/services/baseApi.js';
+import ProductEditModal from '../../../../src/features/moderator/components/ProductEditModal.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ user: { id: 'mod-1', warehouseId: 'wh-1' }, isAuthenticated: true }),
 }));
 

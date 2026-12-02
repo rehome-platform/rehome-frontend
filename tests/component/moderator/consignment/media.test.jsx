@@ -3,14 +3,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { catalogService, consignmentService, inventoryService } from '../../src/features/moderator/services/warehouseApi.js';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
-import PhotoUpload from '../../src/features/moderator/components/PhotoUpload.jsx';
-import StockInForm from '../../src/features/moderator/components/StockInForm.jsx';
-import QRScannerModal from '../../src/components/QRScannerModal.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { catalogService, consignmentService, inventoryService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
+import PhotoUpload from '../../../../src/features/moderator/components/PhotoUpload.jsx';
+import StockInForm from '../../../../src/features/moderator/components/StockInForm.jsx';
+import QRScannerModal from '../../../../src/components/QRScannerModal.jsx';
 const userIdentity = { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a' };
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ user: userIdentity, isAuthenticated: true }),
 }));
 function Wrapper({ children }) {

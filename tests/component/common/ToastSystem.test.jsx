@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ToastProvider, useToast } from '../../src/context/ToastContext.jsx';
-import ToastContainer from '../../src/components/common/ToastContainer.jsx';
+import { ToastProvider, useToast } from '../../../src/context/ToastContext.jsx';
+import ToastContainer from '../../../src/components/common/ToastContainer.jsx';
 
 function TestConsumer() {
   const toast = useToast();

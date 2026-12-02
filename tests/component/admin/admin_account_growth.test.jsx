@@ -1,10 +1,10 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import AdminAccountGrowthChart from '../../src/features/admin/components/AdminAccountGrowthChart.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
+import AdminAccountGrowthChart from '../../../src/features/admin/components/AdminAccountGrowthChart.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getAccountGrowth: vi.fn(),
     getAccountGrowthTotal: vi.fn(),

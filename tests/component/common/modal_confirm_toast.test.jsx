@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Modal, ConfirmDialog, ToastContainer } from '../../src/components/common/index.js';
-import { ToastProvider, useToast } from '../../src/context/ToastContext.jsx';
+import { Modal, ConfirmDialog, ToastContainer } from '../../../src/components/common/index.js';
+import { ToastProvider, useToast } from '../../../src/context/ToastContext.jsx';
 
 describe('P0.1a: Safe Modal, ConfirmDialog, and Toast Stack/Positioning', () => {
   afterEach(() => {

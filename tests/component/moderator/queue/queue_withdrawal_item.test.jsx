@@ -2,22 +2,22 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import { WORK_TYPES } from '../../src/features/moderator/pages/ConsignmentQueuePage.config.js';
-import { QUEUE_TYPE_LABELS, taskTypeLabel } from '../../src/features/moderator/models/queueModel.js';
-import { CounterHandoverTask } from '../../src/features/moderator/components/counter/CounterHandoverTask.jsx';
-import { CounterHandoverDialog } from '../../src/features/moderator/components/counter/CounterSections.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { counterService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import { WORK_TYPES } from '../../../../src/features/moderator/pages/ConsignmentQueuePage.config.js';
+import { QUEUE_TYPE_LABELS, taskTypeLabel } from '../../../../src/features/moderator/models/queueModel.js';
+import { CounterHandoverTask } from '../../../../src/features/moderator/components/counter/CounterHandoverTask.jsx';
+import { CounterHandoverDialog } from '../../../../src/features/moderator/components/counter/CounterSections.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { counterService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-1', role: 'moderator', warehouseId: 'wh-1' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 
-vi.mock('../../src/features/moderator/services/warehouseApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/warehouseApi.js', () => ({
   queueService: {
     list: vi.fn().mockResolvedValue([
       {

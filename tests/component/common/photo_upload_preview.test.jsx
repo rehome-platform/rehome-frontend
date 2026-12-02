@@ -1,10 +1,10 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import PhotoUpload from '../../src/features/moderator/components/PhotoUpload.jsx';
+import PhotoUpload from '../../../src/features/moderator/components/PhotoUpload.jsx';
 
 // Mock inventoryService.upload
-vi.mock('../../src/features/moderator/services/warehouseApi.js', () => ({
+vi.mock('../../../src/features/moderator/services/warehouseApi.js', () => ({
   inventoryService: {
     upload: vi.fn().mockImplementation((file) =>
       Promise.resolve({ url: `https://fake.storage/${file.name}` })

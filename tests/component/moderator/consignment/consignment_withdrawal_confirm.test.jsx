@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ConsignmentReviewPanel } from '../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
-import { ConsignmentClaimBanner } from '../../src/features/moderator/components/consignment/ConsignmentNotices.jsx';
-import { WithdrawalCheckModal, QueueTaskDetailModal } from '../../src/features/moderator/components/queue/QueueSections.jsx';
-import { consignmentService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
+import { ConsignmentReviewPanel } from '../../../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
+import { ConsignmentClaimBanner } from '../../../../src/features/moderator/components/consignment/ConsignmentNotices.jsx';
+import { WithdrawalCheckModal, QueueTaskDetailModal } from '../../../../src/features/moderator/components/queue/QueueSections.jsx';
+import { consignmentService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
 
 function createMockResource() {
   const dataRef = { current: { id: 'form-101', status: 'PENDING' } };

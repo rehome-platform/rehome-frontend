@@ -2,14 +2,14 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import { counterService } from '../../src/features/moderator/services/warehouseApi.js';
-import { normalizeMemberTasks } from '../../src/features/moderator/models/warehouseModel.js';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import { counterService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { normalizeMemberTasks } from '../../../../src/features/moderator/models/warehouseModel.js';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="mod-layout">{children}</div>,
 }));
 

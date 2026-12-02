@@ -4,18 +4,18 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import ConsignmentPrintQueuePage from '../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
+import { API_BASE_URL } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import ConsignmentPrintQueuePage from '../../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-1', accountId: 'mod-1', role: 'MODERATOR', warehouseId: 'wh-1', warehouseName: 'Kho Q7' },
   }),
 }));
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 

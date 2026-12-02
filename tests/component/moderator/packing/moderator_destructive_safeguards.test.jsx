@@ -2,28 +2,28 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { PackingDetail } from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
-import { PackingQueueItem } from '../../src/features/moderator/components/packing/PackingQueueItem.jsx';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { PackingDetail } from '../../../../src/features/moderator/pages/PackingOrdersPage.jsx';
+import { PackingQueueItem } from '../../../../src/features/moderator/components/packing/PackingQueueItem.jsx';
 import {
   PackingPhotosPanel,
   PackingScanPanel,
-} from '../../src/features/moderator/components/packing/PackingDetailSections.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import ReConsignNegotiationPage from '../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
-import { DegradedCaseModal } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { ReturnQueueRow } from '../../src/features/moderator/components/returns/ReturnQueueRow.jsx';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
-import { queueService, counterService } from '../../src/features/moderator/services/warehouseApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { endTermService } from '../../src/features/moderator/services/endTermApi.js';
-import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
-import { phase4Contract } from '../../src/features/moderator/config/packingContract.js';
-import { orderFixture } from '../phase4/fixtures.js';
+} from '../../../../src/features/moderator/components/packing/PackingDetailSections.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import ReConsignNegotiationPage from '../../../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
+import { DegradedCaseModal } from '../../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { ReturnQueueRow } from '../../../../src/features/moderator/components/returns/ReturnQueueRow.jsx';
+import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
+import { queueService, counterService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { endTermService } from '../../../../src/features/moderator/services/endTermApi.js';
+import { consignmentService } from '../../../../src/features/moderator/services/consignmentApi.js';
+import { phase4Contract } from '../../../../src/features/moderator/config/packingContract.js';
+import { orderFixture } from '../../../support/fixtures/packingFixtures.js';
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="mod-layout">{children}</div>,
 }));
 

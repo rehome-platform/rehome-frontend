@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import AdminRevenueBreakdownCard from '../../src/features/admin/components/AdminRevenueBreakdownCard.jsx';
+import AdminRevenueBreakdownCard from '../../../src/features/admin/components/AdminRevenueBreakdownCard.jsx';
 
 describe('AdminRevenueBreakdownCard', () => {
   const sampleData = {

@@ -2,18 +2,18 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import ReConsignNegotiationPage from '../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { endTermService } from '../../src/features/moderator/services/endTermApi.js';
-import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
-import { queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import { formatReConsignError } from '../../src/features/moderator/models/reConsignModel.js';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+import ReConsignNegotiationPage from '../../../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
+import EndOfTermPage from '../../../../src/features/moderator/pages/EndOfTermPage.jsx';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { endTermService } from '../../../../src/features/moderator/services/endTermApi.js';
+import { consignmentService } from '../../../../src/features/moderator/services/consignmentApi.js';
+import { queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { formatReConsignError } from '../../../../src/features/moderator/models/reConsignModel.js';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="mod-layout">{children}</div>,
 }));
 

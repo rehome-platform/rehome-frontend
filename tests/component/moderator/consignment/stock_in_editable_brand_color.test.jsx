@@ -2,22 +2,22 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import StockInForm from '../../src/features/moderator/components/StockInForm.jsx';
+import StockInForm from '../../../../src/features/moderator/components/StockInForm.jsx';
 import {
   catalogService,
   consignmentService,
   inventoryService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-1', accountId: 'mod-1', warehouseId: 'wh-1' },
     isAuthenticated: true,
   }),
 }));
 
-vi.mock('../../src/context/ToastContext.jsx', () => ({
+vi.mock('../../../../src/context/ToastContext.jsx', () => ({
   useToast: () => ({
     success: vi.fn(),
     error: vi.fn(),

@@ -4,23 +4,23 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import ConsignmentPrintQueuePage from '../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
-import ReceiptPanel from '../../src/features/moderator/components/ReceiptPanel.jsx';
-import BrandQuickAddModal from '../../src/features/moderator/components/BrandQuickAddModal.jsx';
-import StockInForm from '../../src/features/moderator/components/StockInForm.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import ConsignmentPrintQueuePage from '../../../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
+import ReceiptPanel from '../../../../src/features/moderator/components/ReceiptPanel.jsx';
+import BrandQuickAddModal from '../../../../src/features/moderator/components/BrandQuickAddModal.jsx';
+import StockInForm from '../../../../src/features/moderator/components/StockInForm.jsx';
 
-import { counterService, consignmentService, catalogService, inventoryService, skuLabelService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
-import * as labelDownload from '../../src/features/moderator/services/skuLabelApi.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { counterService, consignmentService, catalogService, inventoryService, skuLabelService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
+import * as labelDownload from '../../../../src/features/moderator/services/skuLabelApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho A' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 
 function renderWithProviders(ui, initialRoute = '/') {
   return render(

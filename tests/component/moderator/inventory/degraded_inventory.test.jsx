@@ -2,12 +2,12 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { id: 'mod-1', warehouseId: 'wh-1' }, isAuthenticated: true }) }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { id: 'mod-1', warehouseId: 'wh-1' }, isAuthenticated: true }) }));
 const product = { id: 'product-id', sku: 'display-sku', name: 'Actual item', status: 'ON_SALE', photos: [], allowedActions: [] };
 const pending = { id: 'case-id', productId: product.id, productName: product.name, photos: ['https://photos.test/damage'], moderatorNote: 'Actual damage', decision: null, status: 'PENDING_DECISION', decisionDeadline: '2026-12-11T10:00:00Z', compensationAmount: 0, degradedCompensationRate: 0.5 };
 beforeEach(() => {

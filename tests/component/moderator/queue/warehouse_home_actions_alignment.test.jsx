@@ -2,12 +2,12 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { inventoryService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import { formatWarehouseDisplayName } from '../../src/utils/formatters.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { inventoryService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import { formatWarehouseDisplayName } from '../../../../src/utils/formatters.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho ReHome TP.HCM' },

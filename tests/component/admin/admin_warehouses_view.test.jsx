@@ -1,11 +1,11 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import AdminWarehousesView from '../../src/features/admin/components/AdminWarehousesView.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+import AdminWarehousesView from '../../../src/features/admin/components/AdminWarehousesView.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getWarehouses: vi.fn(),
     createWarehouse: vi.fn(),

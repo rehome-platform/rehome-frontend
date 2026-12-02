@@ -2,18 +2,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import StockInForm, { COMMON_COLORS } from '../../src/features/moderator/components/StockInForm.jsx';
-import CatalogEditor from '../../src/features/moderator/components/CatalogEditor.jsx';
-import { ExistingOrganizationsSection } from '../../src/features/moderator/components/verification/ExistingOrganizationsSection.jsx';
-import { catalogService, consignmentService, inventoryService } from '../../src/features/moderator/services/warehouseApi.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+import StockInForm, { COMMON_COLORS } from '../../../../src/features/moderator/components/StockInForm.jsx';
+import CatalogEditor from '../../../../src/features/moderator/components/CatalogEditor.jsx';
+import { ExistingOrganizationsSection } from '../../../../src/features/moderator/components/verification/ExistingOrganizationsSection.jsx';
+import { catalogService, consignmentService, inventoryService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 import { BrowserRouter } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({
   user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho A' },
   isAuthenticated: true,
 }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => auth }));
 
 function Wrapper({ children }) {
   return (

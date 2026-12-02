@@ -3,14 +3,14 @@ import { render, screen, waitFor, within, fireEvent } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { consignmentService, inventoryService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import ConsignmentDetailPage from '../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { consignmentService, inventoryService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import ConsignmentDetailPage from '../../../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a' },

@@ -2,11 +2,11 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AdminSidebar from '../../src/features/admin/components/AdminSidebar.jsx';
-import AdminHeader from '../../src/features/admin/components/AdminHeader.jsx';
-import AppRouter from '../../src/routes/AppRouter.jsx';
+import AdminSidebar from '../../../src/features/admin/components/AdminSidebar.jsx';
+import AdminHeader from '../../../src/features/admin/components/AdminHeader.jsx';
+import AppRouter from '../../../src/routes/AppRouter.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     loading: false,

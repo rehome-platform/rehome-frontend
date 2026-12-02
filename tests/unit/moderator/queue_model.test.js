@@ -5,7 +5,7 @@ import {
   queueItemMeta,
   formatWaitTime,
   sortQueueItemsNewestFirst,
-} from '../../src/features/moderator/models/queueModel.js';
+} from '../../../src/features/moderator/models/queueModel.js';
 
 describe('queue waits across whole days', () => {
   it.each([

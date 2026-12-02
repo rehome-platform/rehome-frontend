@@ -2,16 +2,16 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import ConsignmentPrintQueuePage from '../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
-import { skuLabelService } from '../../src/features/moderator/services/warehouseApi.js';
-import * as labelDownload from '../../src/features/moderator/services/skuLabelApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import ConsignmentPrintQueuePage from '../../../../src/features/moderator/pages/ConsignmentPrintQueuePage.jsx';
+import { skuLabelService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import * as labelDownload from '../../../../src/features/moderator/services/skuLabelApi.js';
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="moderator-layout">{children}</div>,
 }));
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a', warehouseName: 'Kho A' },
     isAuthenticated: true,

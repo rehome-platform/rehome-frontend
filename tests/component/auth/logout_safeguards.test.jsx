@@ -2,9 +2,9 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ModeratorLayout from '../../src/layouts/ModeratorLayout.jsx';
-import AdminSidebar from '../../src/features/admin/components/AdminSidebar.jsx';
-import ProfilePage from '../../src/features/auth/pages/ProfilePage.jsx';
+import ModeratorLayout from '../../../src/layouts/ModeratorLayout.jsx';
+import AdminSidebar from '../../../src/features/admin/components/AdminSidebar.jsx';
+import ProfilePage from '../../../src/features/auth/pages/ProfilePage.jsx';
 
 const mockLogout = vi.fn();
 let mockAuthState = {
@@ -22,15 +22,15 @@ let mockAuthState = {
   changePassword: vi.fn(),
 };
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => mockAuthState,
 }));
 
-vi.mock('../../src/components/notification/index.js', () => ({
+vi.mock('../../../src/components/notification/index.js', () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,
 }));
 
-vi.mock('../../src/features/auth/services/auth.service.js', () => ({
+vi.mock('../../../src/features/auth/services/auth.service.js', () => ({
   default: {
     getCurrentUser: vi.fn(() => Promise.resolve(null)),
   },

@@ -4,11 +4,11 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { it, expect, vi, describe, beforeAll, afterAll, beforeEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import CounterPage from '../../../src/features/moderator/pages/CounterPage.jsx';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-01', accountId: 'mod-01', warehouseId: 'wh-main', role: 'moderator' },
     isAuthenticated: true,

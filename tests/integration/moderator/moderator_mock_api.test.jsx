@@ -2,11 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { orgVerificationService } from '../../src/features/moderator/services/orgVerificationApi.js';
-import { violationReportService } from '../../src/features/moderator/services/violationReportApi.js';
-import { warehouseInboxService } from '../../src/features/moderator/services/warehouseInboxApi.js';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
+import { returnService } from '../../../src/features/moderator/services/returnApi.js';
+import { orgVerificationService } from '../../../src/features/moderator/services/orgVerificationApi.js';
+import { violationReportService } from '../../../src/features/moderator/services/violationReportApi.js';
+import { warehouseInboxService } from '../../../src/features/moderator/services/warehouseInboxApi.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
 
 const server = setupServer();
 

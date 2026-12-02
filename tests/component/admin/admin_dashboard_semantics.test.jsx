@@ -2,12 +2,12 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AdminDashboardPage from '../../src/features/admin/pages/AdminDashboardPage.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
-import membershipAdminApi from '../../src/features/admin/services/membershipAdminApi.js';
-import ToastContext, { ToastProvider } from '../../src/context/ToastContext.jsx';
+import AdminDashboardPage from '../../../src/features/admin/pages/AdminDashboardPage.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
+import membershipAdminApi from '../../../src/features/admin/services/membershipAdminApi.js';
+import ToastContext, { ToastProvider } from '../../../src/context/ToastContext.jsx';
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getDashboard: vi.fn(),
     exportDashboard: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('../../src/features/admin/services/adminApi.js', () => ({
   },
 }));
 
-vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => {
+vi.mock('../../../src/features/admin/services/membershipAdminApi.js', () => {
   const api = {
     getMembershipStats: vi.fn(),
     getPlans: vi.fn(),

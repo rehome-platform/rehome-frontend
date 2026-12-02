@@ -7,8 +7,8 @@ import {
   validateSkuInput,
   isOrderFullyScanned,
   normalizePackingOrder,
-} from '../../src/features/moderator/models/packingModel.js';
-import { orderFixture, scope } from './fixtures.js';
+} from '../../../src/features/moderator/models/packingModel.js';
+import { orderFixture, scope } from '../../support/fixtures/packingFixtures.js';
 
 describe('packing eligibility', () => {
   it('requires owner, warehouse and an unexpired claim', () => {

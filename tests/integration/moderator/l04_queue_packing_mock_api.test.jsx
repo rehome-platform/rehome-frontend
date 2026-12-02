@@ -4,15 +4,15 @@ import { MemoryRouter } from 'react-router-dom';
 import { it, expect, vi, describe, beforeAll, afterAll, beforeEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import PackingOrdersPage from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
-import { packingMockApi, resetSessionStore } from '../../src/features/moderator/services/packingMockApi.js';
-import { queueService } from '../../src/features/moderator/services/queueApi.js';
-import { counterService } from '../../src/features/moderator/services/counterApi.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import ConsignmentQueuePage from '../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import PackingOrdersPage from '../../../src/features/moderator/pages/PackingOrdersPage.jsx';
+import { packingMockApi, resetSessionStore } from '../../../src/features/moderator/services/packingMockApi.js';
+import { queueService } from '../../../src/features/moderator/services/queueApi.js';
+import { counterService } from '../../../src/features/moderator/services/counterApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-a', accountId: 'mod-a', warehouseId: 'warehouse-a', role: 'moderator' },
     isAuthenticated: true,

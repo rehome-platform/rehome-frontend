@@ -5,27 +5,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createSessionQueryCache,
   DEFAULT_STALE_TIME_MS,
-} from '../../src/utils/sessionQueryCache.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import ReturnProcessingPage from '../../src/features/moderator/pages/ReturnProcessingPage.jsx';
-import OrgVerificationPage from '../../src/features/moderator/pages/OrgVerificationPage.jsx';
-import ViolationReportsPage from '../../src/features/moderator/pages/ViolationReportsPage.jsx';
-import WarehouseInboxPage from '../../src/features/moderator/pages/WarehouseInboxPage.jsx';
+} from '../../../../src/utils/sessionQueryCache.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import WarehouseInventoryPage from '../../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import ReturnProcessingPage from '../../../../src/features/moderator/pages/ReturnProcessingPage.jsx';
+import OrgVerificationPage from '../../../../src/features/moderator/pages/OrgVerificationPage.jsx';
+import ViolationReportsPage from '../../../../src/features/moderator/pages/ViolationReportsPage.jsx';
+import WarehouseInboxPage from '../../../../src/features/moderator/pages/WarehouseInboxPage.jsx';
 import {
   queueService,
   inventoryService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { orgVerificationService } from '../../src/features/moderator/services/orgVerificationApi.js';
-import { violationReportService } from '../../src/features/moderator/services/violationReportApi.js';
-import { warehouseInboxService } from '../../src/features/moderator/services/warehouseInboxApi.js';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { orgVerificationService } from '../../../../src/features/moderator/services/orgVerificationApi.js';
+import { violationReportService } from '../../../../src/features/moderator/services/violationReportApi.js';
+import { warehouseInboxService } from '../../../../src/features/moderator/services/warehouseInboxApi.js';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     logout: vi.fn(),
@@ -41,11 +41,11 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
   }),
 }));
 
-vi.mock('../../src/components/notification/index.js', () => ({
+vi.mock('../../../../src/components/notification/index.js', () => ({
   NotificationBell: () => null,
 }));
 
-vi.mock('../../src/hooks/useWebSocket.js', () => ({
+vi.mock('../../../../src/hooks/useWebSocket.js', () => ({
   useConversationTopic: vi.fn(),
   useNotificationQueue: vi.fn(),
   useWebSocket: () => ({ isConnected: false }),

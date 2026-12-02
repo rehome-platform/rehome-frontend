@@ -10,8 +10,8 @@ import baseApi, {
   saveRefreshToken,
   getRefreshToken,
   removeTokens,
-} from '../../src/services/baseApi.js';
-import { StompClientService } from '../../src/services/stompClientService.js';
+} from '../../../src/services/baseApi.js';
+import { StompClientService } from '../../../src/services/stompClientService.js';
 
 function makeJwt(expOffsetSeconds) {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));

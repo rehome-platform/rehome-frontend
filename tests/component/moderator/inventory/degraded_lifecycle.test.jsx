@@ -2,11 +2,11 @@ import React from 'react';
 import { act, render, renderHook, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { useReturnProcessing } from '../../src/features/moderator/hooks/useReturnProcessing.jsx';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { DegradedCaseModal } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { CounterHandoverTask } from '../../src/features/moderator/components/counter/CounterHandoverTask.jsx';
+import { useReturnProcessing } from '../../../../src/features/moderator/hooks/useReturnProcessing.jsx';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { DegradedCaseModal } from '../../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { CounterHandoverTask } from '../../../../src/features/moderator/components/counter/CounterHandoverTask.jsx';
 
 const item = { id: 'return-1', productId: 'product-1', sku: 'display-sku', status: 'RECEIVED_INSPECT', compensationAmount: 0, halfCompensationAmount: 0 };
 const wrapper = ({ children }) => <MemoryRouter>{children}</MemoryRouter>;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveNotificationUrl } from '../../src/utils/notificationNavigator.js';
+import { resolveNotificationUrl } from '../../../src/utils/notificationNavigator.js';
 
 describe('notificationNavigator', () => {
   it('opens degraded case IDs as case details instead of return request IDs', () => {

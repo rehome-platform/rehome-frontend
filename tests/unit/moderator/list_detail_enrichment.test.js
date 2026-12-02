@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL as base } from '../../src/configs/api.config.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
+import { API_BASE_URL as base } from '../../../src/configs/api.config.js';
+import { inventoryService } from '../../../src/features/moderator/services/inventoryApi.js';
+import { consignmentService } from '../../../src/features/moderator/services/consignmentApi.js';
 
 const server = setupServer();
 const json = result => HttpResponse.json({ result });

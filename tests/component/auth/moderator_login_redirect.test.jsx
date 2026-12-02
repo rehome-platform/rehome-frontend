@@ -2,10 +2,10 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import LoginPage from '../../src/features/auth/pages/LoginPage.jsx';
-import PrivateRoute from '../../src/routes/PrivateRoute.jsx';
-import NotFoundPage from '../../src/pages/NotFoundPage.jsx';
-import AppRouter from '../../src/routes/AppRouter.jsx';
+import LoginPage from '../../../src/features/auth/pages/LoginPage.jsx';
+import PrivateRoute from '../../../src/routes/PrivateRoute.jsx';
+import NotFoundPage from '../../../src/pages/NotFoundPage.jsx';
+import AppRouter from '../../../src/routes/AppRouter.jsx';
 
 const authState = {
   isAuthenticated: false,
@@ -14,11 +14,11 @@ const authState = {
   login: vi.fn(),
 };
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => authState,
 }));
 
-vi.mock('../../src/features/moderator/pages/WarehouseHomePage.jsx', () => ({
+vi.mock('../../../src/features/moderator/pages/WarehouseHomePage.jsx', () => ({
   default: () => <div>Warehouse Home Mock</div>,
 }));
 

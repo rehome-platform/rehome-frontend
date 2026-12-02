@@ -6,7 +6,7 @@ import {
   MIN_SEARCH_LENGTH,
   SEARCH_MIN_LENGTH_HINT,
   useDebouncedSearch,
-} from '../../src/hooks/useDebouncedSearch.js';
+} from '../../../src/hooks/useDebouncedSearch.js';
 
 function Probe({ value, minLength, delay }) {
   const result = useDebouncedSearch(value, { minLength, delay });

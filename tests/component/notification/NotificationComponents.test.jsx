@@ -5,14 +5,14 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 
-import NotificationContext from '../../src/context/NotificationContext.jsx';
-import AuthContext from '../../src/context/AuthContext.jsx';
+import NotificationContext from '../../../src/context/NotificationContext.jsx';
+import AuthContext from '../../../src/context/AuthContext.jsx';
 import {
   NotificationBell,
   NotificationDropdown,
   NotificationToastItem,
   NotificationToastContainer,
-} from '../../src/components/notification/index.js';
+} from '../../../src/components/notification/index.js';
 
 // Mock useNavigate from react-router-dom to verify deep-link navigation
 const mockNavigate = vi.fn();

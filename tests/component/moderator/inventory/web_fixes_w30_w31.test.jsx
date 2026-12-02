@@ -2,17 +2,17 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { resolveReturnResultMeta } from '../../src/features/moderator/models/historyTableModel.js';
-import { ReturnQueueRow } from '../../src/features/moderator/components/returns/ReturnQueueRow.jsx';
-import { ReturnQuickDetailModal } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import ConsignmentDetailPage from '../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
-import ConsignmentListPage from '../../src/features/moderator/pages/ConsignmentListPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import AuthContext from '../../src/context/AuthContext.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import { consignmentService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
+import { resolveReturnResultMeta } from '../../../../src/features/moderator/models/historyTableModel.js';
+import { ReturnQueueRow } from '../../../../src/features/moderator/components/returns/ReturnQueueRow.jsx';
+import { ReturnQuickDetailModal } from '../../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import ConsignmentDetailPage from '../../../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
+import ConsignmentListPage from '../../../../src/features/moderator/pages/ConsignmentListPage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import AuthContext from '../../../../src/context/AuthContext.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import { consignmentService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 

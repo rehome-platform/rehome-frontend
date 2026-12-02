@@ -2,16 +2,16 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { PackingDetail } from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { orderFixture } from './fixtures.js';
-import { phase4Contract } from '../../src/features/moderator/config/packingContract.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { PackingDetail } from '../../../../src/features/moderator/pages/PackingOrdersPage.jsx';
+import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { orderFixture } from '../../../support/fixtures/packingFixtures.js';
+import { phase4Contract } from '../../../../src/features/moderator/config/packingContract.js';
 
 const originalContract = structuredClone(phase4Contract);
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-a', warehouseId: 'warehouse-a' },
     isAuthenticated: true,

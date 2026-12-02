@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import baseApi, { getRefreshToken, getToken, saveRefreshToken, saveToken } from '../../src/services/baseApi.js';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
+import baseApi, { getRefreshToken, getToken, saveRefreshToken, saveToken } from '../../../src/services/baseApi.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
 
 const server = setupServer();
 const refreshUrl = `${API_BASE_URL}${API_ENDPOINTS.AUTH.REFRESH}`;

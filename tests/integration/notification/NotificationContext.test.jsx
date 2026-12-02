@@ -4,10 +4,10 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { NotificationProvider, useNotification } from '../../src/context/NotificationContext.jsx';
-import AuthContext from '../../src/context/AuthContext.jsx';
-import { WebSocketProvider } from '../../src/context/WebSocketContext.jsx';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
+import { NotificationProvider, useNotification } from '../../../src/context/NotificationContext.jsx';
+import AuthContext from '../../../src/context/AuthContext.jsx';
+import { WebSocketProvider } from '../../../src/context/WebSocketContext.jsx';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
 
 describe('NotificationContext', () => {
   let mockAuth;

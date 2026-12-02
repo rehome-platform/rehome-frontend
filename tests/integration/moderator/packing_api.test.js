@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL } from '../../src/configs/api.config.js';
-import { request, packingService } from '../../src/features/moderator/services/packingApi.js';
-import { phase4Contract } from '../../src/features/moderator/config/packingContract.js';
-import { scope, orderFixture } from './fixtures.js';
+import { API_BASE_URL } from '../../../src/configs/api.config.js';
+import { request, packingService } from '../../../src/features/moderator/services/packingApi.js';
+import { phase4Contract } from '../../../src/features/moderator/config/packingContract.js';
+import { scope, orderFixture } from '../../support/fixtures/packingFixtures.js';
 const server = setupServer();
 const original = structuredClone(phase4Contract);
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));

@@ -4,13 +4,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import { queueService } from '../../src/features/moderator/services/queueApi.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import ConsignmentQueuePage from '../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import CounterPage from '../../../src/features/moderator/pages/CounterPage.jsx';
+import { queueService } from '../../../src/features/moderator/services/queueApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ isAuthenticated: true, user: { id: 'mod-a', role: 'moderator', warehouseId: 'wh-a' } }),
 }));
 

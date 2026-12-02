@@ -2,17 +2,17 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Phase2Provider, useResource } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import ReConsignNegotiationPage from '../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { endTermService } from '../../src/features/moderator/services/endTermApi.js';
-import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { inventoryDetail } from '../../src/features/moderator/models/inventoryApiModel.js';
+import { Phase2Provider, useResource } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import ReConsignNegotiationPage from '../../../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import WarehouseInventoryPage from '../../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { endTermService } from '../../../../src/features/moderator/services/endTermApi.js';
+import { consignmentService } from '../../../../src/features/moderator/services/consignmentApi.js';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { inventoryDetail } from '../../../../src/features/moderator/models/inventoryApiModel.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { id: 'mod-1', warehouseId: 'wh-1' }, isAuthenticated: true }) }));
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { id: 'mod-1', warehouseId: 'wh-1' }, isAuthenticated: true }) }));
 const item = { id: 'SKU-A', name: 'Áo ký gửi', status: 'WAREHOUSE', currentTerm: 3, currentPrice: 200000, photos: [] };
 const pricing = { decisionId: 'decision-uuid', productId: 'SKU-A', productName: item.name, currentPrice: 200000, previousAgreedPrice: 400000 };
 beforeEach(() => {

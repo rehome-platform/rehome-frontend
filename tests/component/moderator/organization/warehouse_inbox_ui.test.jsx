@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import WarehouseInboxPage from '../../src/features/moderator/pages/WarehouseInboxPage.jsx';
-import { warehouseInboxService } from '../../src/features/moderator/services/warehouseInboxApi.js';
+import WarehouseInboxPage from '../../../../src/features/moderator/pages/WarehouseInboxPage.jsx';
+import { warehouseInboxService } from '../../../../src/features/moderator/services/warehouseInboxApi.js';
 
-vi.mock('../../src/features/moderator/services/warehouseInboxApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/warehouseInboxApi.js', () => ({
   warehouseInboxService: {
     getConversations: vi.fn(),
     getMessages: vi.fn(),
@@ -14,15 +14,15 @@ vi.mock('../../src/features/moderator/services/warehouseInboxApi.js', () => ({
   },
 }));
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="moderator-layout">{children}</div>,
 }));
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ user: { id: 'mod-1', name: 'Moderator 1', role: 'MODERATOR' } }),
 }));
 
-vi.mock('../../src/hooks/useWebSocket.js', () => ({
+vi.mock('../../../../src/hooks/useWebSocket.js', () => ({
   useConversationTopic: vi.fn(),
 }));
 

@@ -2,10 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ViolationReportsPage from '../../src/features/moderator/pages/ViolationReportsPage.jsx';
-import { violationReportService } from '../../src/features/moderator/services/violationReportApi.js';
+import ViolationReportsPage from '../../../../src/features/moderator/pages/ViolationReportsPage.jsx';
+import { violationReportService } from '../../../../src/features/moderator/services/violationReportApi.js';
 
-vi.mock('../../src/features/moderator/services/violationReportApi.js', () => ({
+vi.mock('../../../../src/features/moderator/services/violationReportApi.js', () => ({
   violationReportService: {
     list: vi.fn(),
     getDetail: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('../../src/features/moderator/services/violationReportApi.js', () => ({
 }));
 
 // Mock ModeratorLayout to render children directly
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="moderator-layout">{children}</div>,
 }));
 

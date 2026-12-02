@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import OpeningHoursPicker from '../../src/features/admin/components/OpeningHoursPicker.jsx';
+import OpeningHoursPicker from '../../../src/features/admin/components/OpeningHoursPicker.jsx';
 
 describe('OpeningHoursPicker component', () => {
   it('renders with initial parsed value and displays formatted header', () => {

@@ -3,14 +3,14 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { useCounter } from '../../src/features/moderator/hooks/useCounter.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import { counterService } from '../../src/features/moderator/services/warehouseApi.js';
-import { Phase2Error } from '../../src/features/moderator/models/warehouseModel.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { useCounter } from '../../../../src/features/moderator/hooks/useCounter.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import { counterService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { Phase2Error } from '../../../../src/features/moderator/models/warehouseModel.js';
 
 const auth = vi.hoisted(() => ({ user: { id: 'mod-a', role: 'MODERATOR', warehouseId: 'warehouse-a' } }));
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ isAuthenticated: true, user: auth.user }),
 }));
 

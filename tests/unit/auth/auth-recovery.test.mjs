@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
-import * as validators from '../src/utils/validators.js';
+import * as validators from '../../../src/utils/validators.js';
 
 // Exercise the real component handlers with mocked hooks/router/API; no browser or live backend.
 function harness(query = '', reset = false, overrides = {}) {
@@ -30,7 +30,7 @@ function harness(query = '', reset = false, overrides = {}) {
     return overrides[name]?.(data);
   }]));
   const module = { exports: {} };
-  const source = readFileSync(new URL('../src/features/auth/pages/ForgotPassword.jsx', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../../src/features/auth/pages/ForgotPassword.jsx', import.meta.url), 'utf8');
   vm.runInNewContext(transformSync(source, { loader: 'jsx', format: 'cjs' }).code, {
     module, exports: module.exports,
     require(name) {

@@ -5,17 +5,17 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   formatConditionLabel,
   normalizeConditionLevel,
-} from '../../src/features/moderator/models/consignmentModel.js';
-import { ConsignmentSummary } from '../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
+} from '../../../../src/features/moderator/models/consignmentModel.js';
+import { ConsignmentSummary } from '../../../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
 import {
   CONDITION_PRESETS,
   ConsignmentInspectionForm,
-} from '../../src/features/moderator/components/consignment/ConsignmentInspectionForm.jsx';
-import { useConsignmentDetail } from '../../src/features/moderator/hooks/useConsignmentDetail.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { consignmentService } from '../../src/features/moderator/services/warehouseApi.js';
+} from '../../../../src/features/moderator/components/consignment/ConsignmentInspectionForm.jsx';
+import { useConsignmentDetail } from '../../../../src/features/moderator/hooks/useConsignmentDetail.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { consignmentService } from '../../../../src/features/moderator/services/warehouseApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-1', accountId: 'mod-1', warehouseId: 'wh-1' },
     isAuthenticated: true,

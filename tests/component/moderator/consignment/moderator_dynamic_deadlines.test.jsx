@@ -2,18 +2,18 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { Phase2Provider, usePhase2 } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { consignmentService, inventoryService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import { normalizeConsignmentForm } from '../../src/features/moderator/models/consignmentModel.js';
-import { saveEffectiveConsignmentConfig } from '../../src/configs/systemParams.config.js';
-import ConsignmentDetailPage from '../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import { CounterHandoverTask } from '../../src/features/moderator/components/counter/CounterHandoverTask.jsx';
-import { WithdrawalCheckModal } from '../../src/features/moderator/components/queue/QueueSections.jsx';
-import { DegradedCaseSummary } from '../../src/features/moderator/components/DegradedCaseDetails.jsx';
-import { formatCountdown, formatDeadlineWithCountdown } from '../../src/features/moderator/components/WarehouseUi.jsx';
+import { Phase2Provider, usePhase2 } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { consignmentService, inventoryService, queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { normalizeConsignmentForm } from '../../../../src/features/moderator/models/consignmentModel.js';
+import { saveEffectiveConsignmentConfig } from '../../../../src/configs/systemParams.config.js';
+import ConsignmentDetailPage from '../../../../src/features/moderator/pages/ConsignmentDetailPage.jsx';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import { CounterHandoverTask } from '../../../../src/features/moderator/components/counter/CounterHandoverTask.jsx';
+import { WithdrawalCheckModal } from '../../../../src/features/moderator/components/queue/QueueSections.jsx';
+import { DegradedCaseSummary } from '../../../../src/features/moderator/components/DegradedCaseDetails.jsx';
+import { formatCountdown, formatDeadlineWithCountdown } from '../../../../src/features/moderator/components/WarehouseUi.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-a', role: 'staff', warehouseId: 'warehouse-a' },
     isAuthenticated: true,

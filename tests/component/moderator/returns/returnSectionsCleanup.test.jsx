@@ -6,8 +6,8 @@ import {
   ReturnReviewDecision,
   ReturnInspectionChecklist,
   ReturnOutcomeDialog,
-} from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { mapReturnItem, getReturnPrimaryLabel } from '../../src/features/moderator/services/returnApi.js';
+} from '../../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { mapReturnItem, getReturnPrimaryLabel } from '../../../../src/features/moderator/services/returnApi.js';
 
 describe('Task 5: Return request detail, inspection checklist & post-refund outcome cleanup', () => {
   it('mapReturnItem does not duplicate reason into buyerNote when buyerNote is absent', () => {

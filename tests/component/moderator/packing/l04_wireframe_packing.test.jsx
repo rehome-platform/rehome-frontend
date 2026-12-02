@@ -2,16 +2,16 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { it, expect, vi, describe, beforeEach } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import PackingOrdersPage, { PackingDetail } from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
-import { packingMockApi, resetPackingSessionStore } from '../../src/features/moderator/services/packingMockApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import PackingOrdersPage, { PackingDetail } from '../../../../src/features/moderator/pages/PackingOrdersPage.jsx';
+import { packingMockApi, resetPackingSessionStore } from '../../../../src/features/moderator/services/packingMockApi.js';
 
-vi.mock('../../src/features/moderator/config/warehouseContract.js', async (importOriginal) => {
+vi.mock('../../../../src/features/moderator/config/warehouseContract.js', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, isFixtureMode: true };
 });
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'MOD-07-003', warehouseId: 'WH-Q7' },
     isAuthenticated: true,

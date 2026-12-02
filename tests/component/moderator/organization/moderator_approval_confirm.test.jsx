@@ -2,21 +2,21 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import OrgVerificationPage from '../../src/features/moderator/pages/OrgVerificationPage.jsx';
-import ReturnProcessingPage from '../../src/features/moderator/pages/ReturnProcessingPage.jsx';
-import ViolationReportsPage from '../../src/features/moderator/pages/ViolationReportsPage.jsx';
-import { orgVerificationService } from '../../src/features/moderator/services/orgVerificationApi.js';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { violationReportService } from '../../src/features/moderator/services/violationReportApi.js';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import OrgVerificationPage from '../../../../src/features/moderator/pages/OrgVerificationPage.jsx';
+import ReturnProcessingPage from '../../../../src/features/moderator/pages/ReturnProcessingPage.jsx';
+import ViolationReportsPage from '../../../../src/features/moderator/pages/ViolationReportsPage.jsx';
+import { orgVerificationService } from '../../../../src/features/moderator/services/orgVerificationApi.js';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { violationReportService } from '../../../../src/features/moderator/services/violationReportApi.js';
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="moderator-layout">{children}</div>,
 }));
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-01', accountId: 'mod-01', email: 'mod01@rehome.vn', warehouseId: 'wh-main', role: 'MODERATOR' },
     isAuthenticated: true,

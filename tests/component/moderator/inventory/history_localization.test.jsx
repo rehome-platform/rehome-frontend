@@ -2,20 +2,20 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { HISTORY_OBJECT_LABELS } from '../../src/constants/historyObjectType.js';
+import { HISTORY_OBJECT_LABELS } from '../../../../src/constants/historyObjectType.js';
 import {
   HISTORY_ACTION_LABELS,
   HISTORY_RESULT_LABELS,
-} from '../../src/constants/historyStatus.js';
+} from '../../../../src/constants/historyStatus.js';
 import {
   HISTORY_TABLE_COLUMNS,
   TABLE_COLUMN_LABELS,
-} from '../../src/constants/tableColumns.js';
+} from '../../../../src/constants/tableColumns.js';
 import {
   PRODUCT_STATUS_LABELS,
   WAREHOUSE_REASON,
   WAREHOUSE_UNCLASSIFIED_LABEL,
-} from '../../src/constants/productStatus.js';
+} from '../../../../src/constants/productStatus.js';
 import {
   HISTORY_EMPTY_FALLBACK,
   HISTORY_UNKNOWN_FALLBACK,
@@ -24,13 +24,13 @@ import {
   formatHistoryResult,
   formatHistoryTarget,
   formatHistoryValue,
-} from '../../src/utils/formatHistoryValue.js';
-import { resolveWarehouseHistoryDetailHref } from '../../src/features/moderator/models/historyTableModel.js';
-import { WarehouseHistoryTabs } from '../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
-import { warehouseHistoryService } from '../../src/features/moderator/services/warehouseHistoryApi.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+} from '../../../../src/utils/formatHistoryValue.js';
+import { resolveWarehouseHistoryDetailHref } from '../../../../src/features/moderator/models/historyTableModel.js';
+import { WarehouseHistoryTabs } from '../../../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
+import { warehouseHistoryService } from '../../../../src/features/moderator/services/warehouseHistoryApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-1', warehouseId: 'wh-1' },
     isAuthenticated: true,

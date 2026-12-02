@@ -2,16 +2,16 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ToastContainer from '../../src/components/common/ToastContainer.jsx';
-import AdminContentReviewsPage from '../../src/features/admin/pages/AdminContentReviewsPage.jsx';
-import ViolationWordModal from '../../src/features/admin/pages/ViolationWordModal.jsx';
-import AdminSidebar from '../../src/features/admin/components/AdminSidebar.jsx';
-import AdminHeader from '../../src/features/admin/components/AdminHeader.jsx';
-import contentReviewAdminApi from '../../src/features/admin/services/contentReviewAdminApi.js';
-import violationWordAdminApi from '../../src/features/admin/services/violationWordAdminApi.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import ToastContainer from '../../../src/components/common/ToastContainer.jsx';
+import AdminContentReviewsPage from '../../../src/features/admin/pages/AdminContentReviewsPage.jsx';
+import ViolationWordModal from '../../../src/features/admin/pages/ViolationWordModal.jsx';
+import AdminSidebar from '../../../src/features/admin/components/AdminSidebar.jsx';
+import AdminHeader from '../../../src/features/admin/components/AdminHeader.jsx';
+import contentReviewAdminApi from '../../../src/features/admin/services/contentReviewAdminApi.js';
+import violationWordAdminApi from '../../../src/features/admin/services/violationWordAdminApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { fullName: 'Quản trị viên', email: 'admin@rehome.vn', role: 'admin' },
     logout: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
   }),
 }));
 
-vi.mock('../../src/features/admin/services/contentReviewAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/contentReviewAdminApi.js', () => ({
   default: {
     listPending: vi.fn(),
     resolve: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock('../../src/features/admin/services/contentReviewAdminApi.js', () => ({
   },
 }));
 
-vi.mock('../../src/features/admin/services/violationWordAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/violationWordAdminApi.js', () => ({
   default: {
     create: vi.fn(),
     update: vi.fn(),

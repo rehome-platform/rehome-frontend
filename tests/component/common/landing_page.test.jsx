@@ -2,12 +2,12 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { APK_DOWNLOAD_URL } from '../../src/features/landing/constants/landingConstants.js';
-import * as landingApi from '../../src/features/landing/services/landingApi.js';
-import LandingPage from '../../src/features/landing/pages/LandingPage.jsx';
-import AppRouter from '../../src/routes/AppRouter.jsx';
+import { APK_DOWNLOAD_URL } from '../../../src/features/landing/constants/landingConstants.js';
+import * as landingApi from '../../../src/features/landing/services/landingApi.js';
+import LandingPage from '../../../src/features/landing/pages/LandingPage.jsx';
+import AppRouter from '../../../src/routes/AppRouter.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: false,
     user: null,

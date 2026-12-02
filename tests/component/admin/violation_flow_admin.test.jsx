@@ -2,20 +2,20 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AdminAuditLogsView from '../../src/features/admin/components/AdminAuditLogsView.jsx';
-import AdminBanProposalsPage from '../../src/features/admin/pages/AdminBanProposalsPage.jsx';
-import AdminSidebar from '../../src/features/admin/components/AdminSidebar.jsx';
-import AdminAccountsPage from '../../src/features/admin/pages/AdminAccountsPage.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
+import AdminAuditLogsView from '../../../src/features/admin/components/AdminAuditLogsView.jsx';
+import AdminBanProposalsPage from '../../../src/features/admin/pages/AdminBanProposalsPage.jsx';
+import AdminSidebar from '../../../src/features/admin/components/AdminSidebar.jsx';
+import AdminAccountsPage from '../../../src/features/admin/pages/AdminAccountsPage.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { fullName: 'Quản trị viên', email: 'admin@rehome.vn', role: 'admin' },
     logout: vi.fn(),
   }),
 }));
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getAuditLogFilterOptions: vi.fn(),
     getAuditLogs: vi.fn(),

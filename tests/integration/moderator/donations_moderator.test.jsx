@@ -4,13 +4,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import DonationsPage from '../../src/features/moderator/pages/DonationsPage.jsx';
-import { INVENTORY_STATUS_LABELS } from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import { Status } from '../../src/features/moderator/components/WarehouseUi.jsx';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import DonationsPage from '../../../src/features/moderator/pages/DonationsPage.jsx';
+import { INVENTORY_STATUS_LABELS } from '../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import { Status } from '../../../src/features/moderator/components/WarehouseUi.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({ isAuthenticated: true, user: { id: 'mod-1', role: 'moderator', warehouseId: 'wh-1' } }),
 }));
 

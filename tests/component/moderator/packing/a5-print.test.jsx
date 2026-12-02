@@ -1,11 +1,11 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { WaybillPrintModal } from '../../src/features/moderator/components/packing/WaybillPrintModal.jsx';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
-import baseApi from '../../src/services/baseApi.js';
+import { WaybillPrintModal } from '../../../../src/features/moderator/components/packing/WaybillPrintModal.jsx';
+import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
+import baseApi from '../../../../src/services/baseApi.js';
 
-vi.mock('../../src/features/moderator/hooks/warehouseHooks.jsx', () => ({
+vi.mock('../../../../src/features/moderator/hooks/warehouseHooks.jsx', () => ({
   usePhase2: () => ({ scope: { userId: 'mod', warehouseId: 'warehouse' } }),
 }));
 const order = { id: 'o1', ghnTrackingCode: 'GHN-REAL', items: [] };

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { getSockJsUrl, getWsSockJsUrl, API_ENDPOINTS } from '../../src/configs/api.config.js';
+import { getSockJsUrl, getWsSockJsUrl, API_ENDPOINTS } from '../../../src/configs/api.config.js';
 
 describe('WebSocket Config & Events', () => {
   it('declares UNREAD_COUNT and MARK_ALL_READ in API_ENDPOINTS.NOTIFICATIONS', () => {

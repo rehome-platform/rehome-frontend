@@ -2,9 +2,9 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { getQueueLinkTarget } from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import { getQueueLinkTarget } from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     loading: false,
@@ -12,7 +12,7 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
   }),
 }));
 
-vi.mock('../../src/features/moderator/pages/ConsignmentQueuePage.jsx', async (importOriginal) => {
+vi.mock('../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -20,12 +20,12 @@ vi.mock('../../src/features/moderator/pages/ConsignmentQueuePage.jsx', async (im
   };
 });
 
-vi.mock('../../src/features/moderator/pages/ConsignmentDetailPage.jsx', () => ({
+vi.mock('../../../../src/features/moderator/pages/ConsignmentDetailPage.jsx', () => ({
   default: () => <div>ConsignmentDetailPage</div>,
 }));
 
-import AppRouter from '../../src/routes/AppRouter.jsx';
-import { ConsignmentInspectionForm } from '../../src/features/moderator/components/consignment/ConsignmentInspectionForm.jsx';
+import AppRouter from '../../../../src/routes/AppRouter.jsx';
+import { ConsignmentInspectionForm } from '../../../../src/features/moderator/components/consignment/ConsignmentInspectionForm.jsx';
 
 describe('AppRouter static vs dynamic consignment routes (BUG-M1-001 / BUG-E2E-006)', () => {
   it('routes /moderator/consignments/queue to ConsignmentQueuePage instead of ConsignmentDetailPage', async () => {

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
-import * as validators from '../src/utils/validators.js';
-import * as roleLabels from '../src/constants/roleLabels.js';
+import * as validators from '../../../src/utils/validators.js';
+import * as roleLabels from '../../../src/constants/roleLabels.js';
 
 // Real page handlers and validators with mocked context/service boundaries.
 // Effects, dependencies, cleanups and rerenders are exercised; browser layout
@@ -58,7 +58,7 @@ function harness(overrides = {}, user = defaultUser) {
     },
   };
   const module = { exports: {} };
-  const source = readFileSync(new URL('../src/features/auth/pages/ProfilePage.jsx', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../../src/features/auth/pages/ProfilePage.jsx', import.meta.url), 'utf8');
   const dependencies = {
     react: React,
     'react-router-dom': { useSearchParams: () => [new URLSearchParams()] },

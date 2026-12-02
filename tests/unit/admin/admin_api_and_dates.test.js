@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { API_ENDPOINTS } from '../../src/configs/api.config.js';
-import baseApi from '../../src/services/baseApi.js';
-import { adminApi } from '../../src/features/admin/services/adminApi.js';
+import { API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import baseApi from '../../../src/services/baseApi.js';
+import { adminApi } from '../../../src/features/admin/services/adminApi.js';
 import {
   getVietnamToday,
   getPeriodDateRange,
@@ -15,9 +15,9 @@ import {
   pickTrendGranularity,
   resolvePeriodRange,
   validateDateRange,
-} from '../../src/features/admin/utils/adminDateUtils.js';
+} from '../../../src/features/admin/utils/adminDateUtils.js';
 
-vi.mock('../../src/services/baseApi.js', () => ({
+vi.mock('../../../src/services/baseApi.js', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),

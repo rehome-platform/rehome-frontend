@@ -2,12 +2,12 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import WarehouseInventoryPage from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import WarehouseInventoryPage from '../../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import EndOfTermPage from '../../../../src/features/moderator/pages/EndOfTermPage.jsx';
 import {
   formatQueueTimestamp,
   formatWaitTime,
@@ -15,26 +15,26 @@ import {
   resolveQueueFullName,
   resolveQueueRefCode,
   sortQueueItems,
-} from '../../src/features/moderator/models/queueModel.js';
+} from '../../../../src/features/moderator/models/queueModel.js';
 import {
   WAREHOUSE_REASON,
   WAREHOUSE_UNCLASSIFIED_LABEL,
   resolveProductStatusLabel,
-} from '../../src/constants/productStatus.js';
+} from '../../../../src/constants/productStatus.js';
 import {
   PRELOAD_RELOAD_KEY,
   registerVitePreloadErrorHandler,
-} from '../../src/utils/preloadErrorHandler.js';
+} from '../../../../src/utils/preloadErrorHandler.js';
 import {
   endTermService,
   inventoryService,
   queueService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
 
-vi.mock('../../src/components/notification/index.js', () => ({
+vi.mock('../../../../src/components/notification/index.js', () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,
 }));
 

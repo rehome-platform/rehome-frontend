@@ -4,24 +4,24 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import PackingOrdersPage from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
-import ReturnShipBackDetailPage from '../../src/features/moderator/pages/ReturnShipBackDetailPage.jsx';
-import { ReturnReviewDecision } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { counterService, queueService } from '../../src/features/moderator/services/warehouseApi.js';
-import returnService, { mapReturnItem } from '../../src/features/moderator/services/returnApi.js';
+import { API_BASE_URL } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import CounterPage from '../../../src/features/moderator/pages/CounterPage.jsx';
+import PackingOrdersPage from '../../../src/features/moderator/pages/PackingOrdersPage.jsx';
+import ReturnShipBackDetailPage from '../../../src/features/moderator/pages/ReturnShipBackDetailPage.jsx';
+import { ReturnReviewDecision } from '../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { counterService, queueService } from '../../../src/features/moderator/services/warehouseApi.js';
+import returnService, { mapReturnItem } from '../../../src/features/moderator/services/returnApi.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-1', accountId: 'mod-1', role: 'MODERATOR', warehouseId: 'wh-1', warehouseName: 'Kho Q7' },
   }),
 }));
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 

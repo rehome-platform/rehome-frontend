@@ -1,8 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import Modal from '../../src/components/common/Modal.jsx';
-import { ConsignmentReturnPanel } from '../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
+import Modal from '../../../../src/components/common/Modal.jsx';
+import { ConsignmentReturnPanel } from '../../../../src/features/moderator/components/consignment/ConsignmentDetailSections.jsx';
 
 describe('Task 2: Modal portal full-viewport backdrop & ConsignmentReturnPanel auto-close', () => {
   it('renders Modal overlay directly inside document.body via portal (escaping space-y-6 parent)', () => {

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL } from '../../src/configs/api.config.js';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { endTermService } from '../../src/features/moderator/services/endTermApi.js';
-import { rememberProposal, readProposals } from '../../src/features/moderator/services/reconsignProposalStore.js';
+import { API_BASE_URL } from '../../../src/configs/api.config.js';
+import { inventoryService } from '../../../src/features/moderator/services/inventoryApi.js';
+import { endTermService } from '../../../src/features/moderator/services/endTermApi.js';
+import { rememberProposal, readProposals } from '../../../src/features/moderator/services/reconsignProposalStore.js';
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));

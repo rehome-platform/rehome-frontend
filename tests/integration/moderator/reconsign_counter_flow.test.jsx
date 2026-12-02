@@ -4,14 +4,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ReConsignNegotiationPage from '../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import ReConsignNegotiationPage from '../../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
+import EndOfTermPage from '../../../src/features/moderator/pages/EndOfTermPage.jsx';
+import ConsignmentQueuePage from '../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-01', accountId: 'mod-01', warehouseId: 'wh-main', role: 'moderator', fullName: 'Mod A' },
     isAuthenticated: true,

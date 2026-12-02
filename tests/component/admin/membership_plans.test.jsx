@@ -2,10 +2,10 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import MembershipPlansPage from '../../src/features/admin/membership/MembershipPlansPage.jsx';
-import { membershipAdminApi } from '../../src/features/admin/services/membershipAdminApi.js';
+import MembershipPlansPage from '../../../src/features/admin/membership/MembershipPlansPage.jsx';
+import { membershipAdminApi } from '../../../src/features/admin/services/membershipAdminApi.js';
 
-vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/membershipAdminApi.js', () => ({
   membershipAdminApi: {
     getPlans: vi.fn(),
     updatePlan: vi.fn(),
@@ -19,7 +19,7 @@ const mockToast = {
   warn: vi.fn(),
 };
 
-vi.mock('../../src/context/ToastContext.jsx', () => ({
+vi.mock('../../../src/context/ToastContext.jsx', () => ({
   useToast: () => mockToast,
 }));
 

@@ -6,25 +6,25 @@ import {
   canPack,
   canShip,
   normalizePackingOrder,
-} from '../../src/features/moderator/models/packingModel.js';
-import { queueService } from '../../src/features/moderator/services/queueApi.js';
-import { warehouseHistoryService } from '../../src/features/moderator/services/warehouseHistoryApi.js';
-import { WarehouseHistoryTabs } from '../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
-import { WaybillPrintModal } from '../../src/features/moderator/components/packing/WaybillPrintModal.jsx';
-import { PackingDetail } from '../../src/features/moderator/pages/PackingOrdersPage.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
-import { callBackend } from '../../src/features/moderator/services/warehouseTransport.js';
-import { orderFixture, scope } from './fixtures.js';
+} from '../../../../src/features/moderator/models/packingModel.js';
+import { queueService } from '../../../../src/features/moderator/services/queueApi.js';
+import { warehouseHistoryService } from '../../../../src/features/moderator/services/warehouseHistoryApi.js';
+import { WarehouseHistoryTabs } from '../../../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
+import { WaybillPrintModal } from '../../../../src/features/moderator/components/packing/WaybillPrintModal.jsx';
+import { PackingDetail } from '../../../../src/features/moderator/pages/PackingOrdersPage.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
+import { callBackend } from '../../../../src/features/moderator/services/warehouseTransport.js';
+import { orderFixture, scope } from '../../../support/fixtures/packingFixtures.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-a', warehouseId: 'warehouse-a' },
     isAuthenticated: true,
   }),
 }));
 
-vi.mock('../../src/features/moderator/services/warehouseTransport.js', () => ({
+vi.mock('../../../../src/features/moderator/services/warehouseTransport.js', () => ({
   callBackend: vi.fn(),
 }));
 

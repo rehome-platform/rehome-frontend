@@ -2,27 +2,27 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import ModeratorLayout from '../../src/layouts/ModeratorLayout.jsx';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import CounterPage from '../../src/features/moderator/pages/CounterPage.jsx';
-import ConsignmentQueuePage from '../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
+import ModeratorLayout from '../../../../src/layouts/ModeratorLayout.jsx';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
+import ConsignmentQueuePage from '../../../../src/features/moderator/pages/ConsignmentQueuePage.jsx';
 import {
   counterService,
   endTermService,
   inventoryService,
   queueService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import { memberCodeLookupVariants } from '../../src/features/moderator/services/counterApi.js';
+} from '../../../../src/features/moderator/services/warehouseApi.js';
+import { memberCodeLookupVariants } from '../../../../src/features/moderator/services/counterApi.js';
 import {
   cleanQueueText,
   resolveQueueTargetLines,
   resolveQueueTodoInstruction,
-} from '../../src/features/moderator/models/queueModel.js';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+} from '../../../../src/features/moderator/models/queueModel.js';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
 
-vi.mock('../../src/components/notification/index.js', () => ({
+vi.mock('../../../../src/components/notification/index.js', () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,
 }));
 

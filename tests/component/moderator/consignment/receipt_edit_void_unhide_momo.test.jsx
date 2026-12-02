@@ -2,35 +2,35 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import ReceiptPanel from '../../src/features/moderator/components/ReceiptPanel.jsx';
-import DonationsPage from '../../src/features/moderator/pages/DonationsPage.jsx';
-import Footer from '../../src/components/footer.jsx';
-import MembershipPlansPage from '../../src/features/admin/membership/MembershipPlansPage.jsx';
-import MembershipSubscriptionsPage from '../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
-import VoucherTemplateModal from '../../src/features/admin/membership/VoucherTemplateModal.jsx';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import { consignmentService } from '../../src/features/moderator/services/warehouseApi.js';
-import { donationService } from '../../src/features/moderator/services/donationApi.js';
-import membershipAdminApiDefault, { membershipAdminApi } from '../../src/features/admin/services/membershipAdminApi.js';
+import ReceiptPanel from '../../../../src/features/moderator/components/ReceiptPanel.jsx';
+import DonationsPage from '../../../../src/features/moderator/pages/DonationsPage.jsx';
+import Footer from '../../../../src/components/footer.jsx';
+import MembershipPlansPage from '../../../../src/features/admin/membership/MembershipPlansPage.jsx';
+import MembershipSubscriptionsPage from '../../../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
+import VoucherTemplateModal from '../../../../src/features/admin/membership/VoucherTemplateModal.jsx';
+import WarehouseHomePage from '../../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import { consignmentService } from '../../../../src/features/moderator/services/warehouseApi.js';
+import { donationService } from '../../../../src/features/moderator/services/donationApi.js';
+import membershipAdminApiDefault, { membershipAdminApi } from '../../../../src/features/admin/services/membershipAdminApi.js';
 import {
   MEMBERSHIP_PAYMENT_METHODS,
   VALID_PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
   MEMBERSHIP_PAYMENT_METHOD_LABELS,
   VOUCHER_TYPE_LABELS,
-} from '../../src/features/admin/membership/membershipConstants.js';
-import { API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+} from '../../../../src/features/admin/membership/membershipConstants.js';
+import { API_ENDPOINTS } from '../../../../src/configs/api.config.js';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-01', accountId: 'mod-01', warehouseId: 'wh-main', role: 'MODERATOR' },
     isAuthenticated: true,
   }),
 }));
 
-vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => {
+vi.mock('../../../../src/features/admin/services/membershipAdminApi.js', () => {
   const api = {
     getPlans: vi.fn().mockResolvedValue([]),
     updatePlan: vi.fn(),
@@ -43,7 +43,7 @@ vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => {
   };
 });
 
-vi.mock('../../src/features/moderator/services/warehouseApi.js', async (importOriginal) => {
+vi.mock('../../../../src/features/moderator/services/warehouseApi.js', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
@@ -57,7 +57,7 @@ vi.mock('../../src/features/moderator/services/warehouseApi.js', async (importOr
   };
 });
 
-vi.mock('../../src/features/moderator/services/donationApi.js', async (importOriginal) => {
+vi.mock('../../../../src/features/moderator/services/donationApi.js', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,

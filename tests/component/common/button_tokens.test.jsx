@@ -1,18 +1,18 @@
 import React, { createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import Button from '../../src/components/common/Button.jsx';
-import ModeratorLayout from '../../src/layouts/ModeratorLayout.jsx';
+import Button from '../../../src/components/common/Button.jsx';
+import ModeratorLayout from '../../../src/layouts/ModeratorLayout.jsx';
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-1', role: 'staff', warehouseName: 'Kho Quận 7' },
     logout: vi.fn(),
   }),
 }));
 
-vi.mock('../../src/components/notification/index.js', () => ({
+vi.mock('../../../src/components/notification/index.js', () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,
 }));
 

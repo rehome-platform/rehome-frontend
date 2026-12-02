@@ -1,10 +1,10 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { AuthContext } from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { usePackingDetail } from '../../src/features/moderator/hooks/usePackingDetail.jsx';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
+import { AuthContext } from '../../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { usePackingDetail } from '../../../../src/features/moderator/hooks/usePackingDetail.jsx';
+import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
 
 function Harness({ orderId, onOrderRender }) {
   const model = usePackingDetail({ orderId, onChanged: () => {} });

@@ -8,11 +8,11 @@ import {
   inventoryService,
   catalogService,
   endTermService,
-} from '../../src/features/moderator/services/warehouseApi.js';
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { fixtureRequest } from '../../src/features/moderator/fixtures/warehouseFixtures.js';
+} from '../../../src/features/moderator/services/warehouseApi.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { fixtureRequest } from '../../../src/features/moderator/fixtures/warehouseFixtures.js';
 
-vi.mock('../../src/features/moderator/fixtures/warehouseFixtures.js', () => ({
+vi.mock('../../../src/features/moderator/fixtures/warehouseFixtures.js', () => ({
   fixtureRequest: vi.fn(async () => [{ id: 'fixture-data', isMock: true }]),
 }));
 

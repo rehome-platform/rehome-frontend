@@ -3,15 +3,15 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import AdminModeratorsView from '../../src/features/admin/components/AdminModeratorsView.jsx';
-import AdminAuditLogsView from '../../src/features/admin/components/AdminAuditLogsView.jsx';
-import GrantMembershipModal from '../../src/features/admin/membership/GrantMembershipModal.jsx';
-import MembershipSubscriptionsPage from '../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
-import ViolationWordsPage from '../../src/features/admin/pages/ViolationWordsPage.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
-import membershipAdminApi from '../../src/features/admin/services/membershipAdminApi.js';
-import violationWordAdminApi from '../../src/features/admin/services/violationWordAdminApi.js';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+import AdminModeratorsView from '../../../src/features/admin/components/AdminModeratorsView.jsx';
+import AdminAuditLogsView from '../../../src/features/admin/components/AdminAuditLogsView.jsx';
+import GrantMembershipModal from '../../../src/features/admin/membership/GrantMembershipModal.jsx';
+import MembershipSubscriptionsPage from '../../../src/features/admin/membership/MembershipSubscriptionsPage.jsx';
+import ViolationWordsPage from '../../../src/features/admin/pages/ViolationWordsPage.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
+import membershipAdminApi from '../../../src/features/admin/services/membershipAdminApi.js';
+import violationWordAdminApi from '../../../src/features/admin/services/violationWordAdminApi.js';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
 
 function wrap(ui) {
   return (

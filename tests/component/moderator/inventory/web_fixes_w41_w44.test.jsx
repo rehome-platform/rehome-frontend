@@ -2,20 +2,20 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ReConsignNegotiationPage from '../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
-import { inventoryService } from '../../src/features/moderator/services/inventoryApi.js';
-import { endTermService } from '../../src/features/moderator/services/endTermApi.js';
-import { consignmentService } from '../../src/features/moderator/services/consignmentApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
+import ReConsignNegotiationPage from '../../../../src/features/moderator/pages/ReConsignNegotiationPage.jsx';
+import EndOfTermPage from '../../../../src/features/moderator/pages/EndOfTermPage.jsx';
+import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
+import { endTermService } from '../../../../src/features/moderator/services/endTermApi.js';
+import { consignmentService } from '../../../../src/features/moderator/services/consignmentApi.js';
 import {
   RECONSIGN_HISTORY_ACTION_LABELS,
   isCounterResponseOverdue,
-} from '../../src/features/moderator/models/reConsignModel.js';
-import { resolveProductStatusLabel, WAREHOUSE_UNCLASSIFIED_LABEL } from '../../src/constants/productStatus.js';
+} from '../../../../src/features/moderator/models/reConsignModel.js';
+import { resolveProductStatusLabel, WAREHOUSE_UNCLASSIFIED_LABEL } from '../../../../src/constants/productStatus.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-1', accountId: 'mod-1', role: 'MODERATOR', warehouseId: 'wh-1' },

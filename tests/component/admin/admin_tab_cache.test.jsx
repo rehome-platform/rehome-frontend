@@ -2,16 +2,16 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, Link } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import AdminLayout from '../../src/layouts/AdminLayout.jsx';
-import AdminDashboardPage from '../../src/features/admin/pages/AdminDashboardPage.jsx';
-import AdminAccountsPage from '../../src/features/admin/pages/AdminAccountsPage.jsx';
-import AdminFundLedgerPage from '../../src/features/admin/pages/AdminFundLedgerPage.jsx';
-import ConfigPage from '../../src/features/admin/pages/ConfigPage.jsx';
-import AdminAuditLogsPage from '../../src/features/admin/pages/AdminAuditLogsPage.jsx';
-import AdminBanProposalsPage from '../../src/features/admin/pages/AdminBanProposalsPage.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import adminApi from '../../src/features/admin/services/adminApi.js';
-import membershipAdminApi from '../../src/features/admin/services/membershipAdminApi.js';
+import AdminLayout from '../../../src/layouts/AdminLayout.jsx';
+import AdminDashboardPage from '../../../src/features/admin/pages/AdminDashboardPage.jsx';
+import AdminAccountsPage from '../../../src/features/admin/pages/AdminAccountsPage.jsx';
+import AdminFundLedgerPage from '../../../src/features/admin/pages/AdminFundLedgerPage.jsx';
+import ConfigPage from '../../../src/features/admin/pages/ConfigPage.jsx';
+import AdminAuditLogsPage from '../../../src/features/admin/pages/AdminAuditLogsPage.jsx';
+import AdminBanProposalsPage from '../../../src/features/admin/pages/AdminBanProposalsPage.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import adminApi from '../../../src/features/admin/services/adminApi.js';
+import membershipAdminApi from '../../../src/features/admin/services/membershipAdminApi.js';
 
 const authState = vi.hoisted(() => ({
   isAuthenticated: true,
@@ -26,15 +26,15 @@ const authState = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => authState,
 }));
 
-vi.mock('../../src/components/notification/index.js', () => ({
+vi.mock('../../../src/components/notification/index.js', () => ({
   NotificationBell: () => null,
 }));
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: {
     getDashboard: vi.fn(),
     getRevenueTrend: vi.fn(),
@@ -59,7 +59,7 @@ vi.mock('../../src/features/admin/services/adminApi.js', () => ({
   },
 }));
 
-vi.mock('../../src/features/admin/services/membershipAdminApi.js', () => {
+vi.mock('../../../src/features/admin/services/membershipAdminApi.js', () => {
   const api = {
     getMembershipStats: vi.fn(),
     getPlans: vi.fn(),

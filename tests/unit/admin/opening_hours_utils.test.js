@@ -3,7 +3,7 @@ import {
   DAYS_OF_WEEK,
   formatOpeningHours,
   parseOpeningHours,
-} from '../../src/features/admin/utils/openingHoursUtils.js';
+} from '../../../src/features/admin/utils/openingHoursUtils.js';
 
 describe('openingHoursUtils', () => {
   it('formats opening hours with default all 7 days', () => {

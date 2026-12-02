@@ -6,7 +6,7 @@ import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const project = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const browserName = process.argv[2] || 'chrome';
 const browser = browserName === 'edge'
   ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'

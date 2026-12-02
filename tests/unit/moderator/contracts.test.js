@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { API_ENDPOINTS, getSockJsUrl, normalizeApiBaseUrl } from '../../src/configs/api.config.js';
-import { phase2Contract } from '../../src/features/moderator/config/warehouseContract.js';
-import { operationReady, phase4Contract } from '../../src/features/moderator/config/packingContract.js';
-import { packingService } from '../../src/features/moderator/services/packingApi.js';
+import { API_ENDPOINTS, getSockJsUrl, normalizeApiBaseUrl } from '../../../src/configs/api.config.js';
+import { phase2Contract } from '../../../src/features/moderator/config/warehouseContract.js';
+import { operationReady, phase4Contract } from '../../../src/features/moderator/config/packingContract.js';
+import { packingService } from '../../../src/features/moderator/services/packingApi.js';
 
 describe('backend API configuration', () => {
   it('trims the backend URL without changing valid path prefixes', () => {

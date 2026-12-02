@@ -3,13 +3,13 @@ import {
   normalizeRoleKey,
   getRoleLabel,
   getRoleBadgeStyle,
-} from '../../src/constants/roleLabels.js';
+} from '../../../src/constants/roleLabels.js';
 import {
   AUDIT_TARGET_TYPE_LABELS,
   formatAuditActionLabel,
   formatAuditTargetTypeLabel,
   formatAuditStatusLabel,
-} from '../../src/constants/auditLogLabels.js';
+} from '../../../src/constants/auditLogLabels.js';
 
 describe('roleLabels dictionary', () => {
   it('normalizes raw Spring Security authority strings, brackets, arrays, and lowercase roles', () => {

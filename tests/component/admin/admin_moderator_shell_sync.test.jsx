@@ -2,11 +2,11 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import UserAccountDropdown from '../../src/components/common/UserAccountDropdown.jsx';
-import ModeratorLayout from '../../src/layouts/ModeratorLayout.jsx';
-import AdminLayout from '../../src/layouts/AdminLayout.jsx';
-import AdminSidebar from '../../src/features/admin/components/AdminSidebar.jsx';
-import AdminHeader from '../../src/features/admin/components/AdminHeader.jsx';
+import UserAccountDropdown from '../../../src/components/common/UserAccountDropdown.jsx';
+import ModeratorLayout from '../../../src/layouts/ModeratorLayout.jsx';
+import AdminLayout from '../../../src/layouts/AdminLayout.jsx';
+import AdminSidebar from '../../../src/features/admin/components/AdminSidebar.jsx';
+import AdminHeader from '../../../src/features/admin/components/AdminHeader.jsx';
 
 const mockLogout = vi.fn();
 let mockAuthUser = {
@@ -17,7 +17,7 @@ let mockAuthUser = {
   warehouseName: 'Kho ReHome TP.HCM',
 };
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: mockAuthUser,
     isAuthenticated: true,
@@ -26,7 +26,7 @@ vi.mock('../../src/context/AuthContext.jsx', () => ({
   }),
 }));
 
-vi.mock('../../src/components/notification/index.js', () => ({
+vi.mock('../../../src/components/notification/index.js', () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,
 }));
 

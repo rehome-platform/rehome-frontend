@@ -17,25 +17,25 @@ const { mockAdminApi } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-01', accountId: 'mod-01', warehouseId: 'wh-main', role: 'moderator', fullName: 'Mod A' },
     isAuthenticated: true,
   }),
 }));
 
-vi.mock('../../src/features/admin/services/adminApi.js', () => ({
+vi.mock('../../../src/features/admin/services/adminApi.js', () => ({
   default: mockAdminApi,
 }));
 
-import { API_BASE_URL, API_ENDPOINTS } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import ReturnShipBackDetailPage from '../../src/features/moderator/pages/ReturnShipBackDetailPage.jsx';
-import { ReturnOutcomeDialog } from '../../src/features/moderator/components/returns/ReturnSections.jsx';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import AdminAccountsView from '../../src/features/admin/components/AdminAccountsView.jsx';
-import AdminBanProposalsView from '../../src/features/admin/components/AdminBanProposalsView.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import ReturnShipBackDetailPage from '../../../src/features/moderator/pages/ReturnShipBackDetailPage.jsx';
+import { ReturnOutcomeDialog } from '../../../src/features/moderator/components/returns/ReturnSections.jsx';
+import { returnService } from '../../../src/features/moderator/services/returnApi.js';
+import AdminAccountsView from '../../../src/features/admin/components/AdminAccountsView.jsx';
+import AdminBanProposalsView from '../../../src/features/admin/components/AdminBanProposalsView.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
 
 const server = setupServer();
 
@@ -320,7 +320,7 @@ describe('W35: ban preview uses BE message + effects and respects canBan', () =>
   });
 
   it('adminApi.getBanPreview maps BE response to canBan, message, effects without legacy count fields', async () => {
-    const { adminApi: realAdminApi } = await vi.importActual('../../src/features/admin/services/adminApi.js');
+    const { adminApi: realAdminApi } = await vi.importActual('../../../src/features/admin/services/adminApi.js');
     server.use(
       http.get(`${API_BASE_URL}/api/admin/accounts/acc-real-1/ban-preview`, () =>
         HttpResponse.json({

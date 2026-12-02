@@ -5,14 +5,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { isMemberRole, authService } from '../../src/features/auth/services/auth.service.js';
-import { inventoryService } from '../../src/features/moderator/services/warehouseApi.js';
-import WarehouseHomePage from '../../src/features/moderator/pages/WarehouseHomePage.jsx';
-import WarehouseInventoryPage, { SUPPORTED_INVENTORY_STATUSES } from '../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
-import { API_BASE_URL, API_ENDPOINTS, getSockJsUrl } from '../../src/configs/api.config.js';
-import { NotificationProvider, useNotification } from '../../src/context/NotificationContext.jsx';
-import AuthContext from '../../src/context/AuthContext.jsx';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { isMemberRole, authService } from '../../../src/features/auth/services/auth.service.js';
+import { inventoryService } from '../../../src/features/moderator/services/warehouseApi.js';
+import WarehouseHomePage from '../../../src/features/moderator/pages/WarehouseHomePage.jsx';
+import WarehouseInventoryPage, { SUPPORTED_INVENTORY_STATUSES } from '../../../src/features/moderator/pages/WarehouseInventoryPage.jsx';
+import { API_BASE_URL, API_ENDPOINTS, getSockJsUrl } from '../../../src/configs/api.config.js';
+import { NotificationProvider, useNotification } from '../../../src/context/NotificationContext.jsx';
+import AuthContext from '../../../src/context/AuthContext.jsx';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
 
 // This suite tests HTTP notification failures; keep the realtime transport offline.
 vi.mock('@stomp/stompjs', () => ({

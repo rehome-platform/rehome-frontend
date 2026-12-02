@@ -4,26 +4,26 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { API_BASE_URL } from '../../src/configs/api.config.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { ToastProvider } from '../../src/context/ToastContext.jsx';
-import ProductEditModal from '../../src/features/moderator/components/ProductEditModal.jsx';
-import InventoryDetailPage from '../../src/features/moderator/pages/InventoryDetailPage.jsx';
-import CategoryBrandPage from '../../src/features/moderator/pages/CategoryBrandPage.jsx';
-import OrgVerificationPage from '../../src/features/moderator/pages/OrgVerificationPage.jsx';
-import EndOfTermPage from '../../src/features/moderator/pages/EndOfTermPage.jsx';
-import { catalogService, inventoryService, endTermService } from '../../src/features/moderator/services/warehouseApi.js';
-import { orgVerificationService } from '../../src/features/moderator/services/orgVerificationApi.js';
-import { catalogPayload, catalogResult } from '../../src/features/moderator/models/catalogApiModel.js';
+import { API_BASE_URL } from '../../../src/configs/api.config.js';
+import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { ToastProvider } from '../../../src/context/ToastContext.jsx';
+import ProductEditModal from '../../../src/features/moderator/components/ProductEditModal.jsx';
+import InventoryDetailPage from '../../../src/features/moderator/pages/InventoryDetailPage.jsx';
+import CategoryBrandPage from '../../../src/features/moderator/pages/CategoryBrandPage.jsx';
+import OrgVerificationPage from '../../../src/features/moderator/pages/OrgVerificationPage.jsx';
+import EndOfTermPage from '../../../src/features/moderator/pages/EndOfTermPage.jsx';
+import { catalogService, inventoryService, endTermService } from '../../../src/features/moderator/services/warehouseApi.js';
+import { orgVerificationService } from '../../../src/features/moderator/services/orgVerificationApi.js';
+import { catalogPayload, catalogResult } from '../../../src/features/moderator/models/catalogApiModel.js';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     isAuthenticated: true,
     user: { id: 'mod-1', accountId: 'mod-1', role: 'MODERATOR', warehouseId: 'wh-1', warehouseName: 'Kho Q7' },
   }),
 }));
 
-vi.mock('../../src/layouts/ModeratorLayout.jsx', () => ({
+vi.mock('../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div>{children}</div>,
 }));
 

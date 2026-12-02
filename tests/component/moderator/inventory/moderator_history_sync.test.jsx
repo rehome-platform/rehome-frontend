@@ -2,14 +2,14 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { ModeratorHistoryTable } from '../../src/features/moderator/components/ModeratorHistoryTable.jsx';
-import { WarehouseHistoryTabs } from '../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
-import { warehouseHistoryService } from '../../src/features/moderator/services/warehouseHistoryApi.js';
-import { Phase2Provider } from '../../src/features/moderator/hooks/warehouseHooks.jsx';
-import { returnService } from '../../src/features/moderator/services/returnApi.js';
-import ReturnProcessingPage from '../../src/features/moderator/pages/ReturnProcessingPage.jsx';
+import { ModeratorHistoryTable } from '../../../../src/features/moderator/components/ModeratorHistoryTable.jsx';
+import { WarehouseHistoryTabs } from '../../../../src/features/moderator/components/WarehouseHistoryTabs.jsx';
+import { warehouseHistoryService } from '../../../../src/features/moderator/services/warehouseHistoryApi.js';
+import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
+import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import ReturnProcessingPage from '../../../../src/features/moderator/pages/ReturnProcessingPage.jsx';
 
-vi.mock('../../src/context/AuthContext.jsx', () => ({
+vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
     user: { id: 'mod-1', accountId: 'mod-1', warehouseId: 'wh-1', role: 'moderator' },
     isAuthenticated: true,
