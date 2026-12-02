@@ -64,6 +64,7 @@ export default function WarehouseInboxPage() {
   const [error, setError] = useState(null);
 
   const fileInputRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
   const activeConvIdRef = useRef(null);
   const fetchSeqRef = useRef(0);
@@ -298,10 +299,15 @@ export default function WarehouseInboxPage() {
     }
   }, [selectedConv?.id, fetchMessages]);
 
-  // Tự động cuộn xuống tin nhắn mới nhất
+  // Tự động cuộn xuống tin nhắn mới nhất (chỉ cuộn khung tin nhắn bên trong)
   useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+      return;
+    }
     if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }, [messages]);
 
@@ -532,11 +538,14 @@ export default function WarehouseInboxPage() {
         </div>
 
         {/* Khung giao diện 3 cột MC-01 / MC-02 */}
-        <div className="bg-surface border border-neutral rounded-2xl shadow-sm flex flex-col lg:flex-row min-h-[640px] overflow-hidden">
+        <div
+          data-testid="inbox-shell"
+          className="bg-surface border border-neutral rounded-2xl shadow-sm flex flex-col lg:flex-row min-h-[540px] lg:h-[calc(100vh-13rem)] overflow-hidden"
+        >
           {/* CỘT 1 (340px): DANH SÁCH HỘI THOẠI */}
-          <div className="w-full lg:w-[340px] border-r border-neutral flex flex-col shrink-0 min-w-0">
+          <div className="w-full lg:w-[340px] border-b lg:border-b-0 lg:border-r border-neutral flex flex-col shrink-0 min-w-0 min-h-0 max-h-[260px] lg:max-h-none">
             {/* Tabs: Thứ tự Tất cả -> Đã xong -> Chưa trả lời */}
-            <div className="flex border-b border-neutral text-xs font-semibold bg-background">
+            <div className="flex border-b border-neutral text-xs font-semibold bg-background shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('ALL')}
@@ -573,7 +582,7 @@ export default function WarehouseInboxPage() {
             </div>
 
             {/* List items */}
-            <div className="flex-1 overflow-y-auto divide-y divide-neutral">
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-neutral">
               {loading && (
                 <div role="status" className="p-8 flex flex-col items-center justify-center gap-2 text-xs text-textSecondary">
                   <Spinner size="sm" />
@@ -658,9 +667,12 @@ export default function WarehouseInboxPage() {
 
           {/* CỘT 2: KHU VỰC CHAT HOẶC PLACEHOLDER (MC-01 vs MC-02) */}
           {selectedConv ? (
-            <div className="flex-1 flex flex-col min-w-0">
+            <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
               {/* Header phòng chat MC-02 */}
-              <div className="h-14 border-b border-neutral px-4 flex items-center justify-between gap-3 shrink-0 bg-surface">
+              <div
+                data-testid="inbox-chat-header"
+                className="h-14 border-b border-neutral px-4 flex items-center justify-between gap-3 shrink-0 bg-surface"
+              >
                 <div className="min-w-0">
                   <span className="text-xs font-bold text-text truncate block">
                     {selectedConv?.memberName || selectedConv?.counterpart?.displayName || 'Member'}
@@ -686,7 +698,11 @@ export default function WarehouseInboxPage() {
               </div>
 
               {/* Lịch sử tin nhắn */}
-              <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-background">
+              <div
+                ref={messagesContainerRef}
+                data-testid="inbox-messages-scroll"
+                className="flex-1 min-h-0 max-h-[60vh] lg:max-h-none p-4 overflow-y-auto overscroll-contain space-y-3 bg-background"
+              >
                 {hasMoreMessages && !messagesLoading && (
                   <div className="text-center pb-2">
                     <button
@@ -921,7 +937,7 @@ export default function WarehouseInboxPage() {
 
           {/* CỘT 3 (280px): THÔNG TIN MEMBER & SKU LIÊN QUAN (MC-02) */}
           {selectedConv && showMemberInfo && (
-            <div className="w-full lg:w-[280px] border-t lg:border-t-0 lg:border-l border-neutral p-4 text-xs space-y-4 shrink-0 bg-surface min-w-0">
+            <div className="w-full lg:w-[280px] border-t lg:border-t-0 lg:border-l border-neutral p-4 text-xs space-y-4 shrink-0 bg-surface min-w-0 min-h-0 overflow-y-auto">
               <div>
                 <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider mb-2">
                   Thông tin Member

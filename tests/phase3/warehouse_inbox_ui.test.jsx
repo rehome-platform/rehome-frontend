@@ -610,4 +610,47 @@ describe('WarehouseInboxPage Crash Resistance & Design Tokens', () => {
     });
     expect(warehouseInboxService.getConversations).toHaveBeenCalledTimes(2);
   });
+
+  it('constrains inbox shell height with vertical scroll in message area while keeping chat header and composer fixed', async () => {
+    vi.mocked(warehouseInboxService.getConversations).mockResolvedValueOnce({
+      data: [
+        {
+          id: 'conv-scroll-1',
+          memberName: 'Nguyễn Văn An',
+          status: 'UNANSWERED',
+          lastMessage: { content: 'Tin nhắn mới nhất', createdAt: '2026-12-02T09:00:00Z' },
+        },
+      ],
+      total: 1,
+    });
+    vi.mocked(warehouseInboxService.getMessages).mockResolvedValueOnce({
+      data: [
+        { id: 'm1', sender: 'member', content: 'Tin 1', createdAt: '2026-12-02T08:50:00Z' },
+        { id: 'm2', sender: 'moderator', content: 'Tin 2', createdAt: '2026-12-02T08:55:00Z' },
+      ],
+      total: 2,
+    });
+
+    render(
+      <MemoryRouter>
+        <WarehouseInboxPage />
+      </MemoryRouter>
+    );
+
+    const messagesBox = await screen.findByTestId('inbox-messages-scroll');
+    const shell = screen.getByTestId('inbox-shell');
+    const chatHeader = screen.getByTestId('inbox-chat-header');
+    const composerForm = screen.getByPlaceholderText('Nhập câu trả lời…').closest('form');
+
+    expect(shell.className).toContain('lg:h-[calc(100vh-13rem)]');
+    expect(shell.className).toContain('overflow-hidden');
+
+    expect(messagesBox.className).toContain('overflow-y-auto');
+    expect(messagesBox.className).toContain('min-h-0');
+    expect(messagesBox.className).toContain('flex-1');
+    expect(messagesBox.parentElement.className).toContain('min-h-0');
+
+    expect(chatHeader.className).toContain('shrink-0');
+    expect(composerForm.className).toContain('shrink-0');
+  });
 });
