@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
-import { Modal, Button } from '../../../components/common/index.js';
+import { Modal, Button, ConfirmDialog } from '../../../components/common/index.js';
 import AdminAccountsView from '../components/AdminAccountsView.jsx';
 import adminApi from '../services/adminApi.js';
 import useAdminPeriod from '../hooks/useAdminPeriod.js';
@@ -41,6 +41,7 @@ export default function AdminAccountsPage() {
   const [banProposals, setBanProposals] = useState(() => initialCached?.banProposals ?? []);
   const [processingProposalId, setProcessingProposalId] = useState(null);
   const [dismissingProposalId, setDismissingProposalId] = useState(null);
+  const [dismissConfirmProposal, setDismissConfirmProposal] = useState(null);
   const [confirmProposal, setConfirmProposal] = useState(null);
   const [proposalBanReason, setProposalBanReason] = useState('');
 
@@ -451,7 +452,7 @@ export default function AdminAccountsPage() {
                     size="sm"
                     loading={dismissingProposalId === proposal.id}
                     disabled={processingProposalId === proposal.id || dismissingProposalId === proposal.id}
-                    onClick={() => handleDismissProposal(proposal)}
+                    onClick={() => setDismissConfirmProposal(proposal)}
                   >
                     Bỏ qua đề xuất
                   </Button>
@@ -540,6 +541,27 @@ export default function AdminAccountsPage() {
           </div>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={Boolean(dismissConfirmProposal)}
+        onClose={() => {
+          if (dismissingProposalId) return;
+          setDismissConfirmProposal(null);
+        }}
+        onConfirm={async () => {
+          if (!dismissConfirmProposal) return;
+          try {
+            await handleDismissProposal(dismissConfirmProposal);
+          } finally {
+            setDismissConfirmProposal(null);
+          }
+        }}
+        variant="danger"
+        title="Xác nhận bỏ qua đề xuất khóa?"
+        description="Đề xuất khóa từ nhân viên kiểm duyệt sẽ bị đánh dấu bỏ qua và không thể hoàn tác."
+        confirmLabel="Bỏ qua đề xuất"
+        loading={Boolean(dismissConfirmProposal && dismissingProposalId === dismissConfirmProposal.id)}
+      />
     </div>
   );
 }

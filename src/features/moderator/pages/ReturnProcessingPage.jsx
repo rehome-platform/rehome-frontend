@@ -19,8 +19,7 @@ import {
   DegradedCaseViewTH07,
 } from "../components/returns/ReturnSections.jsx";
 import React from "react";
-import Button from '../../../components/common/Button.jsx';
-import Tooltip from '../../../components/common/Tooltip.jsx';
+import { Button, ConfirmDialog, Tooltip } from '../../../components/common/index.js';
 import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
 
 /**
@@ -36,6 +35,9 @@ import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
  */
 export default function ReturnProcessingPage() {
   const model = useReturnProcessing();
+  const [confirmApproveOpen, setConfirmApproveOpen] = React.useState(false);
+  const [confirmReleaseOpen, setConfirmReleaseOpen] = React.useState(false);
+  const [confirmVerdictOpen, setConfirmVerdictOpen] = React.useState(false);
   const returnHistoryRows = React.useMemo(
     () =>
       model.historyRequests.map((r) =>
@@ -47,6 +49,7 @@ export default function ReturnProcessingPage() {
     model.viewMode === 'REVIEW' &&
     model.selectedItem?.status === 'PENDING_APPROVAL' &&
     !model.isClaimedByOther &&
+    !model.sections.ReturnReviewDecision?.approvingReturn &&
     !model.sections.ReturnRejectDialog?.isRejectModalOpen &&
     !model.sections.ReturnCompareDialog?.isCompareModalOpen;
 
@@ -89,7 +92,7 @@ export default function ReturnProcessingPage() {
               size="sm"
               variant="outline"
               loading={model.releasingReturn}
-              onClick={model.handleReleaseReturn}
+              onClick={() => setConfirmReleaseOpen(true)}
             >
               Nhả việc
             </Button>
@@ -100,8 +103,12 @@ export default function ReturnProcessingPage() {
   };
 
   useModerationShortcuts({
-    enabled: model.viewMode === 'REVIEW' || model.viewMode === 'INSPECT',
-    onApprove: canReviewShortcuts ? model.sections.ReturnReviewDecision?.handleApproveAndCreateWaybill : undefined,
+    enabled:
+      (model.viewMode === 'REVIEW' || model.viewMode === 'INSPECT') &&
+      !confirmApproveOpen &&
+      !confirmReleaseOpen &&
+      !confirmVerdictOpen,
+    onApprove: canReviewShortcuts ? () => setConfirmApproveOpen(true) : undefined,
     onReject: canReviewShortcuts ? () => model.sections.ReturnReviewDecision?.setIsRejectModalOpen?.(true) : undefined,
     onEscape:
       !model.sections.ReturnRejectDialog?.isRejectModalOpen &&
@@ -242,7 +249,10 @@ export default function ReturnProcessingPage() {
               <ReturnRequestDetails selectedItem={model.selectedItem} setIsCompareModalOpen={model.setIsCompareModalOpen} />
 
               {/* Cột phải (5 cols): Đơn và món liên quan + Hành động */}
-              <ReturnReviewDecision {...model.sections.ReturnReviewDecision} />
+              <ReturnReviewDecision
+                {...model.sections.ReturnReviewDecision}
+                onRequestApprove={() => setConfirmApproveOpen(true)}
+              />
             </div>
           </div>
         )}
@@ -284,7 +294,10 @@ export default function ReturnProcessingPage() {
               <ReturnInspectionProduct {...model.sections.ReturnInspectionProduct} />
 
               {/* Cột phải (6 cols): Kết luận & Hoàn tiền */}
-              <ReturnInspectionVerdict {...model.sections.ReturnInspectionVerdict} />
+              <ReturnInspectionVerdict
+                {...model.sections.ReturnInspectionVerdict}
+                onConfirmVerdictOpenChange={setConfirmVerdictOpen}
+              />
             </div>
           </div>
         )}
@@ -314,6 +327,42 @@ export default function ReturnProcessingPage() {
           item={model.quickDetailItem}
           onClose={() => model.setQuickDetailItem(null)}
           onOpenFullReview={model.handleOpenReview}
+        />
+
+        <ConfirmDialog
+          isOpen={confirmApproveOpen}
+          onClose={() => {
+            if (!model.sections.ReturnReviewDecision?.approvingReturn) {
+              setConfirmApproveOpen(false);
+            }
+          }}
+          onConfirm={async () => {
+            await model.sections.ReturnReviewDecision?.handleApproveAndCreateWaybill?.();
+            setConfirmApproveOpen(false);
+          }}
+          variant="primary"
+          title="Xác nhận duyệt & tạo vận đơn GHN?"
+          description="Hệ thống sẽ chấp thuận yêu cầu trả hàng và tạo vận đơn hoàn hàng GHN ngay lập tức."
+          confirmLabel="Duyệt & tạo vận đơn"
+          loading={Boolean(model.sections.ReturnReviewDecision?.approvingReturn)}
+        />
+
+        <ConfirmDialog
+          isOpen={confirmReleaseOpen}
+          onClose={() => {
+            if (!model.releasingReturn) {
+              setConfirmReleaseOpen(false);
+            }
+          }}
+          onConfirm={async () => {
+            await model.handleReleaseReturn?.();
+            setConfirmReleaseOpen(false);
+          }}
+          variant="danger"
+          title="Xác nhận nhả yêu cầu trả hàng?"
+          description="Yêu cầu trả hàng sẽ được trả về hàng chờ chung cho nhân viên khác nhận."
+          confirmLabel="Nhả việc"
+          loading={Boolean(model.releasingReturn)}
         />
       </div>
     </ModeratorLayout>

@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import Button from '../../../components/common/Button.jsx';
-import Modal from '../../../components/common/Modal.jsx';
-import ImageLightbox from '../../../components/common/ImageLightbox.jsx';
+import { Button, ConfirmDialog, Modal, ImageLightbox } from '../../../components/common/index.js';
 import ReceiptPanel from '../components/ReceiptPanel.jsx';
 import { inventoryService } from '../services/inventoryApi.js';
 import { endTermService } from '../services/endTermApi.js';
@@ -82,6 +80,7 @@ function Negotiation({ sku }) {
   const [submitted, setSubmitted] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
   const [confirmPayload, setConfirmPayload] = useState(null);
+  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [actionError, setActionError] = useState('');
@@ -653,7 +652,7 @@ const send = (event) => {
                           </Button>
                         )}
                         {isCounterOwnedByMe && counterQueueItemId && (
-                          <Button type="button" size="sm" variant="outline" loading={resource.busy} onClick={handleReleaseCounter}>
+                          <Button type="button" size="sm" variant="outline" loading={resource.busy} onClick={() => setConfirmReleaseOpen(true)}>
                             Nhả việc
                           </Button>
                         )}
@@ -1010,6 +1009,26 @@ const send = (event) => {
           title={product?.name || sku}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmReleaseOpen}
+        onClose={() => {
+          if (!resource.busy) setConfirmReleaseOpen(false);
+        }}
+        onConfirm={async () => {
+          if (resource.busy) return;
+          try {
+            await handleReleaseCounter();
+          } finally {
+            setConfirmReleaseOpen(false);
+          }
+        }}
+        variant="danger"
+        title="Xác nhận nhả việc thương lượng?"
+        description="Yêu cầu ký gửi lại sẽ được trả về hàng chờ chung và mọi dữ liệu chưa gửi sẽ bị mất."
+        confirmLabel="Nhả việc"
+        loading={resource.busy}
+      />
     </Page>
   );
 }

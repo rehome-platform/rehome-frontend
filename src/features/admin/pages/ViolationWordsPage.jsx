@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Modal, Table, TableActionButton } from '../../../components/common/index.js';
+import { Badge, Button, ConfirmDialog, Modal, Table, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { useDebouncedSearch } from '../../../hooks/useDebouncedSearch.js';
 import violationWordAdminApi from '../services/violationWordAdminApi.js';
@@ -86,6 +86,9 @@ export default function ViolationWordsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
+  const [toggleTarget, setToggleTarget] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+  const togglingRef = useRef(false);
 
   const seqRef = useRef(0);
   const mountedRef = useRef(true);
@@ -192,16 +195,24 @@ export default function ViolationWordsPage() {
     setModalOpen(true);
   };
 
-  const handleToggle = async (word) => {
+  const handleConfirmToggle = async () => {
+    if (!toggleTarget || togglingRef.current) return;
+    const word = toggleTarget;
+    togglingRef.current = true;
+    setTogglingId(word.id);
     try {
       await violationWordAdminApi.toggle(word.id);
       toast.success(`Đã ${word.isActive ? 'tắt' : 'bật'} từ khóa "${word.word}".`);
       cacheActions?.invalidate(['admin:violation-words:', 'admin:audit-logs:']);
-      fetchWords({ force: true });
+      await fetchWords({ force: true });
     } catch (err) {
       toast.error(
         err?.response?.data?.message || err?.message || 'Không thể đổi trạng thái từ khóa.'
       );
+    } finally {
+      togglingRef.current = false;
+      setTogglingId(null);
+      setToggleTarget(null);
     }
   };
 
@@ -256,9 +267,10 @@ export default function ViolationWordsPage() {
           type="button"
           role="switch"
           aria-checked={row.isActive}
-          onClick={() => handleToggle(row)}
+          disabled={togglingId === row.id}
+          onClick={() => setToggleTarget(row)}
           title={row.isActive ? 'Đang áp dụng — bấm để tắt' : 'Đã tắt — bấm để bật'}
-          className="flex items-center gap-2 group"
+          className="flex items-center gap-2 group disabled:opacity-50"
         >
           <span
             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
@@ -456,6 +468,25 @@ export default function ViolationWordsPage() {
           cacheActions?.invalidate(['admin:violation-words:', 'admin:audit-logs:']);
           fetchWords({ force: true });
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(toggleTarget)}
+        onClose={() => !(toggleTarget && togglingId === toggleTarget.id) && setToggleTarget(null)}
+        onConfirm={handleConfirmToggle}
+        title={
+          toggleTarget?.isActive
+            ? `Tắt từ khóa "${toggleTarget.word}"?`
+            : `Bật từ khóa "${toggleTarget?.word || ''}"?`
+        }
+        description={
+          toggleTarget?.isActive
+            ? `Từ khóa "${toggleTarget.word}" sẽ tạm ngừng áp dụng kiểm duyệt trên bài viết, bình luận và tin nhắn.`
+            : `Từ khóa "${toggleTarget?.word || ''}" sẽ được áp dụng kiểm duyệt trở lại trên toàn hệ thống.`
+        }
+        confirmLabel={toggleTarget?.isActive ? 'Tắt từ khóa' : 'Bật từ khóa'}
+        variant={toggleTarget?.isActive ? 'warning' : 'primary'}
+        loading={Boolean(toggleTarget && togglingId === toggleTarget.id)}
       />
 
       <Modal

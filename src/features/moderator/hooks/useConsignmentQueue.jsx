@@ -3,7 +3,7 @@ import {
   queueListCacheKey,
   matchesQueueFilter,
   queueActionError,
-  sortQueueItemsByDate,
+  sortQueueItems,
   getQueueLinkTarget,
 } from '../models/queueModel.js';
 import {
@@ -36,7 +36,7 @@ export function useConsignmentQueue() {
   const focusedQueueId = search.get('queueId');
   const claimParam = search.get('claim') || '';
   const statusFilter = search.get('status') || '';
-  const sortParam = search.get('sort') === 'oldest' ? 'oldest' : 'newest';
+  const sortParam = search.get('sort') === 'newest' ? 'newest' : 'oldest';
   const overdueOnly = search.get('overdue') === '1';
   const page = Math.max(0, Number(search.get('page')) || 0);
 
@@ -46,6 +46,7 @@ export function useConsignmentQueue() {
   const [detailTarget, setDetailTarget] = useState(null);
   const [withdrawalCheckTarget, setWithdrawalCheckTarget] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [busyQueueId, setBusyQueueId] = useState(null);
 
   // U4: Gọi GET /queues thống nhất để có đủ số việc cho cả 4 nhóm + lọc ngay không gọi lặp
   const resource = useResource(
@@ -72,10 +73,13 @@ export function useConsignmentQueue() {
 
   const rawItems = listItems(resource.data);
 
-  // Tính số giờ đã chờ và sắp xếp theo ngày (mới nhất hoặc cũ nhất)
+  // Tính số giờ đã chờ, ghim việc mình giữ lên đầu và sắp xếp mặc định Chờ lâu nhất (U13 + U17)
   const itemsWithMeta = useMemo(
-    () => sortQueueItemsByDate(rawItems, sortParam).map((item) => queueItemMeta(item, typeParam)),
-    [rawItems, sortParam, typeParam],
+    () =>
+      sortQueueItems(rawItems, { sortOrder: sortParam, pinUserId: scope?.userId }).map((item) =>
+        queueItemMeta(item, typeParam),
+      ),
+    [rawItems, sortParam, typeParam, scope?.userId],
   );
 
   // U4: Đếm số việc cho "Tất cả", 4 nhóm chính và các loại con
@@ -146,76 +150,86 @@ export function useConsignmentQueue() {
     changeFilter('overdue', overdueOnly ? '' : '1');
   };
 
-  const mutateTask = (item, release) => {
+  const mutateTask = async (item, release) => {
     setFeedback(null);
     const action = release ? queueService.release : queueService.claim;
-    resource.mutate(options => action(item.queueId, options), {
-      onSuccess: () => {
-        if (release) {
-          setReleaseTarget(null);
-        } else {
-          setClaimTarget(null);
-        }
-        const isWithdrawal = item.type === 'WITHDRAWAL' || item.type === 'ITEM_WITHDRAWAL';
-        const isViolationReport = item.type === 'VIOLATION_REPORT';
-        const isReturnShipBack = item.type === 'RETURN_SHIP_BACK';
-        const isReConsignCounter = item.type === 'RECONSIGN_COUNTER';
-        const isReturn = item.type === 'RETURN';
-        const isPacking = item.type === 'PACKING';
-        const msg = release
-          ? `Đã nhả việc "${item.typeLabel}" (${item.formId || item.orderId || item.queueId}) về hàng đợi thành công.`
-          : isWithdrawal
-            ? item.status === 'PENDING_APPROVAL'
-              ? `Đã nhận việc "${item.typeLabel}" (${item.refId || item.queueId}) thành công! Vui lòng mở yêu cầu để duyệt hoặc từ chối.`
-              : `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể mở Quầy tiếp nhận để bàn giao cho khách khi khách đến quầy.`
-            : isReturnShipBack
-              ? `Đã nhận việc "${item.typeLabel}" (${item.orderNo || item.refId || item.queueId}) thành công! Bạn có thể bấm "Gửi hàng" để đối chiếu SKU, đóng gói và tạo vận đơn GHN.`
-            : isReConsignCounter
-              ? `Đã nhận việc "${item.typeLabel}" (${item.sku || item.productId || item.refId || item.queueId}) thành công! Bạn có thể bấm "Phản hồi giá" để chốt giá ký gửi lại với Member.`
-            : isReturn
-              ? `Đã nhận việc "${item.typeLabel}" (${item.returnId || item.refId || item.queueId}) thành công! Bạn có thể mở trang "Trả hàng" để duyệt và xử lý yêu cầu.`
-            : isPacking
-              ? `Đã nhận việc "${item.typeLabel}" (${item.orderNo || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể chuyển sang trang "Đóng gói đơn hàng" để đóng gói và tạo vận đơn.`
-            : isViolationReport
-              ? `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể chuyển sang trang "Báo cáo vi phạm" để kiểm duyệt và xử lý.`
-              : `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.queueId}) thành công! Bạn có thể chuyển sang tab "Kiểm định & nhập kho" để mở duyệt.`;
-        setFeedback({
-          type: 'success',
-          message: msg,
-        });
-      },
-    });
+    setBusyQueueId(item.queueId);
+    try {
+      await resource.mutate(options => action(item.queueId, options), {
+        onSuccess: () => {
+          if (release) {
+            setReleaseTarget(null);
+          } else {
+            setClaimTarget(null);
+          }
+          const isWithdrawal = item.type === 'WITHDRAWAL' || item.type === 'ITEM_WITHDRAWAL';
+          const isViolationReport = item.type === 'VIOLATION_REPORT';
+          const isReturnShipBack = item.type === 'RETURN_SHIP_BACK';
+          const isReConsignCounter = item.type === 'RECONSIGN_COUNTER';
+          const isReturn = item.type === 'RETURN';
+          const isPacking = item.type === 'PACKING';
+          const msg = release
+            ? `Đã nhả việc "${item.typeLabel}" (${item.formId || item.orderId || item.queueId}) về hàng đợi thành công.`
+            : isWithdrawal
+              ? item.status === 'PENDING_APPROVAL'
+                ? `Đã nhận việc "${item.typeLabel}" (${item.refId || item.queueId}) thành công! Vui lòng mở yêu cầu để duyệt hoặc từ chối.`
+                : `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể mở Quầy tiếp nhận để bàn giao cho khách khi khách đến quầy.`
+              : isReturnShipBack
+                ? `Đã nhận việc "${item.typeLabel}" (${item.orderNo || item.refId || item.queueId}) thành công! Bạn có thể bấm "Gửi hàng" để đối chiếu SKU, đóng gói và tạo vận đơn GHN.`
+              : isReConsignCounter
+                ? `Đã nhận việc "${item.typeLabel}" (${item.sku || item.productId || item.refId || item.queueId}) thành công! Bạn có thể bấm "Phản hồi giá" để chốt giá ký gửi lại với Member.`
+              : isReturn
+                ? `Đã nhận việc "${item.typeLabel}" (${item.returnId || item.refId || item.queueId}) thành công! Bạn có thể mở trang "Trả hàng" để duyệt và xử lý yêu cầu.`
+              : isPacking
+                ? `Đã nhận việc "${item.typeLabel}" (${item.orderNo || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể chuyển sang trang "Đóng gói đơn hàng" để đóng gói và tạo vận đơn.`
+              : isViolationReport
+                ? `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể chuyển sang trang "Báo cáo vi phạm" để kiểm duyệt và xử lý.`
+                : `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.queueId}) thành công! Bạn có thể chuyển sang tab "Kiểm định & nhập kho" để mở duyệt.`;
+          setFeedback({
+            type: 'success',
+            message: msg,
+          });
+        },
+      });
+    } finally {
+      setBusyQueueId((current) => (current === item.queueId ? null : current));
+    }
   };
   const handleClaim = item => mutateTask(item, false);
   const handleRelease = item => mutateTask(item, true);
 
   // U6: "Nhận & xử lý" — claim xong mở thẳng màn xử lý (hoặc modal duyệt rút hàng)
-  const handleClaimAndOpen = (item) => {
+  const handleClaimAndOpen = async (item) => {
     if (!item?.queueId) return;
     setFeedback(null);
     const isWithdrawal = item.type === 'WITHDRAWAL' || item.type === 'ITEM_WITHDRAWAL';
     const isPendingWithdrawalApproval = isWithdrawal && item.status === 'PENDING_APPROVAL';
     const targetUrl = getQueueLinkTarget(item, typeParam);
 
-    resource.mutate((options) => queueService.claim(item.queueId, options), {
-      skipRefresh: Boolean(!isPendingWithdrawalApproval && targetUrl),
-      onSuccess: () => {
-        setClaimTarget(null);
-        setDetailTarget(null);
-        if (isPendingWithdrawalApproval) {
-          setWithdrawalCheckTarget({ ...item, claimedBy: scope.userId });
-          return;
-        }
-        if (targetUrl) {
-          navigate(targetUrl);
-          return;
-        }
-        setFeedback({
-          type: 'success',
-          message: `Đã nhận việc "${item.typeLabel}" thành công.`,
-        });
-      },
-    });
+    setBusyQueueId(item.queueId);
+    try {
+      await resource.mutate((options) => queueService.claim(item.queueId, options), {
+        skipRefresh: Boolean(!isPendingWithdrawalApproval && targetUrl),
+        onSuccess: () => {
+          setClaimTarget(null);
+          setDetailTarget(null);
+          if (isPendingWithdrawalApproval) {
+            setWithdrawalCheckTarget({ ...item, claimedBy: scope.userId });
+            return;
+          }
+          if (targetUrl) {
+            navigate(targetUrl);
+            return;
+          }
+          setFeedback({
+            type: 'success',
+            message: `Đã nhận việc "${item.typeLabel}" thành công.`,
+          });
+        },
+      });
+    } finally {
+      setBusyQueueId((current) => (current === item.queueId ? null : current));
+    }
   };
 
   const handleApproveWithdrawal = async (item) => {
@@ -256,6 +270,7 @@ export function useConsignmentQueue() {
     focusedQueueId,
     setFeedback,
     resource,
+    busyQueueId,
     typeParam,
     activeGroup,
     groupCounts,

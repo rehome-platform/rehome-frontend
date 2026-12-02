@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminPeriodFilter from './AdminPeriodFilter.jsx';
-import { Button, Spinner, TableActionButton } from '../../../components/common/index.js';
+import { Button, ConfirmDialog, Spinner, TableActionButton } from '../../../components/common/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import adminApi from '../services/adminApi.js';
 
@@ -55,6 +55,7 @@ export default function AdminAccountsView({
   // Loading mutation states chống spam click
   const [isLocking, setIsLocking] = useState(false);
   const [unlockingId, setUnlockingId] = useState(null);
+  const [unlockTarget, setUnlockTarget] = useState(null);
 
   // Bộ lọc dữ liệu
   const filteredAccounts = accounts.filter((acc) => {
@@ -189,7 +190,7 @@ export default function AdminAccountsView({
         <AccountsTable
           filteredAccounts={filteredAccounts}
           setDrawerAccount={setDrawerAccount} setLockModalAccount={setLockModalAccount}
-          setLockReason={setLockReason} setLockError={setLockError} handleUnlockAccount={handleUnlockAccount}
+          setLockReason={setLockReason} setLockError={setLockError} handleUnlockAccount={setUnlockTarget}
           unlockingId={unlockingId}
           page={page} onPageChange={onPageChange}
           totalElements={totalElements ?? accounts.length} totalPages={totalPages}
@@ -205,7 +206,7 @@ export default function AdminAccountsView({
           setLockModalAccount={setLockModalAccount}
           setLockReason={setLockReason}
           setLockError={setLockError}
-          handleUnlockAccount={handleUnlockAccount}
+          handleUnlockAccount={setUnlockTarget}
           unlockingId={unlockingId}
         />
       )}
@@ -223,6 +224,31 @@ export default function AdminAccountsView({
           handleConfirmLock={handleConfirmLock}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(unlockTarget)}
+        onClose={() => {
+          if (unlockTarget && unlockingId === unlockTarget.id) return;
+          setUnlockTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!unlockTarget) return;
+          try {
+            await handleUnlockAccount(unlockTarget);
+          } finally {
+            setUnlockTarget(null);
+          }
+        }}
+        title="Xác nhận mở khóa tài khoản?"
+        description={
+          unlockTarget
+            ? `Tài khoản "${unlockTarget.name}" sẽ được khôi phục quyền đăng nhập và sử dụng hệ thống ReHome.`
+            : ''
+        }
+        confirmLabel="Mở khóa"
+        variant="primary"
+        loading={Boolean(unlockTarget && unlockingId === unlockTarget.id)}
+      />
     </div>
   );
 }
@@ -890,9 +916,9 @@ function LockAccountModal({
             size="sm"
             loading={isLocking}
             onClick={() => {
-              if (banPreview?.canBan !== false) handleConfirmLock();
+              if (!previewLoading && banPreview?.canBan !== false) handleConfirmLock();
             }}
-            disabled={isLocking || banPreview?.canBan === false}
+            disabled={isLocking || previewLoading || banPreview?.canBan === false}
             className="gap-1.5"
           >
             {isLocking ? (

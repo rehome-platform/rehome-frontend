@@ -95,7 +95,6 @@ export default function ConsignmentQueuePage() {
                   <tr className="bg-background border-b border-neutral text-xs font-semibold text-textSecondary">
                     <th className="py-2.5 px-3 xl:px-4">Loại việc</th>
                     <th className="py-2.5 px-2.5 xl:px-3">{TABLE_COLUMN_LABELS.TARGET}</th>
-                    <th className="hidden xl:table-cell py-2.5 px-3 whitespace-nowrap">Tạo lúc</th>
                     <th className="py-2.5 px-2.5 xl:px-3 whitespace-nowrap">{TABLE_COLUMN_LABELS.WAITED}</th>
                     <th className="py-2.5 px-2.5 xl:px-3">Người nhận</th>
                     <th className="py-2.5 px-2 xl:px-3 text-center whitespace-nowrap">Chi tiết</th>
@@ -118,6 +117,7 @@ export default function ConsignmentQueuePage() {
                       isMine={isMine}
                       isClaimedByOther={isClaimedByOther}
                       resource={model.resource}
+                      busyQueueId={model.busyQueueId}
                       handleClaim={model.handleClaim}
                       onClaimAndOpen={model.handleClaimAndOpen}
                       setClaimTarget={model.setClaimTarget}

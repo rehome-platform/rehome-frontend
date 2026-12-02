@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import Header from '../../../components/header.jsx';
 import Badge from '../../../components/common/Badge.jsx';
-import { Button } from '../../../components/common/index.js';
+import { Button, ConfirmDialog } from '../../../components/common/index.js';
 import authService from '../services/auth.service.js';
 import { validatePhone, validatePassword, validateConfirmPassword } from '../../../utils/validators.js';
 import { getRoleLabel } from '../../../constants/roleLabels.js';
@@ -16,12 +16,13 @@ import '../styles/profile-password.css';
  * Kết nối hoàn toàn với Backend API thật tại https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net
  */
 export default function ProfilePage() {
-  const { user, updateProfile, changePassword, logout } = useAuth();
+  const { user, updateProfile, changePassword, logout, loggingOut } = useAuth();
   const [searchParams] = useSearchParams();
   const resolveTab = (val) => (['profile', 'security', 'sessions'].includes(val) ? val : 'profile');
 
   // Tab: 'profile' | 'security' | 'sessions'
   const [activeTab, setActiveTab] = useState(() => resolveTab(searchParams.get('tab')));
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   useEffect(() => {
     const paramTab = searchParams.get('tab');
@@ -187,7 +188,7 @@ export default function ProfilePage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={logout}
+            onClick={() => setConfirmLogoutOpen(true)}
             className="self-start sm:self-auto text-[#D92D20] hover:bg-[#FFF5F5] hover:border-[#D92D20]/40 hover:text-[#D92D20] gap-2 shadow-xs"
           >
             <span className="material-symbols-outlined text-base">logout</span>
@@ -237,12 +238,25 @@ export default function ProfilePage() {
 
             {/* TAB 3: PHIÊN LÀM VIỆC & THIẾT BỊ */}
             {activeTab === 'sessions' && (
-              <ProfileSessions user={user} logout={logout} />
+              <ProfileSessions user={user} onRequestLogout={() => setConfirmLogoutOpen(true)} />
             )}
           </div>
         </div>
       </main>
 
+      <ConfirmDialog
+        isOpen={confirmLogoutOpen}
+        onClose={() => setConfirmLogoutOpen(false)}
+        onConfirm={async () => {
+          await logout?.();
+          setConfirmLogoutOpen(false);
+        }}
+        title="Xác nhận đăng xuất"
+        description="Bạn có chắc chắn muốn đăng xuất? Mọi thao tác chưa lưu trên màn hình hiện tại sẽ bị mất."
+        confirmLabel="Đăng xuất"
+        variant="danger"
+        loading={Boolean(loggingOut)}
+      />
     </div>
   );
 }
@@ -648,7 +662,7 @@ function PasswordForm({ password }) {
   );
 }
 
-function ProfileSessions({ user, logout }) {
+function ProfileSessions({ user, onRequestLogout }) {
   return (
     <div className="bg-white rounded-2xl border border-[#DDE5D9] p-6 sm:p-8 shadow-card space-y-6">
       <div>
@@ -684,7 +698,7 @@ function ProfileSessions({ user, logout }) {
         <span>Đăng xuất khỏi hệ thống:</span>
         <button
           type="button"
-          onClick={logout}
+          onClick={onRequestLogout}
           className="px-4 py-2 font-bold text-xs rounded-xl bg-[#FFF5F5] text-[#D92D20] border border-[#D92D20]/20 hover:bg-[#FEE4E2] transition-colors"
         >
           Đăng xuất phiên này

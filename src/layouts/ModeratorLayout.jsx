@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { NotificationBell } from '../components/notification/index.js';
 import Logo from '../components/common/Logo.jsx';
 import UserAccountDropdown from '../components/common/UserAccountDropdown.jsx';
+import { ConfirmDialog } from '../components/common/index.js';
 import { getRoleLabel } from '../constants/roleLabels.js';
 import { formatWarehouseDisplayName } from '../utils/formatters.js';
 import { endTermService } from '../features/moderator/services/endTermApi.js';
@@ -38,6 +39,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(readInitialSidebarState);
   const [skuQuery, setSkuQuery] = useState('');
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
 
   const pendingPricingResource = useResource(
     (options) => endTermService.pendingPricing(options),
@@ -320,29 +322,37 @@ export default function ModeratorLayout({ children, apiColors = true }) {
           ))}
         </nav>
 
-        {/* Chân sidebar: Cài đặt · Đăng xuất */}
+        {/* Chân sidebar: Cài đặt & Đăng xuất tách biệt */}
         <div
-          className={`px-4 py-3.5 border-t border-neutral bg-[#F6F9F4] flex items-center ${
-            isSidebarCollapsed ? 'lg:flex-col lg:gap-2.5 lg:px-2 gap-2' : 'gap-2'
-          } text-[11px] text-textSecondary shrink-0`}
+          className={`px-3 py-3 border-t border-neutral bg-[#F6F9F4] flex items-center ${
+            isSidebarCollapsed
+              ? 'lg:flex-col lg:gap-3 lg:px-2 justify-between gap-2'
+              : 'justify-between gap-2'
+          } text-xs text-textSecondary shrink-0`}
         >
           <Link
             to="/profile"
             title="Cài đặt"
             aria-label="Cài đặt"
-            className="inline-flex items-center gap-1.5 hover:text-[#006B2C] hover:underline transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-textSecondary hover:text-[#006B2C] hover:bg-white transition-colors"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">settings</span>
             <span data-sidebar-label className={isSidebarCollapsed ? 'lg:hidden' : ''}>Cài đặt</span>
           </Link>
-          <span aria-hidden="true" className={isSidebarCollapsed ? 'lg:hidden' : ''}>·</span>
+          {isSidebarCollapsed && (
+            <span
+              data-testid="sidebar-footer-divider"
+              aria-hidden="true"
+              className="hidden lg:block w-8 h-px bg-neutral"
+            />
+          )}
           <button
             type="button"
-            onClick={logout}
+            onClick={() => setConfirmLogoutOpen(true)}
             disabled={loggingOut}
             title="Đăng xuất"
             aria-label="Đăng xuất"
-            className="inline-flex items-center gap-1.5 hover:text-error hover:underline transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-medium text-textSecondary hover:text-error hover:bg-[#FEE4E2]/50 transition-colors disabled:opacity-50"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">logout</span>
             <span data-sidebar-label className={isSidebarCollapsed ? 'lg:hidden' : ''}>
@@ -351,6 +361,19 @@ export default function ModeratorLayout({ children, apiColors = true }) {
           </button>
         </div>
       </aside>
+      <ConfirmDialog
+        isOpen={confirmLogoutOpen}
+        onClose={() => setConfirmLogoutOpen(false)}
+        onConfirm={async () => {
+          await logout?.();
+          setConfirmLogoutOpen(false);
+        }}
+        title="Xác nhận đăng xuất"
+        description="Bạn có chắc chắn muốn đăng xuất? Mọi thao tác chưa lưu trên màn hình hiện tại sẽ bị mất."
+        confirmLabel="Đăng xuất"
+        variant="danger"
+        loading={loggingOut}
+      />
 
       {/* Main Content Area */}
       <div

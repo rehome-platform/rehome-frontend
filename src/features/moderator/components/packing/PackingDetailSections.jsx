@@ -1,10 +1,7 @@
 import React, { useRef, useState } from "react";
 import { safeDocumentUrl } from "../../models/warehouseModel.js";
 import { warehouseDateTime } from "../../models/warehouseTime.js";
-import Button from "../../../../components/common/Button.jsx";
-import Modal from "../../../../components/common/Modal.jsx";
-import Spinner from "../../../../components/common/Spinner.jsx";
-import ImageLightbox from "../../../../components/common/ImageLightbox.jsx";
+import { Button, ConfirmDialog, Modal, Spinner, ImageLightbox } from "../../../../components/common/index.js";
 import { canPack, canShip, canHandoverToGhn, hasPackingPhotos } from "../../models/packingModel.js";
 import { operationReady } from "../../config/packingContract.js";
 import { formatDeadlineWithCountdown } from "../WarehouseUi.jsx";
@@ -226,7 +223,9 @@ export function PackingPhotosPanel({
   const fileInputRef = useRef(null);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
-  const busy = uploading || saving;
+  const [confirmRemoveIndex, setConfirmRemoveIndex] = useState(null);
+  const [removingPhoto, setRemovingPhoto] = useState(false);
+  const busy = uploading || saving || removingPhoto;
   const editable = canEdit && !lockedByShipment;
   const remaining = Math.max(0, 5 - photos.length);
   const safePhotos = photos.map((url) => safeDocumentUrl(url)).filter(Boolean);
@@ -365,9 +364,9 @@ export function PackingPhotosPanel({
                     disabled={busy}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onRemove?.(index);
+                      setConfirmRemoveIndex(index);
                     }}
-                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#191C19]/75 text-white text-xs font-bold flex items-center justify-center hover:bg-[#B42318] transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-[#191C19]/75 text-white text-xs font-bold flex items-center justify-center hover:bg-[#B42318] transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                     title="Xóa ảnh"
                   >
                     ×
@@ -472,6 +471,28 @@ export function PackingPhotosPanel({
           categoryLabel="Ảnh đóng gói đơn hàng"
         />
       )}
+
+      <ConfirmDialog
+        isOpen={confirmRemoveIndex !== null}
+        onClose={() => {
+          if (!busy) setConfirmRemoveIndex(null);
+        }}
+        onConfirm={async () => {
+          if (confirmRemoveIndex === null || busy) return;
+          setRemovingPhoto(true);
+          try {
+            await onRemove?.(confirmRemoveIndex);
+          } finally {
+            setRemovingPhoto(false);
+            setConfirmRemoveIndex(null);
+          }
+        }}
+        variant="danger"
+        title="Xác nhận xóa ảnh đóng gói?"
+        description="Ảnh này sẽ bị xóa khỏi bộ ảnh bằng chứng đóng gói."
+        confirmLabel="Xóa ảnh"
+        loading={busy}
+      />
     </div>
   );
 }
@@ -494,6 +515,9 @@ export function PackingScanPanel({
   packingPhotosBusy = false,
   canEditPhotos = false,
 }) {
+  const [confirmShipmentOpen, setConfirmShipmentOpen] = useState(false);
+  const [creatingShipment, setCreatingShipment] = useState(false);
+  const shipmentLoading = Boolean(creatingShipment || resource?.busy || uncertain);
   const hasPhotos = hasPackingPhotos(order, packingPhotos);
   const photoCount = (Array.isArray(packingPhotos) && packingPhotos.length > 0
     ? packingPhotos
@@ -654,12 +678,34 @@ export function PackingScanPanel({
       <div className="flex flex-wrap gap-3 pt-1">
         <Button
           disabled={!canCreateShipment}
-          onClick={() => create()}
+          onClick={() => setConfirmShipmentOpen(true)}
           className="py-3 px-6 bg-[#006B2C] text-white hover:bg-[#005523] rounded-xl font-bold text-xs disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Tạo vận đơn GHN
         </Button>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmShipmentOpen}
+        onClose={() => {
+          if (!shipmentLoading) setConfirmShipmentOpen(false);
+        }}
+        onConfirm={async () => {
+          if (shipmentLoading) return;
+          setCreatingShipment(true);
+          try {
+            await create?.();
+          } finally {
+            setCreatingShipment(false);
+            setConfirmShipmentOpen(false);
+          }
+        }}
+        variant="primary"
+        title="Xác nhận tạo vận đơn GHN?"
+        description="Sau khi tạo vận đơn, bộ ảnh đóng gói sẽ bị khóa và không thể chỉnh sửa."
+        confirmLabel="Tạo vận đơn"
+        loading={shipmentLoading}
+      />
     </div>
   );
 }

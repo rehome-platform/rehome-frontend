@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import adminApi from '../services/adminApi.js';
-import { Badge, Button, Spinner, TableActionButton } from '../../../components/common/index.js';
+import { Badge, Button, ConfirmDialog, Spinner, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { formatDateTime } from '../../../utils/formatters.js';
 import {
@@ -61,6 +61,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
   const [banReason, setBanReason] = useState('');
   const [banSubmitting, setBanSubmitting] = useState(false);
   const [dismissingId, setDismissingId] = useState(null);
+  const [dismissConfirmTarget, setDismissConfirmTarget] = useState(null);
   const [banPreview, setBanPreview] = useState(null);
   const [banPreviewLoading, setBanPreviewLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -329,7 +330,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
   // Thực thi gọi API POST /api/admin/accounts/{id}/ban
   const handleConfirmBan = async () => {
     if (!banModalTarget) return;
-    if (banPreview?.canBan === false) return;
+    if (banPreviewLoading || banPreview?.canBan === false) return;
     if (!banReason.trim()) {
       toast.warn('Vui lòng nhập lý do khóa tài khoản.');
       return;
@@ -744,7 +745,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                     size="sm"
                     loading={dismissingId === selectedProposal.id}
                     disabled={dismissingId === selectedProposal.id}
-                    onClick={() => handleDismissProposal(selectedProposal)}
+                    onClick={() => setDismissConfirmTarget(selectedProposal)}
                   >
                     Bỏ qua đề xuất
                   </Button>
@@ -851,7 +852,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                 variant="danger"
                 size="sm"
                 loading={banSubmitting}
-                disabled={banSubmitting || banPreview?.canBan === false}
+                disabled={banSubmitting || banPreviewLoading || banPreview?.canBan === false || !banReason.trim()}
                 onClick={handleConfirmBan}
               >
                 {banSubmitting ? 'Đang khóa...' : 'Xác nhận Khóa'}
@@ -861,6 +862,27 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
         </div>
         );
       })()}
+
+      <ConfirmDialog
+        isOpen={Boolean(dismissConfirmTarget)}
+        onClose={() => {
+          if (dismissingId) return;
+          setDismissConfirmTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!dismissConfirmTarget) return;
+          try {
+            await handleDismissProposal(dismissConfirmTarget);
+          } finally {
+            setDismissConfirmTarget(null);
+          }
+        }}
+        variant="danger"
+        title="Xác nhận bỏ qua đề xuất khóa?"
+        description="Đề xuất khóa từ nhân viên kiểm duyệt sẽ bị đánh dấu bỏ qua và không thể hoàn tác."
+        confirmLabel="Bỏ qua đề xuất"
+        loading={Boolean(dismissConfirmTarget && dismissingId === dismissConfirmTarget.id)}
+      />
     </div>
   );
 }

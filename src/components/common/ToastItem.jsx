@@ -7,14 +7,19 @@ gsap.registerPlugin(useGSAP);
 export default function ToastItem({ toast, onDismiss }) {
   const itemRef = useRef(null);
   const barRef = useRef(null);
+  const barTweenRef = useRef(null);
   const isDismissingRef = useRef(false);
   const timerRef = useRef(null);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
-  const duration = toast.duration || 4000;
+  const duration = toast.duration || (toast.type === 'error' ? 6000 : 4000);
+  const remainingRef = useRef(duration);
+  const startedAtRef = useRef(0);
 
   const triggerDismiss = () => {
-    if (onDismiss) {
-      onDismiss(toast.id);
+    if (onDismissRef.current) {
+      onDismissRef.current(toast.id);
     }
   };
 
@@ -39,6 +44,37 @@ export default function ToastItem({ toast, onDismiss }) {
     }
   };
 
+  const startTimer = () => {
+    if (isDismissingRef.current || timerRef.current) return;
+    if (remainingRef.current <= 0) {
+      dismiss();
+      return;
+    }
+    startedAtRef.current = Date.now();
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      remainingRef.current = 0;
+      dismiss();
+    }, remainingRef.current);
+  };
+
+  const handleMouseEnter = () => {
+    if (isDismissingRef.current) return;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+      const elapsed = Math.max(0, Date.now() - startedAtRef.current);
+      remainingRef.current = Math.max(0, remainingRef.current - elapsed);
+    }
+    barTweenRef.current?.pause();
+  };
+
+  const handleMouseLeave = () => {
+    if (isDismissingRef.current) return;
+    barTweenRef.current?.resume();
+    startTimer();
+  };
+
   useGSAP(
     () => {
       if (itemRef.current && process.env.NODE_ENV !== 'test') {
@@ -51,7 +87,7 @@ export default function ToastItem({ toast, onDismiss }) {
       }
 
       if (barRef.current && process.env.NODE_ENV !== 'test') {
-        gsap.fromTo(
+        barTweenRef.current = gsap.fromTo(
           barRef.current,
           { width: '100%' },
           { width: '0%', duration: duration / 1000, ease: 'linear' }
@@ -62,13 +98,14 @@ export default function ToastItem({ toast, onDismiss }) {
   );
 
   useEffect(() => {
-    timerRef.current = setTimeout(() => {
-      dismiss();
-    }, duration);
+    isDismissingRef.current = false;
+    remainingRef.current = duration;
+    startTimer();
 
     return () => {
       if (timerRef.current) {
         clearTimeout(timerRef.current);
+        timerRef.current = null;
       }
     };
   }, [toast.id, duration]);
@@ -126,6 +163,8 @@ export default function ToastItem({ toast, onDismiss }) {
     <div
       ref={itemRef}
       role="alert"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       className="pointer-events-auto relative overflow-hidden rounded-2xl bg-white border border-[#DDE5D9] p-4 shadow-[0_8px_30px_rgb(0,0,0,0.08)] flex items-start gap-3 w-full sm:w-[360px] max-w-[420px] font-sans transition-shadow"
     >
       <div className="mt-0.5">{currentConfig.icon}</div>

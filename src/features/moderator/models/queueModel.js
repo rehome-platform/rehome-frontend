@@ -1,6 +1,6 @@
 import { ownsClaim } from './memberModel.js';
 import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from './warehouseTransportModel.js';
-import { OVERDUE_THRESHOLD_HOURS } from '../pages/ConsignmentQueuePage.config.js';
+import { OVERDUE_THRESHOLD_HOURS, WARNING_WAIT_THRESHOLD_HOURS } from '../pages/ConsignmentQueuePage.config.js';
 
 export function queueListCacheKey(type, claim = '', page = 0) {
   return `queue:list:${type || 'ALL'}:${claim || ''}:${page}`;
@@ -101,21 +101,29 @@ export function formatElapsedHours(value) {
   return `${days} ngày${remainingHours ? ` ${remainingHours} giờ` : ''}`;
 }
 
+export function formatQueueTimestamp(value) {
+  if (value == null) return '';
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
 export function formatWaitTime(waitMinutes) {
   const mins = Math.max(0, Number(waitMinutes) || 0);
-  if (mins < 10) return '< 10p';
+  if (mins < 10) return '< 10 phút';
   if (mins < 60) {
     const floored10 = Math.floor(mins / 10) * 10;
-    return `${floored10}p`;
+    return `${floored10} phút`;
   }
   const hours = Math.floor(mins / 60);
   if (hours >= 24) return formatElapsedHours(hours);
   const remMinutes = mins % 60;
   const flooredRem = Math.floor(remMinutes / 10) * 10;
   if (flooredRem === 0) {
-    return `${hours}h`;
+    return `${hours} giờ`;
   }
-  return `${hours}h${flooredRem}`;
+  return `${hours} giờ ${flooredRem} phút`;
 }
 
 export function queueItemElapsedHours(item, now = Date.now()) {
@@ -147,16 +155,17 @@ export function queueItemMeta(item, typeParam, now = Date.now()) {
   const minutes = Math.floor(elapsedMs / 60000);
   const hours = Math.max(0, Math.floor(elapsedMs / 3600000));
   const waitMinutes = item.waitMinutes !== undefined && item.waitMinutes !== null ? item.waitMinutes : minutes;
+  const isOverdue = hasValidTimestamp && hours >= OVERDUE_THRESHOLD_HOURS;
+  const isWarningWait = hasValidTimestamp && !isOverdue && hours >= WARNING_WAIT_THRESHOLD_HOURS;
   return {
     ...item,
     hours,
     waitMinutes,
     waitTimeFormatted: formatWaitTime(waitMinutes),
-    isOverdue: hasValidTimestamp && hours >= OVERDUE_THRESHOLD_HOURS,
+    isOverdue,
+    isWarningWait,
     typeLabel: taskTypeLabel(item, typeParam),
-    formattedTime: new Date(createdTime).toLocaleString('vi-VN', {
-      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
-    }),
+    formattedTime: formatQueueTimestamp(createdTime),
   };
 }
 
@@ -175,10 +184,29 @@ function queueItemCreatedTimestamp(item) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function sortQueueItemsByDate(items, sortOrder = 'newest') {
+export function sortQueueItemsByDate(items, sortOrder = 'oldest') {
   if (!Array.isArray(items)) return [];
   const isOldestFirst = sortOrder === 'oldest';
   return [...items].sort((a, b) => {
+    const timeA = queueItemCreatedTimestamp(a);
+    const timeB = queueItemCreatedTimestamp(b);
+    if (timeA === timeB) return 0;
+    if (timeA === null) return 1;
+    if (timeB === null) return -1;
+    return isOldestFirst ? timeA - timeB : timeB - timeA;
+  });
+}
+
+// U13 + U17: ghim việc mình đang giữ lên đầu, bên trong mỗi nhóm sắp xếp theo Chờ lâu nhất (mặc định) hoặc Mới nhất
+export function sortQueueItems(items, { sortOrder = 'oldest', pinUserId = null } = {}) {
+  if (!Array.isArray(items)) return [];
+  const isOldestFirst = sortOrder !== 'newest';
+  return [...items].sort((a, b) => {
+    if (pinUserId) {
+      const aMine = ownsClaim(a, pinUserId);
+      const bMine = ownsClaim(b, pinUserId);
+      if (aMine !== bMine) return aMine ? -1 : 1;
+    }
     const timeA = queueItemCreatedTimestamp(a);
     const timeB = queueItemCreatedTimestamp(b);
     if (timeA === timeB) return 0;
@@ -224,33 +252,98 @@ export function cleanQueueText(value) {
   return text;
 }
 
-// U5: dòng 1 targetName, dòng 2 subjectSubtitle, trống dùng campaignTitle, không để "—"
+// U19: nhãn cụ thể theo loại công việc (Món & Người ký gửi / Người mua / Tổ chức)
+export function resolveQueueDetailLabels(type) {
+  switch (type) {
+    case 'FORM_REVIEW':
+    case 'INSPECTION':
+    case 'WITHDRAWAL':
+    case 'ITEM_WITHDRAWAL':
+    case 'RECONSIGN_COUNTER':
+      return { itemLabel: 'Món', subjectLabel: 'Người ký gửi' };
+    case 'PACKING':
+    case 'RETURN':
+    case 'RETURN_SHIP_BACK':
+      return { itemLabel: 'Món', subjectLabel: 'Người mua' };
+    case 'DONATION_PICKUP':
+    case 'DONATION_PREP':
+    case 'DONATION_REASSIGN':
+      return { itemLabel: 'Món', subjectLabel: 'Tổ chức' };
+    case 'ORG_VERIFICATION':
+    case 'LEGAL_CHANGE':
+      return { itemLabel: 'Tổ chức', subjectLabel: 'Người đại diện' };
+    case 'VIOLATION_REPORT':
+      return { itemLabel: 'Nội dung', subjectLabel: 'Tổ chức' };
+    default:
+      return { itemLabel: 'Món', subjectLabel: 'Người ký gửi' };
+  }
+}
+
+// U20: lấy mã hiển thị ưu tiên từ refCode của BE (ẩn UUID thô)
+export function resolveQueueRefCode(item) {
+  if (!item) return '';
+  return (
+    cleanQueueText(item.refCode) ||
+    cleanQueueText(item.orderNo) ||
+    cleanQueueText(item.formNo) ||
+    cleanQueueText(item.formId) ||
+    cleanQueueText(item.orderId) ||
+    cleanQueueText(item.refId) ||
+    ''
+  );
+}
+
+// U21: dùng đúng fullName từ BE, không tự ghép hoặc cắt chuỗi
+export function resolveQueueFullName(item) {
+  if (!item) return '';
+  return (
+    cleanQueueText(item.fullName) ||
+    cleanQueueText(item.memberFullName) ||
+    cleanQueueText(item.member?.fullName) ||
+    cleanQueueText(item.representativeFullName) ||
+    cleanQueueText(item.recipientName) ||
+    cleanQueueText(item.buyerName) ||
+    cleanQueueText(item.sellerName) ||
+    cleanQueueText(item.subjectSubtitle) ||
+    cleanQueueText(item.memberName) ||
+    ''
+  );
+}
+
+// U5 + U21: dòng 1 itemName/targetName, dòng 2 fullName/subjectSubtitle từ BE, trống dùng campaignTitle, không để "—"
 export function resolveQueueTargetLines(item) {
   if (!item) return { primary: 'Công việc điểm ký gửi', secondary: '' };
+  const itemName = cleanQueueText(item.itemName);
   const targetName = cleanQueueText(item.targetName);
   const subjectSubtitle = cleanQueueText(item.subjectSubtitle);
   const campaignTitle = cleanQueueText(item.campaignTitle);
+  const fullName = resolveQueueFullName(item);
 
   const primary =
+    itemName ||
     targetName ||
     cleanQueueText(item.productName) ||
     cleanQueueText(item.orgName) ||
-    cleanQueueText(item.orderNo) ||
     cleanQueueText(item.name) ||
+    cleanQueueText(item.orderNo) ||
     subjectSubtitle ||
     campaignTitle ||
     cleanQueueText(item.organizationName) ||
-    cleanQueueText(item.memberName) ||
-    cleanQueueText(item.recipientName) ||
+    fullName ||
     cleanQueueText(item.typeLabel) ||
     'Công việc điểm ký gửi';
 
   const secondaryRaw =
+    cleanQueueText(item.fullName) ||
+    cleanQueueText(item.memberFullName) ||
+    cleanQueueText(item.member?.fullName) ||
     subjectSubtitle ||
+    cleanQueueText(item.buyerName) ||
+    cleanQueueText(item.recipientName) ||
+    cleanQueueText(item.memberName) ||
+    cleanQueueText(item.sellerName) ||
     campaignTitle ||
     cleanQueueText(item.organizationName) ||
-    cleanQueueText(item.memberName) ||
-    cleanQueueText(item.recipientName) ||
     '';
 
   const secondary =

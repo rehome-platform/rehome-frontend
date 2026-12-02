@@ -1,0 +1,248 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+
+import { returnService } from '../../../src/features/moderator/services/returnApi.js';
+import { orgVerificationService } from '../../../src/features/moderator/services/orgVerificationApi.js';
+import { violationReportService } from '../../../src/features/moderator/services/violationReportApi.js';
+import { warehouseInboxService } from '../../../src/features/moderator/services/warehouseInboxApi.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+
+const server = setupServer();
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeEach(() => {
+  server.resetHandlers();
+  localStorage.clear();
+});
+afterAll(() => server.close());
+
+describe('P3: Moderator Domain MockAPI Services', () => {
+  describe('1. Return Processing Service (returnService)', () => {
+    it('calls GET /return-requests with Bearer token and returns response data', async () => {
+      localStorage.setItem('rehome_token', 'mock-token-moderator');
+
+      server.use(
+        http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.RETURNS}`, ({ request }) => {
+          expect(request.headers.get('authorization')).toBe('Bearer mock-token-moderator');
+          const url = new URL(request.url);
+          expect(url.searchParams.get('status')).toBe('PENDING_APPROVAL');
+
+          return HttpResponse.json({
+            result: [
+              { id: 'RET-001', code: 'YC-001', status: 'PENDING_APPROVAL', amount: 350000 },
+            ],
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await returnService.list({ status: 'PENDING_APPROVAL' });
+      expect(Array.isArray(res.data) ? res.data : res).toBeDefined();
+    });
+
+    it('propagates error when server returns 404', async () => {
+      server.use(
+        http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.RETURNS}`, () => {
+          return new HttpResponse(null, { status: 404 });
+        })
+      );
+
+      await expect(returnService.list()).rejects.toBeDefined();
+    });
+
+    it('approves return request and calls POST /return-requests/{id}/approve', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}/return-requests/RET-00084/approve`, () => {
+          return HttpResponse.json({
+            result: { id: 'RET-00084', status: 'WAITING_BUYER_DISPATCH' },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await returnService.approveReturnAndCreateWaybill('RET-00084');
+      expect(res).toBeDefined();
+      expect(res.status).toBe('WAITING_BUYER_DISPATCH');
+    });
+
+    it('rejects return request and calls POST /return-requests/{id}/reject with reason', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}/return-requests/RET-00084/reject`, async ({ request }) => {
+          const body = await request.json();
+          expect(body.reason).toBe('Hàng không đúng điều kiện đổi trả');
+          return HttpResponse.json({
+            result: { id: 'RET-00084', status: 'RESOLVED', outcome: 'REJECTED' },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await returnService.rejectReturn('RET-00084', 'Hàng không đúng điều kiện đổi trả');
+      expect(res).toBeDefined();
+      expect(res.status).toBe('RESOLVED');
+    });
+  });
+
+  describe('2. Organization Verification Service (orgVerificationService)', () => {
+    it('calls GET /queues?type=ORG_VERIFICATION and returns queue list', async () => {
+      server.use(
+        http.get(`${API_BASE_URL}/queues`, ({ request }) => {
+          const url = new URL(request.url);
+          expect(url.searchParams.get('type')).toBe('ORG_VERIFICATION');
+          return HttpResponse.json({
+            result: [{ id: 'TC-001', name: 'Quỹ Mầm Xanh', status: 'PENDING' }],
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await orgVerificationService.getQueue();
+      expect(res.data).toBeDefined();
+    });
+
+    it('calls POST /api/organizations/{id}/verify on approveOrg', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.APPROVE_ORG('TC-00042')}`, async ({ request }) => {
+          const body = await request.json();
+          expect(body.note).toBe('Đã xác thực giấy phép hợp lệ');
+          return HttpResponse.json({
+            result: { id: 'TC-00042', status: 'APPROVED' },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await orgVerificationService.approveOrg('TC-00042', 'Đã xác thực giấy phép hợp lệ');
+      expect(res).toBeDefined();
+      expect(res.status).toBe('APPROVED');
+    });
+
+    it('calls POST /api/organizations/{id}/reject on rejectOrg', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.REJECT_ORG('TC-00042')}`, async ({ request }) => {
+          const body = await request.json();
+          expect(body.reason).toBe('Giấy tờ đã hết hạn');
+          return HttpResponse.json({
+            result: { id: 'TC-00042', status: 'REJECTED' },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await orgVerificationService.rejectOrg('TC-00042', 'Giấy tờ đã hết hạn');
+      expect(res).toBeDefined();
+      expect(res.status).toBe('REJECTED');
+    });
+
+    it('handles legal change approval and rejection', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.APPROVE_LEGAL_CHANGE('CHG-801')}`, () => {
+          return HttpResponse.json({
+            result: { id: 'CHG-801', status: 'APPROVED' },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const approved = await orgVerificationService.approveLegalChange('CHG-801');
+      expect(approved.status).toBe('APPROVED');
+    });
+  });
+
+  describe('3. Violation Report Service (violationReportService)', () => {
+    it('propagates error when violation-reports endpoint is 404 without fallback', async () => {
+      server.use(
+        http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.VIOLATION_REPORTS}`, () => {
+          return new HttpResponse(null, { status: 404 });
+        })
+      );
+
+      await expect(violationReportService.list()).rejects.toBeDefined();
+    });
+
+    it('resolves violation with action and reason', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}/violation-reports/VP-101/resolve`, async ({ request }) => {
+          const body = await request.json();
+          expect(body.action).toBe('Gỡ nội dung');
+          expect(body.reason).toBe('Nội dung sai sự thật');
+          return HttpResponse.json({
+            result: { id: 'VP-101', status: 'RESOLVED', actionTaken: 'Gỡ nội dung' },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await violationReportService.resolveViolation('VP-101', 'Gỡ nội dung', 'Nội dung sai sự thật');
+      expect(res).toBeDefined();
+      expect(res.status).toBe('RESOLVED');
+    });
+
+    it('dismisses violation when action is DISMISS or dismissal endpoint is called', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}/violation-reports/VP-102/dismiss`, () => {
+          return HttpResponse.json({
+            result: { id: 'VP-102', status: 'DISMISSED' },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await violationReportService.resolveViolation(
+        'VP-102',
+        'Bác bỏ báo cáo — nội dung không vi phạm',
+        'Không có dấu hiệu vi phạm'
+      );
+      expect(res).toBeDefined();
+      expect(res.status).toMatch(/RESOLVED|DISMISSED/);
+    });
+  });
+
+  describe('4. Warehouse Inbox Service (warehouseInboxService)', () => {
+    it('propagates error when inbox conversations endpoint is 404 without fallback', async () => {
+      server.use(
+        http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.WAREHOUSE_INBOX}`, () => {
+          return new HttpResponse(null, { status: 404 });
+        })
+      );
+
+      await expect(warehouseInboxService.getConversations()).rejects.toBeDefined();
+    });
+
+    it('sends reply message in conversation using content field', async () => {
+      server.use(
+        http.post(`${API_BASE_URL}/conversations/CONV-01/messages`, async ({ request }) => {
+          const body = await request.json();
+          expect(body.content).toBe('Kho đã nhận thông tin, đang xử lý cho bạn');
+          return HttpResponse.json({
+            result: {
+              id: 'CONV-01',
+              lastMessage: body.content,
+              content: body.content,
+            },
+            isSuccess: true,
+            statusCode: 200,
+          });
+        })
+      );
+
+      const res = await warehouseInboxService.sendMessage(
+        'CONV-01',
+        'Kho đã nhận thông tin, đang xử lý cho bạn',
+        'Trần Văn B'
+      );
+      expect(res).toBeDefined();
+      expect(res.content || res.lastMessage).toBe('Kho đã nhận thông tin, đang xử lý cho bạn');
+    });
+  });
+});

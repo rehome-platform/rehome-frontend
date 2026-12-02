@@ -58,6 +58,7 @@ export const STATUS_META = {
   RESERVED: { label: productStatusLabelByKey('RESERVED'), tone: 'warning' },
   SOLD: { label: productStatusLabelByKey('SOLD'), tone: 'success' },
   WITHDRAWN: { label: productStatusLabelByKey('WITHDRAWN'), tone: 'neutral' },
+  PENDING_TAKE_BACK: { label: productStatusLabelByKey('PENDING_TAKE_BACK'), tone: 'warning' },
   DESTROYED: { label: productStatusLabelByKey('DESTROYED'), tone: 'danger' },
   WAITING_END_OF_TERM: { label: productStatusLabelByKey('WAITING_END_OF_TERM'), tone: 'warning' },
   UNCLAIMED: { label: productStatusLabelByKey('UNCLAIMED'), tone: 'neutral' },

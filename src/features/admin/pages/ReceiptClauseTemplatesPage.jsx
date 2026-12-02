@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Input, Modal, TableActionButton } from '../../../components/common/index.js';
+import { Button, ConfirmDialog, Input, Modal, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import receiptClauseAdminApi from '../services/receiptClauseAdminApi.js';
 import ReceiptPreviewPanel from './ReceiptPreviewPanel.jsx';
@@ -73,6 +73,9 @@ export default function ReceiptClauseTemplatesPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
+  const [toggleTarget, setToggleTarget] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+  const togglingRef = useRef(false);
 
   const bodyInputRef = useRef(null);
   const seqRef = useRef(0);
@@ -264,16 +267,24 @@ export default function ReceiptClauseTemplatesPage() {
     }
   };
 
-  const handleToggle = async (clause) => {
+  const handleConfirmToggle = async () => {
+    if (!toggleTarget || togglingRef.current) return;
+    const clause = toggleTarget;
+    togglingRef.current = true;
+    setTogglingId(clause.id);
     try {
       await receiptClauseAdminApi.toggle(clause.id);
       toast.success(`Đã ${clause.active ? 'tắt' : 'bật'} "${clause.title}".`);
       cacheActions?.invalidate(['admin:receipt-clauses:', 'admin:audit-logs:']);
-      fetchClauses({ force: true });
+      await fetchClauses({ force: true });
     } catch (err) {
       toast.error(
         err?.response?.data?.message || err?.message || 'Không thể đổi trạng thái điều khoản.',
       );
+    } finally {
+      togglingRef.current = false;
+      setTogglingId(null);
+      setToggleTarget(null);
     }
   };
 
@@ -528,9 +539,10 @@ export default function ReceiptClauseTemplatesPage() {
                         type="button"
                         role="switch"
                         aria-checked={clause.active}
-                        onClick={() => handleToggle(clause)}
+                        disabled={togglingId === clause.id}
+                        onClick={() => setToggleTarget(clause)}
                         title={clause.active ? 'Đang áp dụng — bấm để tắt' : 'Đã tắt — bấm để bật'}
-                        className="inline-flex items-center gap-2 shrink-0 group"
+                        className="inline-flex items-center gap-2 shrink-0 group disabled:opacity-50"
                       >
                         <span
                           className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
@@ -618,6 +630,25 @@ export default function ReceiptClauseTemplatesPage() {
           <ReceiptPreviewPanel clauses={previewClauses} highlightId={highlightId} />
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(toggleTarget)}
+        onClose={() => !(toggleTarget && togglingId === toggleTarget.id) && setToggleTarget(null)}
+        onConfirm={handleConfirmToggle}
+        title={
+          toggleTarget?.active
+            ? `Tắt điều khoản "${toggleTarget.title}"?`
+            : `Bật điều khoản "${toggleTarget?.title || ''}"?`
+        }
+        description={
+          toggleTarget?.active
+            ? `Điều khoản "${toggleTarget.title}" sẽ không còn hiển thị trên các biên nhận ký gửi tạo mới.`
+            : `Điều khoản "${toggleTarget?.title || ''}" sẽ được áp dụng hiển thị trở lại trên các biên nhận ký gửi tạo mới.`
+        }
+        confirmLabel={toggleTarget?.active ? 'Tắt điều khoản' : 'Bật điều khoản'}
+        variant={toggleTarget?.active ? 'warning' : 'primary'}
+        loading={Boolean(toggleTarget && togglingId === toggleTarget.id)}
+      />
 
       <Modal
         isOpen={Boolean(deleteTarget)}
