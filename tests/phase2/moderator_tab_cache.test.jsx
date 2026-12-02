@@ -337,15 +337,12 @@ describe('Moderator sidebar tab caching & stale-while-revalidate', () => {
     renderModeratorApp('/moderator');
     expect(await screen.findByText('chưa ai nhận')).toBeInTheDocument();
 
-    // Go to Queue and claim task q-1
+    // Go to Queue and claim task q-1 via "Nhận & xử lý" (U6)
     fireEvent.click(screen.getByRole('link', { name: 'Nav Queue' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Nhận việc' }));
-    const confirmDialog = screen.getByRole('dialog');
-    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Nhận việc' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhận & xử lý' }));
     await waitFor(() => expect(claimSpy).toHaveBeenCalledWith('q-1', expect.any(Object)));
-    expect(await screen.findByText('Bạn đang nhận việc này')).toBeInTheDocument();
 
-    // Return to Home even BEFORE staleTime expires -> cached data shows immediately, then silently refetches updated claim status
+    // Return to Home even BEFORE staleTime expires -> cross-tab cache was invalidated and reloads updated claim status
     fireEvent.click(screen.getByRole('link', { name: 'Nav Home' }));
     expect(screen.queryByText('Đang tải dữ liệu…')).not.toBeInTheDocument();
     expect(await screen.findByText('bạn đang giữ')).toBeInTheDocument();

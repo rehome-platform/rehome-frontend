@@ -309,8 +309,8 @@ const COUNTER_STEP_META = {
     actionLabel: 'Xem biên nhận chờ xác nhận',
   },
   STOCK_IN: {
-    header: 'Member đã xác nhận — Sẵn sàng nhập kho',
-    actionLabel: 'Tiếp tục nhập kho',
+    header: 'Member đã xác nhận — Sẵn sàng nhập điểm ký gửi',
+    actionLabel: 'Tiếp tục nhập điểm ký gửi',
   },
   REVIEW_FORM: {
     header: 'Form ký gửi chờ duyệt',
@@ -329,21 +329,40 @@ function resolveCounterSellingPrice(task) {
   return candidate != null && candidate !== '' ? candidate : null;
 }
 
+export function counterFormWorkflowPriority(task) {
+  if (!task) return 99;
+  const step = String(task.resumeStep || '').trim().toUpperCase();
+  const status = String(task.status || '').trim().toUpperCase();
+  // Luồng U9: nhập điểm ký gửi -> kiểm định -> chờ duyệt
+  if (step === 'STOCK_IN' || status === 'WAITING_STOCK_IN') return 0;
+  if (
+    ['START_INSPECTION', 'INSPECTION', 'AWAIT_MEMBER_CONFIRM'].includes(step) ||
+    ['APPROVED', 'INSPECTING', 'WAITING_CONFIRMATION'].includes(status)
+  ) {
+    return 1;
+  }
+  if (step === 'REVIEW_FORM' || status === 'PENDING') return 2;
+  return 3;
+}
+
 function resolveCounterTaskAction(task) {
   if (isCounterFormStocked(task)) {
     return { header: 'Sản phẩm đã nhập điểm ký gửi', actionLabel: null };
   }
-  if (task.resumeStep && COUNTER_STEP_META[task.resumeStep]) {
-    return COUNTER_STEP_META[task.resumeStep];
+  const step = String(task?.resumeStep || '').trim().toUpperCase();
+  if (step && COUNTER_STEP_META[step]) {
+    return COUNTER_STEP_META[step];
   }
-  if (task.status === 'APPROVED') {
-    return COUNTER_STEP_META.START_INSPECTION;
-  }
+  const status = String(task?.status || '').trim().toUpperCase();
+  if (status === 'WAITING_STOCK_IN') return COUNTER_STEP_META.STOCK_IN;
+  if (status === 'WAITING_CONFIRMATION') return COUNTER_STEP_META.AWAIT_MEMBER_CONFIRM;
+  if (status === 'INSPECTING') return COUNTER_STEP_META.INSPECTION;
+  if (status === 'APPROVED') return COUNTER_STEP_META.START_INSPECTION;
+  if (status === 'PENDING') return COUNTER_STEP_META.REVIEW_FORM;
   return { header: 'Form ký gửi', actionLabel: null };
 }
 
-export function CounterConsignmentTasks({ taskGroups, sectionNumber = 1 }) {
-  const [detailTask, setDetailTask] = useState(null);
+function CounterItemDetailModal({ detailTask, onClose }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const detailSku = detailTask?.productSku || detailTask?.sku || detailTask?.product?.sku || '';
   const detailIsStocked = isCounterFormStocked(detailTask);
@@ -358,78 +377,14 @@ export function CounterConsignmentTasks({ taskGroups, sectionNumber = 1 }) {
   }, [detailTask, detailPhoto]);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-[#191C19]">
-          {sectionNumber}. Tiếp nhận hàng ký gửi & Kiểm định
-        </h4>
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F5E9] text-[#006B2C]">
-          {taskGroups.pendingForms.length}
-        </span>
-      </div>
-      {taskGroups.pendingForms.map((task) => {
-        const { header, actionLabel } = resolveCounterTaskAction(task);
-        const sku = task.productSku || task.sku || task.product?.sku;
-        const stocked = isCounterFormStocked(task);
-        const sellingPrice = resolveCounterSellingPrice(task);
-        return (
-          <div
-            key={task.formId}
-            className="rounded-2xl border-2 border-[#2b2b2b] bg-white overflow-hidden shadow-sm"
-          >
-            <div className="bg-[#f4f4f4] border-b border-[#8a8a8a] px-4 py-2.5 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#191C19] whitespace-nowrap">
-                {header}
-              </span>
-              <span className="text-[11px] text-[#5B6776] flex items-center gap-1.5 flex-wrap justify-end">
-                {sku && (
-                  <span className="font-mono font-bold text-[#191C19] bg-white px-2 py-0.5 rounded border border-[#c4c4c4] whitespace-nowrap">
-                    Mã hàng hóa: {sku}
-                  </span>
-                )}
-                <Status>{task.status}</Status>
-              </span>
-            </div>
-            <div className="p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-sm text-[#191C19]">{task.name || task.productName || 'Sản phẩm ký gửi'}</p>
-                {stocked ? (
-                  sellingPrice != null ? (
-                    <p className="text-xs text-[#5B6776] mt-0.5">
-                      Giá bán: <span className="font-semibold text-[#006B2C]">{money(sellingPrice)}</span>
-                    </p>
-                  ) : null
-                ) : (
-                  <p className="text-xs text-[#5B6776] mt-0.5">
-                    {task.desiredPrice ? `Giá mong muốn: ${money(task.desiredPrice)}` : 'Đang có mặt tại quầy'}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-                <TableActionButton
-                  action="view"
-                  onClick={() => setDetailTask(task)}
-                />
-                {actionLabel && (
-                  <Link
-                    to={`/moderator/consignments/${encodeURIComponent(task.formId)}`}
-                    state={{ form: task, identified: true }}
-                  >
-                    <Button size="sm" className="bg-[#2b2b2b] text-white hover:bg-black text-xs font-bold px-4 py-1.5 whitespace-nowrap">
-                      {actionLabel}
-                    </Button>
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-
+    <>
       <Modal
         isOpen={Boolean(detailTask)}
         title="Chi tiết sản phẩm tại quầy"
-        onClose={() => setDetailTask(null)}
+        onClose={() => {
+          setLightboxOpen(false);
+          onClose?.();
+        }}
         size="md"
       >
         {detailTask && (
@@ -521,7 +476,7 @@ export function CounterConsignmentTasks({ taskGroups, sectionNumber = 1 }) {
               )}
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setDetailTask(null)} className="whitespace-nowrap">
+              <Button variant="outline" size="sm" onClick={onClose} className="whitespace-nowrap">
                 Đóng
               </Button>
               {detailSku && (
@@ -554,6 +509,286 @@ export function CounterConsignmentTasks({ taskGroups, sectionNumber = 1 }) {
           title={detailTask?.name || detailTask?.productName || 'Ảnh sản phẩm'}
         />
       )}
+    </>
+  );
+}
+
+export function CounterConsignmentTasks({ taskGroups, sectionNumber = 1 }) {
+  const [detailTask, setDetailTask] = useState(null);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-[#191C19]">
+          {sectionNumber}. Tiếp nhận hàng ký gửi & Kiểm định
+        </h4>
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F5E9] text-[#006B2C]">
+          {taskGroups.pendingForms.length}
+        </span>
+      </div>
+      {taskGroups.pendingForms.map((task) => {
+        const { header, actionLabel } = resolveCounterTaskAction(task);
+        const sku = task.productSku || task.sku || task.product?.sku;
+        const stocked = isCounterFormStocked(task);
+        const sellingPrice = resolveCounterSellingPrice(task);
+        return (
+          <div
+            key={task.formId}
+            className="rounded-2xl border-2 border-[#2b2b2b] bg-white overflow-hidden shadow-sm"
+          >
+            <div className="bg-[#f4f4f4] border-b border-[#8a8a8a] px-4 py-2.5 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#191C19] whitespace-nowrap">
+                {header}
+              </span>
+              <span className="text-[11px] text-[#5B6776] flex items-center gap-1.5 flex-wrap justify-end">
+                {sku && (
+                  <span className="font-mono font-bold text-[#191C19] bg-white px-2 py-0.5 rounded border border-[#c4c4c4] whitespace-nowrap">
+                    Mã hàng hóa: {sku}
+                  </span>
+                )}
+                <Status>{task.status}</Status>
+              </span>
+            </div>
+            <div className="p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-sm text-[#191C19]">{task.name || task.productName || 'Sản phẩm ký gửi'}</p>
+                {stocked ? (
+                  sellingPrice != null ? (
+                    <p className="text-xs text-[#5B6776] mt-0.5">
+                      Giá bán: <span className="font-semibold text-[#006B2C]">{money(sellingPrice)}</span>
+                    </p>
+                  ) : null
+                ) : (
+                  <p className="text-xs text-[#5B6776] mt-0.5">
+                    {task.desiredPrice ? `Giá mong muốn: ${money(task.desiredPrice)}` : 'Đang có mặt tại quầy'}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                <TableActionButton
+                  action="view"
+                  onClick={() => setDetailTask(task)}
+                />
+                {actionLabel && (
+                  <Link
+                    to={`/moderator/consignments/${encodeURIComponent(task.formId)}`}
+                    state={{ form: task, identified: true }}
+                  >
+                    <Button size="sm" className="bg-[#2b2b2b] text-white hover:bg-black text-xs font-bold px-4 py-1.5 whitespace-nowrap">
+                      {actionLabel}
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      <CounterItemDetailModal detailTask={detailTask} onClose={() => setDetailTask(null)} />
+    </div>
+  );
+}
+
+const OTHER_ITEM_FILTERS = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'ON_SALE', label: 'Đang bán' },
+  { key: 'SOLD', label: 'Đã bán' },
+  { key: 'OTHER', label: 'Trạng thái khác' },
+];
+
+function matchesOtherItemFilter(task, filterKey) {
+  if (filterKey === 'ALL') return true;
+  const status = String(task?.status || '').trim().toUpperCase();
+  if (filterKey === 'ON_SALE') return status === 'ON_SALE';
+  if (filterKey === 'SOLD') return status === 'SOLD';
+  if (filterKey === 'OTHER') return status !== 'ON_SALE' && status !== 'SOLD';
+  return true;
+}
+
+export function CounterOtherItemsSection({ items = [] }) {
+  const [expanded, setExpanded] = useState(false);
+  const [filterKey, setFilterKey] = useState('ALL');
+  const [detailTask, setDetailTask] = useState(null);
+
+  if (!items.length) return null;
+
+  const filteredItems = items.filter((item) => matchesOtherItemFilter(item, filterKey));
+
+  return (
+    <section
+      aria-label="Món khác của khách"
+      className="rounded-2xl border border-neutral bg-white overflow-hidden shadow-sm"
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+        className="w-full px-4 py-3 bg-[#F6F9F4] hover:bg-[#EDF4EA] transition-colors flex items-center justify-between gap-3 text-left cursor-pointer"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#191C19]">
+            Món khác của khách
+          </h4>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-neutral text-[#5B6776]">
+            {items.length} món
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#006B2C] shrink-0">
+          <span>{expanded ? 'Thu gọn' : 'Mở rộng'}</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-[18px] leading-none">
+            {expanded ? 'expand_less' : 'expand_more'}
+          </span>
+        </span>
+      </button>
+
+      {expanded && (
+        <div className="p-4 space-y-3 border-t border-neutral">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc món khác của khách">
+            {OTHER_ITEM_FILTERS.map((f) => {
+              const count = items.filter((item) => matchesOtherItemFilter(item, f.key)).length;
+              const active = filterKey === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setFilterKey(f.key)}
+                  className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'border-[#006B2C] bg-[#006B2C] text-white'
+                      : 'border-neutral bg-white text-textSecondary hover:bg-[#F6F9F4] hover:text-text'
+                  }`}
+                >
+                  {f.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredItems.length === 0 ? (
+            <p className="py-3 text-center text-xs text-textSecondary">
+              Không có món nào khớp bộ lọc đã chọn.
+            </p>
+          ) : (
+            <div className="divide-y divide-neutral rounded-xl border border-neutral/80 overflow-hidden">
+              {filteredItems.map((task) => {
+                const sku = task.productSku || task.sku || task.product?.sku;
+                const stocked = isCounterFormStocked(task);
+                const sellingPrice = resolveCounterSellingPrice(task);
+                return (
+                  <div
+                    key={task.formId || task.id}
+                    className="px-3.5 py-2.5 bg-white hover:bg-[#F6F9F4]/60 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="font-semibold text-[#191C19] truncate">
+                        {task.name || task.productName || 'Sản phẩm ký gửi'}
+                      </span>
+                      {sku && (
+                        <span className="font-mono text-[11px] text-[#5B6776] bg-[#F6F9F4] px-1.5 py-0.5 rounded border border-neutral shrink-0">
+                          {sku}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {stocked && sellingPrice != null && (
+                        <span className="text-xs font-semibold text-[#006B2C] whitespace-nowrap">
+                          Giá bán: {money(sellingPrice)}
+                        </span>
+                      )}
+                      <Status>{task.status}</Status>
+                      <TableActionButton action="view" onClick={() => setDetailTask(task)} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      <CounterItemDetailModal detailTask={detailTask} onClose={() => setDetailTask(null)} />
+    </section>
+  );
+}
+
+export function CounterStepBar({ selected, confirmed }) {
+  const activeStep = !selected ? 1 : !confirmed ? 2 : 3;
+  const steps = [
+    { num: 1, label: 'Tra cứu khách' },
+    { num: 2, label: 'Đối chiếu danh tính' },
+    { num: 3, label: 'Xử lý tại quầy' },
+  ];
+
+  return (
+    <nav aria-label="Tiến trình tiếp nhận tại quầy" className="rounded-2xl border border-neutral bg-white px-4 py-3 shadow-sm">
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+        {steps.map((step) => {
+          const isDone = step.num < activeStep;
+          const isCurrent = step.num === activeStep;
+          return (
+            <li
+              key={step.num}
+              aria-current={isCurrent ? 'step' : undefined}
+              className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                isCurrent
+                  ? 'bg-[#E8F5E9] text-[#006B2C] border border-[#A5D6A7]'
+                  : isDone
+                    ? 'bg-[#F6F9F4] text-[#006B2C] border border-neutral'
+                    : 'bg-background/60 text-[#5B6776] border border-transparent'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                  isCurrent || isDone
+                    ? 'bg-[#006B2C] text-white'
+                    : 'bg-[#DDE5D9] text-[#5B6776]'
+                }`}
+              >
+                {isDone ? '✓' : step.num}
+              </span>
+              <span className="truncate">{step.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+export function CounterCollapsedLookup({ selected, onChangeCustomer }) {
+  if (!selected) return null;
+  return (
+    <div className="rounded-2xl border border-neutral bg-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2.5 min-w-0 text-xs">
+        <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-[#006B2C] shrink-0">
+          person_search
+        </span>
+        <span className="text-[#5B6776] shrink-0">Khách đang chọn:</span>
+        <span className="font-bold text-[#191C19] truncate">
+          {selected.fullName || selected.name || 'Member'}
+        </span>
+        {selected.memberCode && (
+          <span className="font-mono font-semibold text-[#5B6776] shrink-0">
+            · {selected.memberCode}
+          </span>
+        )}
+        {selected.phone && (
+          <span className="text-[#5B6776] shrink-0 hidden sm:inline">
+            · {selected.phone}
+          </span>
+        )}
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onChangeCustomer}
+        className="text-xs whitespace-nowrap"
+      >
+        Đổi khách
+      </Button>
     </div>
   );
 }
@@ -589,9 +824,16 @@ export function CounterMemberSummary({ selected, expiresAt }) {
         </div>
       </div>
     
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to={`/moderator/donations?donorName=${encodeURIComponent(selected.fullName || selected.name || '')}`}
+        >
+          <Button variant="outline" className="text-xs whitespace-nowrap">
+            Ghi nhận quyên góp
+          </Button>
+        </Link>
         <Link to="/moderator/inbox">
-          <Button variant="outline" className="text-xs">
+          <Button variant="outline" className="text-xs whitespace-nowrap">
             Nhắn cho khách
           </Button>
         </Link>
@@ -728,13 +970,13 @@ export function CounterLookupForm({ handleFormSubmit, kind, setKind, memberCodeI
             id="lookup-query-input"
             type="text"
             aria-label={kind === 'phone' ? 'Số điện thoại' : 'Mã Member'}
-            placeholder="Nhập MB-0000000 hoặc 09xx xxx xxx"
+            placeholder="VD: MB000001 hoặc 0901234567"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full rounded-lg border-2 border-[#2b2b2b] bg-white px-4 py-3 text-lg font-semibold tracking-wide text-[#191C19] placeholder:text-[#a8a8a8] focus:border-[#006B2C] focus:outline-none"
           />
           <p className="mt-1.5 text-[11px] text-[#5B6776]">
-            Hệ thống tự động nhận diện: Bắt đầu bằng 0 (số điện thoại) hoặc tiền tố MB- (mã thành viên).
+            Hệ thống tự động nhận diện mã Member (có hoặc không có dấu gạch ngang) hoặc số điện thoại bắt đầu bằng 0.
           </p>
         </div>
 

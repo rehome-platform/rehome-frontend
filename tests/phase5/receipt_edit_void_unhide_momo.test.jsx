@@ -377,12 +377,13 @@ describe('Web Updates (18/11): Receipt Edit/Void, Unhide Campaign, ON_HOLD Reass
     ).toBeInTheDocument();
   });
 
-  it('7: renders 5 clickable KPI Stat links on WarehouseHomePage (/moderator) and Cancel button on MembershipSubscriptionsPage', async () => {
+  it('7: renders 6 clickable KPI Stat links on WarehouseHomePage (/moderator) and Cancel button on MembershipSubscriptionsPage', async () => {
     const { unmount } = renderWithProviders(<WarehouseHomePage />);
     expect(screen.getByText('Việc chờ xử lý').closest('a')).toHaveAttribute('href', '/moderator/queue');
-    expect(screen.getByText(/Quá hạn 48h/i).closest('a')).toHaveAttribute('href', '/moderator/queue');
+    expect(screen.getByText(/Quá hạn 48h/i).closest('a')).toHaveAttribute('href', '/moderator/queue?overdue=1');
     expect(screen.getByText('Đơn chờ đóng gói').closest('a')).toHaveAttribute('href', '/moderator/packing');
     expect(screen.getByText('Chờ rút hàng').closest('a')).toHaveAttribute('href', '/moderator/queue?type=WITHDRAWAL');
+    expect(screen.getByText('Ký gửi lại chờ xử lý').closest('a')).toHaveAttribute('href', '/moderator/end-of-term');
     expect(screen.getByText('Sản phẩm đang bán').closest('a')).toHaveAttribute(
       'href',
       '/moderator/inventory?status=ON_SALE'

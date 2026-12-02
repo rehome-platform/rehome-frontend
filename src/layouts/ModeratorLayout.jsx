@@ -8,6 +8,8 @@ import Logo from '../components/common/Logo.jsx';
 import UserAccountDropdown from '../components/common/UserAccountDropdown.jsx';
 import { getRoleLabel } from '../constants/roleLabels.js';
 import { formatWarehouseDisplayName } from '../utils/formatters.js';
+import { endTermService } from '../features/moderator/services/endTermApi.js';
+import { usePhase2, useResource } from '../features/moderator/hooks/warehouseHooks.jsx';
 
 if (typeof gsap?.registerPlugin === 'function' && typeof useGSAP === 'function') {
   gsap.registerPlugin(useGSAP);
@@ -32,9 +34,22 @@ export default function ModeratorLayout({ children, apiColors = true }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, loggingOut } = useAuth();
+  const phase2 = usePhase2();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(readInitialSidebarState);
   const [skuQuery, setSkuQuery] = useState('');
+
+  const pendingPricingResource = useResource(
+    (options) => endTermService.pendingPricing(options),
+    [],
+    {
+      enabled: Boolean(phase2 && user && typeof endTermService?.pendingPricing === 'function'),
+      cacheKey: 'end-of-term:pending-pricing',
+    },
+  );
+  const endOfTermPendingCount = Array.isArray(pendingPricingResource.data)
+    ? pendingPricingResource.data.length
+    : 0;
 
   const containerRef = useRef(null);
   const sidebarRef = useRef(null);
@@ -158,7 +173,15 @@ export default function ModeratorLayout({ children, apiColors = true }) {
           subItem: true,
           active: onPath('/moderator/consignments/print-queue', '/moderator/print-queue'),
         },
-        { to: '/moderator/inventory', label: 'Quản lý sản phẩm', icon: 'inventory_2', active: onPath('/moderator/inventory', '/moderator/end-of-term') },
+        { to: '/moderator/inventory', label: 'Quản lý sản phẩm', icon: 'inventory_2', active: onPath('/moderator/inventory') },
+        {
+          to: '/moderator/end-of-term',
+          label: 'Hàng cuối kỳ',
+          icon: 'event_busy',
+          subItem: true,
+          active: onPath('/moderator/end-of-term'),
+          badge: endOfTermPendingCount,
+        },
       ],
     },
     {
@@ -245,7 +268,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
                   aria-current={item.active ? 'page' : undefined}
                   title={item.label}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`group flex items-center min-h-[38px] ${
+                  className={`relative group flex items-center min-h-[38px] ${
                     isSidebarCollapsed
                       ? 'lg:justify-center lg:px-0 px-3.5 py-2 text-xs'
                       : item.subItem
@@ -275,6 +298,22 @@ export default function ModeratorLayout({ children, apiColors = true }) {
                   >
                     {item.label}
                   </span>
+                  {item.badge > 0 && (
+                    <span
+                      data-testid={`sidebar-badge-${item.to}`}
+                      className={`${
+                        isSidebarCollapsed
+                          ? 'ml-auto lg:ml-0 lg:absolute lg:top-1 lg:right-1.5'
+                          : 'ml-auto'
+                      } inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold leading-none shrink-0 ${
+                        item.active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89]'
+                      }`}
+                    >
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>

@@ -127,17 +127,27 @@ describe('Overdue & pending task synchronization between WarehouseHomePage and C
     });
 
     const homeView = renderApp('/moderator');
-    expect(await screen.findByText('2 báo cáo')).toBeInTheDocument();
+    // U2: "Việc cần làm sớm nhất" xếp chờ lâu nhất lên đầu (72h -> 60h -> 50h -> 48h -> 47h59m)
+    expect(await screen.findByText('Lê Chi / Phạm Dũng')).toBeInTheDocument();
+    const homeRows = screen.getAllByRole('row').slice(1);
+    expect(homeRows).toHaveLength(5);
+    expect(homeRows[0]).toHaveTextContent('Lê Chi / Phạm Dũng'); // 72h
+    expect(homeRows[1]).toHaveTextContent('Nguyễn An'); // 60h
+    expect(homeRows[2]).toHaveTextContent('Trần Bình'); // 50h
+    expect(homeRows[3]).toHaveTextContent('Đỗ Hải'); // 48h
+    expect(homeRows[4]).toHaveTextContent('Vũ Giang'); // 47h59m
 
     const pendingCard = screen.getByText('Việc chờ xử lý').closest('a');
     const overdueCard = screen.getByText('Quá hạn 48h').closest('a');
     const packingCard = screen.getByText('Đơn chờ đóng gói').closest('a');
     const withdrawalCard = screen.getByText('Chờ rút hàng').closest('a');
+    const reconsignCard = screen.getByText('Ký gửi lại chờ xử lý').closest('a');
 
     expect(within(pendingCard).getByText('6')).toBeInTheDocument();
     expect(within(overdueCard).getByText('4')).toBeInTheDocument();
     expect(within(packingCard).getByText('1')).toBeInTheDocument();
     expect(within(withdrawalCard).getByText('1')).toBeInTheDocument();
+    expect(reconsignCard).toHaveAttribute('href', '/moderator/end-of-term');
 
     // Home fetches the unified GET /queues source once without per-type filtering
     expect(listSpy).toHaveBeenCalledTimes(1);

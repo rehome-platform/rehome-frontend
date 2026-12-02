@@ -105,12 +105,8 @@ describe('W47: 409 QUEUE_ITEM_ALREADY_CLAIMED conflict handling', () => {
 
     renderPage('/moderator/queue', <ConsignmentQueuePage />, '/moderator/queue');
 
-    const claimBtn = await screen.findByRole('button', { name: 'Nhận việc' });
+    const claimBtn = await screen.findByRole('button', { name: 'Nhận & xử lý' });
     fireEvent.click(claimBtn);
-    const modalBtn = screen
-      .getAllByRole('button', { name: 'Nhận việc' })
-      .find((b) => b.closest('[role="dialog"]'));
-    if (modalBtn) fireEvent.click(modalBtn);
 
     expect(await screen.findByText('Việc này đang do người khác xử lý')).toBeInTheDocument();
     expect(screen.queryByText(/QUEUE_ITEM_ALREADY_CLAIMED|ALREADY_CLAIMED|409/i)).not.toBeInTheDocument();

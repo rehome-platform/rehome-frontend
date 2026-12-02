@@ -71,7 +71,7 @@ describe('WarehouseHomePage action column alignment', () => {
       expect(cell.className).toContain('grid-cols-[auto_144px]');
     });
 
-    const claimBtn = screen.getByRole('button', { name: 'Nhận việc' });
+    const claimBtn = screen.getByRole('button', { name: 'Nhận & xử lý' });
     const openLink = screen.getByRole('link', { name: 'Mở' });
     const claimedBtn = screen.getByRole('button', { name: 'Đã có người nhận' });
 

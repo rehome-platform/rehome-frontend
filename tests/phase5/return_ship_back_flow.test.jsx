@@ -100,7 +100,8 @@ describe('INVALID return SHIP_BACK Web flow (Specs 2.1 - 2.5)', () => {
 
     render(<ModWrapper initialEntries={['/moderator/queue?type=RETURN_SHIP_BACK']} />);
 
-    expect(screen.getByRole('tab', { name: 'Gửi lại hàng trả không hợp lệ' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Đơn hàng & Trả hàng/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /Gửi lại hàng trả không hợp lệ/i })).toBeInTheDocument();
     expect(await screen.findByText('OD-2026-000123')).toBeInTheDocument();
     expect(screen.getByText('HCM-AK-000018')).toBeInTheDocument();
     expect(screen.getByText('Áo khoác gió Uniqlo chống nước')).toBeInTheDocument();
