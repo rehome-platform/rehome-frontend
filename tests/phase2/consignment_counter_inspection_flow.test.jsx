@@ -158,8 +158,12 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       await user.click(await screen.findByRole('button', { name: /Chọn Member MB-004821/i }));
       await user.click(await screen.findByRole('button', { name: /Tôi đã đối chiếu đúng Member/i }));
 
+      // U9: Món ON_SALE nằm trong "Món khác của khách" (thu gọn sẵn) -> mở rộng để kiểm tra
+      expect(await screen.findByRole('button', { name: /Món khác của khách/i })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Món khác của khách/i }));
+
       expect(await screen.findByText('Đầm suông Zara hoa nhí')).toBeInTheDocument();
-      expect(screen.getAllByText('Đang bán').length).toBeGreaterThanOrEqual(2);
+      expect(screen.getAllByText('Đang bán').length).toBeGreaterThanOrEqual(1);
       expect(screen.getAllByText('Chờ duyệt').length).toBeGreaterThanOrEqual(2);
       expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
 
@@ -260,19 +264,20 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       expect(screen.queryByText('AWAIT_MEMBER_CONFIRM')).not.toBeInTheDocument();
       expect(screen.queryByText('STOCK_IN')).not.toBeInTheDocument();
 
-      // Hiển thị nhãn tiếng Việt chuẩn
+      // Hiển thị nhãn tiếng Việt chuẩn cho các việc "Cần làm ngay"
       expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
       expect(screen.getByText('Chờ Member xác nhận')).toBeInTheDocument();
       expect(screen.getByText('Chờ nhập kho')).toBeInTheDocument();
-      expect(screen.getAllByText('Đang bán').length).toBeGreaterThanOrEqual(2);
 
-      // Hiển thị mã SKU cho sản phẩm đã nhập kho
+      // U9: Mở rộng "Món khác của khách" để kiểm tra món ON_SALE & mã SKU
+      await user.click(screen.getByRole('button', { name: /Món khác của khách/i }));
+      expect(screen.getAllByText('Đang bán').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText(/HCM-V-000108/)).toBeInTheDocument();
 
-      // Nút điều hướng đúng từng resumeStep
+      // Nút điều hướng đúng từng resumeStep (thống nhất "điểm ký gửi")
       expect(screen.getAllByRole('button', { name: /Bắt đầu kiểm định/i })).toHaveLength(1);
       expect(screen.getByRole('button', { name: /Xem biên nhận chờ xác nhận/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Tiếp tục nhập kho/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Tiếp tục nhập điểm ký gửi/i })).toBeInTheDocument();
     });
   });
 
@@ -479,21 +484,14 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       const user = userEvent.setup();
       renderWithProviders(<ConsignmentQueuePage />, '/moderator/queue');
 
-      // 1. Bấm nhận việc q-101 -> xác nhận modal -> 409 conflict -> đóng modal + hiện thông báo lỗi + refresh list
-      const claimButtons = await screen.findAllByRole('button', { name: /Nhận việc/i });
+      // 1. Bấm "Nhận & xử lý" q-101 -> 409 conflict -> hiện thông báo lỗi + refresh list
+      const claimButtons = await screen.findAllByRole('button', { name: /Nhận & xử lý/i });
       await user.click(claimButtons[0]);
-
-      await screen.findByText('Nhận việc này?');
-      const claimBtnsInModal = screen.getAllByRole('button', { name: /^Nhận việc$/i });
-      await user.click(claimBtnsInModal[claimBtnsInModal.length - 1]);
 
       expect(
         await screen.findByText('Việc này đang do người khác xử lý')
       ).toBeInTheDocument();
       expect(screen.queryByText(/QUEUE_ITEM_ALREADY_CLAIMED|ALREADY_CLAIMED/i)).not.toBeInTheDocument();
-      await waitFor(() => {
-        expect(screen.queryByText('Nhận việc này?')).not.toBeInTheDocument();
-      });
       expect(listSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
 
       // 2. Bấm nhả việc q-102 -> xác nhận modal -> thành công

@@ -322,7 +322,8 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
     server.use(
       http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.QUEUES}`, ({ request }) => {
         const url = new URL(request.url);
-        if (url.searchParams.get('type') !== 'RECONSIGN_COUNTER') {
+        const typeParam = url.searchParams.get('type');
+        if (typeParam && typeParam !== 'RECONSIGN_COUNTER') {
           return HttpResponse.json({ result: [], isSuccess: true, statusCode: 200 });
         }
         return HttpResponse.json({
@@ -352,7 +353,8 @@ describe('Re-consign counter-offer & pending-pricing flow (Spec Item 3)', () => 
       </Wrapper>,
     );
 
-    expect(screen.getByRole('tab', { name: 'Trả giá ký gửi lại' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Ký gửi/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /^Trả giá ký gửi lại/i })).toBeInTheDocument();
     expect(await screen.findByText('Phản hồi trả giá ký gửi lại')).toBeInTheDocument();
     const respondLink = screen.getByRole('link', { name: 'Phản hồi giá' });
     expect(respondLink).toHaveAttribute('href', '/moderator/inventory/SKU-RC-1/re-consign');

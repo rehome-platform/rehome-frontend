@@ -147,7 +147,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     // Initial screen: QT-01 search
     expect(screen.getByText(/Tra cứu Member tại quầy/i)).toBeInTheDocument();
 
-    const input = screen.getByPlaceholderText(/MB-0000000/i);
+    const input = screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i);
     fireEvent.change(input, { target: { value: 'MB-004821' } });
 
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
@@ -170,8 +170,8 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     // QT-03 Task groups shown: 4 categories
     await waitFor(() => {
       expect(screen.getByText(/Hồ sơ Member tại quầy/i)).toBeInTheDocument();
-      // 1. Pending forms
-      expect(screen.getByText(/1\. Tiếp nhận hàng ký gửi & Kiểm định/i)).toBeInTheDocument();
+      // 4. Pending forms (U9: bàn giao trước -> tiếp nhận & kiểm định sau)
+      expect(screen.getByText(/Tiếp nhận hàng ký gửi & Kiểm định/i)).toBeInTheDocument();
       // 2. Pending withdrawal (L-06)
       expect(screen.getByText(/hàng rút giữa kỳ/i)).toBeInTheDocument();
       expect(screen.getByText(/RH-K9B47T/i)).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     );
 
     // Search and confirm member
-    const input = screen.getByPlaceholderText(/MB-0000000/i);
+    const input = screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i);
     fireEvent.change(input, { target: { value: 'MB-004821' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
 
@@ -258,7 +258,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
     );
 
     // Search and confirm
-    const input = screen.getByPlaceholderText(/MB-0000000/i);
+    const input = screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i);
     fireEvent.change(input, { target: { value: 'MB-004821' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
 
@@ -332,10 +332,14 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
       </Wrapper>
     );
 
-    fireEvent.change(screen.getByPlaceholderText(/MB-0000000/i), { target: { value: 'MB-004821' } });
+    fireEvent.change(screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i), { target: { value: 'MB-004821' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Chọn Member MB-004821/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Tôi đã đối chiếu đúng Member/i }));
+
+    // U9: Món chờ duyệt rút hàng (chưa có nút thao tác tại quầy) nằm trong "Món khác của khách" (thu gọn sẵn)
+    const toggleOther = await screen.findByRole('button', { name: /Món khác của khách/i });
+    fireEvent.click(toggleOther);
 
     await waitFor(() => {
       expect(screen.getByText('Áo khoác gió Uniqlo chống nước')).toBeInTheDocument();
@@ -413,7 +417,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
       </Wrapper>
     );
 
-    fireEvent.change(screen.getByPlaceholderText(/MB-0000000/i), { target: { value: 'MB-004821' } });
+    fireEvent.change(screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i), { target: { value: 'MB-004821' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Chọn Member MB-004821/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Tôi đã đối chiếu đúng Member/i }));
@@ -463,6 +467,10 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
 
     fireEvent.click(confirmBtn);
 
+    // Sau bàn giao xong, sản phẩm đã hoàn trả chuyển sang "Món khác của khách" (thu gọn sẵn)
+    const toggleOtherAfter = await screen.findByRole('button', { name: /Món khác của khách/i });
+    fireEvent.click(toggleOtherAfter);
+
     await waitFor(() => {
       expect(screen.getByText('Đã hoàn trả người bán')).toBeInTheDocument();
     });
@@ -502,7 +510,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
       </Wrapper>
     );
 
-    fireEvent.change(screen.getByPlaceholderText(/MB-0000000/i), { target: { value: 'MB-004821' } });
+    fireEvent.change(screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i), { target: { value: 'MB-004821' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Chọn Member MB-004821/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Tôi đã đối chiếu đúng Member/i }));
@@ -559,7 +567,7 @@ describe('L-06 Withdrawal & Counter Handover Flow (BG-01, QT-01 to QT-03)', () =
       </Wrapper>
     );
 
-    fireEvent.change(screen.getByPlaceholderText(/MB-0000000/i), { target: { value: 'MB-004821' } });
+    fireEvent.change(screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i), { target: { value: 'MB-004821' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Chọn Member MB-004821/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Tôi đã đối chiếu đúng Member/i }));
