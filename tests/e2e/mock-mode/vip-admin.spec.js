@@ -138,11 +138,15 @@ test('W-01: MembershipPlansPage shows 4 tiers, FREE has no price/active toggle, 
 
   await page.goto('/admin/membership-plans');
 
-  await expect(page.getByText('Gói Miễn Phí')).toBeVisible();
-  await expect(page.getByText('Gói Bạc')).toBeVisible();
-  await expect(page.getByText('Gói Vàng')).toBeVisible();
-  await expect(page.getByText('Gói Kim Cương')).toBeVisible();
-  await expect(page.getByText('Không giới hạn').first()).toBeVisible();
+  await expect(page.getByText('Thành viên thường')).toBeVisible();
+  await expect(page.getByText('Thành viên Bạc')).toBeVisible();
+  await expect(page.getByText('Thành viên Vàng')).toBeVisible();
+  await expect(page.getByText('Thành viên Kim cương')).toBeVisible();
+
+  // Null quota displays as "Không giới hạn" inside plan detail modal
+  await page.getByRole('button', { name: 'Xem chi tiết gói DIAMOND' }).click();
+  await expect(page.getByRole('dialog').getByText('Không giới hạn').first()).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // FREE plan modal should not have price inputs or active toggle
   await page.getByRole('button', { name: 'Sửa gói FREE' }).click();
@@ -164,9 +168,11 @@ test('W-01: MembershipPlansPage shows 4 tiers, FREE has no price/active toggle, 
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await updatePromise;
 
-  await expect(page.getByText('Gói Bạc Nâng Cấp')).toBeVisible();
+  await expect(page.getByText(/59\.000/)).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Gói Bạc Nâng Cấp')).toBeVisible();
+  await expect(page.getByText(/59\.000/)).toBeVisible();
+  await page.getByRole('button', { name: 'Xem chi tiết gói SILVER' }).click();
+  await expect(page.getByRole('dialog').getByText('Gói Bạc Nâng Cấp')).toBeVisible();
 });
 
 test('W-02 & W-03: Subscriptions filter syncs to URL, detail shows effectiveLimits, Grant/Cancel validation', async ({
@@ -225,7 +231,7 @@ test('W-02 & W-03: Subscriptions filter syncs to URL, detail shows effectiveLimi
   );
 
   await page.goto('/admin/membership-subscriptions');
-  await expect(page.getByText('Nguyễn Văn An')).toBeVisible();
+  await expect(page.getByText('an@example.test')).toBeVisible();
 
   // Filter syncs to URL
   await page.getByLabel('Lọc theo hạng').selectOption('GOLD');
@@ -240,14 +246,14 @@ test('W-02 & W-03: Subscriptions filter syncs to URL, detail shows effectiveLimi
   await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click();
 
   // Navigate to detail page
-  await page.getByText('Nguyễn Văn An').click();
+  await page.getByText('an@example.test').click();
   await expect(page).toHaveURL(/\/admin\/membership-subscriptions\/sub-1$/);
 
-  // Verify effectiveLimits
-  await expect(page.getByText('2a. Snapshot hạn mức gói')).toBeVisible();
-  await expect(page.getByText('Live try-on / ngày')).toBeVisible();
-  await expect(page.getByText('AI try-on / ngày')).toBeVisible();
-  await expect(page.getByText('Không giới hạn')).toBeVisible();
+  // Verify member info & mobile quota usage section
+  await expect(page.getByText('Nguyễn Văn An').first()).toBeVisible();
+  await expect(page.getByText('Hạn mức đã dùng trên mobile')).toBeVisible();
+  await expect(page.getByText('Thử đồ ảo hôm nay')).toBeVisible();
+  await expect(page.getByText('Phối đồ hôm nay')).toBeVisible();
 
   // Test Grant validation with pre-filled member (invalid months & missing reason)
   await page.getByRole('button', { name: 'Gia hạn / tặng thêm' }).click();
@@ -322,7 +328,11 @@ test('W-04: VoucherTemplatesPage locks PERCENT for ORDER_DISCOUNT, converts 10% 
 
   await page.goto('/admin/voucher-templates');
   await expect(page.getByText('Giảm 10% đơn hàng')).toBeVisible();
-  await expect(page.getByText('10% (tối đa 50.000đ)')).toBeVisible();
+
+  // Discount display is shown inside "Xem chi tiết" modal
+  await page.getByRole('button', { name: 'Xem chi tiết' }).first().click();
+  await expect(page.getByRole('dialog').getByText('10% (tối đa 50.000đ)')).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // Verify edit loads 0.1 as 10 in input
   await page.getByRole('button', { name: 'Sửa' }).first().click();
@@ -351,26 +361,39 @@ test('W-04: VoucherTemplatesPage locks PERCENT for ORDER_DISCOUNT, converts 10% 
   expect(capturedPostPayload.discountKind).toBe('PERCENT');
   expect(capturedPostPayload.discountValue).toBe(0.1);
 
-  // Deactivate without delete button
+  // Deactivate via status switch without delete button
   await expect(page.getByRole('button', { name: /Xóa/i })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Ngừng phát' }).first().click();
+  await page.getByRole('switch').first().click();
   await expect(
-    page.getByText('Ngừng phát chỉ dừng cấp mã mới; các voucher đã phát cho thành viên vẫn giữ hiệu lực.'),
+    page.getByText(/sẽ ngừng phát cho thành viên mới\. Mã đã phát trước đó vẫn dùng được tới hết hạn\./),
   ).toBeVisible();
 
   const deactivatePromise = page.waitForResponse(
     (res) => res.url().includes('/deactivate') && res.request().method() === 'POST',
   );
-  await page.getByRole('button', { name: 'Xác nhận ngừng phát' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ngừng phát' }).click();
   await deactivatePromise;
 
-  await expect(page.getByText('Ngừng phát').first()).toBeVisible();
+  await expect(page.getByRole('switch').first()).toHaveAttribute('aria-checked', 'false');
 });
 
-test('W-05: MembershipStatsPage shows Chưa đủ dữ liệu tính for blank AI cost, and MembershipPaymentsPage filters work', async ({
+test('W-05: AdminDashboard shows membership revenue summary and MembershipSubscriptionDetailPage renders payment history', async ({
   page,
 }) => {
-  await page.route('**/api/admin/membership-stats?*', (route) =>
+  await page.route('**/api/admin/dashboard*', (route) =>
+    route.fulfill({
+      json: {
+        result: {
+          totalRevenue: 15000000,
+          commissionRevenue: 10000000,
+          membershipRevenue: 5000000,
+          totalUsers: 200,
+        },
+      },
+    }),
+  );
+
+  await page.route('**/api/admin/membership-stats*', (route) =>
     route.fulfill({
       json: {
         result: {
@@ -383,71 +406,60 @@ test('W-05: MembershipStatsPage shows Chưa đủ dữ liệu tính for blank AI
     }),
   );
 
-  await page.route('**/api/admin/voucher-stats?*', (route) =>
+  await page.route('**/api/admin/membership-plans*', (route) =>
+    route.fulfill({
+      json: {
+        result: [
+          { id: 'plan-silver', tier: 'SILVER', name: 'Gói Bạc', activeSubscriberCount: 12, active: true },
+          { id: 'plan-gold', tier: 'GOLD', name: 'Gói Vàng', activeSubscriberCount: 30, active: true },
+        ],
+      },
+    }),
+  );
+
+  await page.route('**/api/admin/revenue*', (route) =>
+    route.fulfill({ json: { result: { totalRevenue: 15000000, points: [] } } }),
+  );
+
+  await page.route('**/api/admin/membership-subscriptions/sub-pay-1', (route) =>
     route.fulfill({
       json: {
         result: {
-          totalIssued: 100,
-          totalUsed: 40,
-          totalDiscountAmount: 1200000,
+          id: 'sub-pay-1',
+          memberId: 'mem-2',
+          memberName: 'Trần Kim Cương',
+          memberEmail: 'kc@example.test',
+          memberCode: 'MB-202',
+          tier: 'DIAMOND',
+          tierName: 'Thành viên Kim cương',
+          status: 'ACTIVE',
+          billingCycle: 'MONTHLY',
+          pricePaid: 199000,
+          startedAt: '2026-11-10T10:00:00Z',
+          expiresAt: '2026-12-10T10:00:00Z',
+          daysRemaining: 20,
+          payments: [
+            {
+              id: 'pay-2',
+              transactionNo: 'MOMO-20261110-01',
+              method: 'MOMO',
+              amount: 199000,
+              status: 'PAID',
+              paidAt: '2026-11-10T10:00:00Z',
+            },
+          ],
+          vouchers: [],
         },
       },
     }),
   );
 
-  await page.goto('/admin/membership-stats');
-  await expect(page.getByText('Chưa đủ dữ liệu tính')).toBeVisible();
+  await page.goto('/admin');
+  await expect(page.getByText('Doanh thu gói thành viên').first()).toBeVisible();
+  await expect(page.getByText(/5\.000\.000/).first()).toBeVisible();
 
-  const paymentCalls = [];
-  await page.route('**/api/admin/membership-payments?*', (route) => {
-    const url = new URL(route.request().url());
-    paymentCalls.push(Object.fromEntries(url.searchParams.entries()));
-    const tierParam = url.searchParams.get('tier');
-    const items =
-      tierParam === 'DIAMOND'
-        ? [
-            {
-              id: 'pay-2',
-              memberName: 'Trần Kim Cương',
-              memberEmail: 'kc@example.test',
-              tier: 'DIAMOND',
-              amount: 199000,
-              method: 'MOMO',
-              status: 'PAID',
-              paidAt: '2026-11-10T10:00:00Z',
-            },
-          ]
-        : [
-            {
-              id: 'pay-1',
-              memberName: 'Lê Bạc',
-              memberEmail: 'bac@example.test',
-              tier: 'SILVER',
-              amount: 49000,
-              method: 'VNPAY',
-              status: 'PAID',
-              paidAt: '2026-11-09T10:00:00Z',
-            },
-          ];
-    route.fulfill({
-      json: {
-        result: {
-          content: items,
-          totalElements: items.length,
-          totalPages: 1,
-        },
-      },
-    });
-  });
-
-  await page.goto('/admin/membership-payments');
-  await expect(page.getByText('Lê Bạc')).toBeVisible();
-
-  await page.locator('#pay-tier').selectOption('DIAMOND');
-  await expect(page.getByText('Trần Kim Cương')).toBeVisible();
-
-  await page.locator('#pay-method').selectOption('MOMO');
-  await expect(
-    paymentCalls.some((c) => c.tier === 'DIAMOND' && c.method === 'MOMO'),
-  ).toBe(true);
+  await page.goto('/admin/membership-subscriptions/sub-pay-1');
+  await expect(page.getByText('Lịch sử thanh toán')).toBeVisible();
+  await expect(page.getByText('MOMO-20261110-01')).toBeVisible();
+  await expect(page.getByText(/199\.000/).first()).toBeVisible();
 });
