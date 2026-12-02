@@ -10,7 +10,7 @@ import { formatVndDigits, parseVndDigits } from '../../../utils/currencyInput.js
 import { Card, ResourceState, DocumentLink, money, date } from './WarehouseUi.jsx';
 import StockInForm from './StockInForm.jsx';
 
-export default function ReceiptPanel({ receiptId, form, allowStockIn = false, onStocked, onReceiptVoided }) {
+export default function ReceiptPanel({ receiptId, form, allowStockIn = false, onStocked, onReceiptVoided, onReceiptStateChange }) {
   const toast = useToast();
   const [activeReceiptId, setActiveReceiptId] = React.useState(receiptId);
   React.useEffect(() => {
@@ -39,6 +39,18 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
   const isPending = Boolean(data) && !isConfirmed && !isVoided;
   const canVoid = Boolean(data) && isConfirmed && !isVoided && !data.productSku;
 
+  const hasReceiptData = Boolean(data);
+  const isStocked = Boolean(data?.productSku);
+
+  React.useEffect(() => {
+    if (!hasReceiptData) return;
+    onReceiptStateChange?.({
+      confirmed: isConfirmed,
+      voided: isVoided,
+      stocked: isStocked,
+    });
+  }, [hasReceiptData, isConfirmed, isVoided, isStocked, onReceiptStateChange]);
+
   const [downloadingPdf, setDownloadingPdf] = React.useState(false);
   const [pdfBlobUrl, setPdfBlobUrl] = React.useState(null);
   React.useEffect(() => () => {
@@ -55,10 +67,24 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
   const [savingEdit, setSavingEdit] = React.useState(false);
 
   // Modal Huỷ biên nhận (đã xác nhận, chưa nhập kho)
+  const [moreMenuOpen, setMoreMenuOpen] = React.useState(false);
+  const moreMenuRef = React.useRef(null);
   const [voidOpen, setVoidOpen] = React.useState(false);
   const [voidReason, setVoidReason] = React.useState('');
+  const [voidConfirmed, setVoidConfirmed] = React.useState(false);
   const [voidError, setVoidError] = React.useState('');
   const [voiding, setVoiding] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!moreMenuOpen) return undefined;
+    const handleOutsideClick = (event) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [moreMenuOpen]);
 
   const agreedPrice = data?.agreedPrice ?? snapshot?.agreedPrice;
   const floorPrice = data?.floorPrice ?? snapshot?.floorPrice;
@@ -71,8 +97,15 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
     if (!Number.isFinite(num)) return '—';
     return `${Math.round(num * (num <= 1 ? 100 : 1))}%`;
   };
-  const commissions = [data?.commissionRateTerm1 ?? snapshot?.commissionRate, data?.commissionRateTerm2, data?.commissionRateTerm3]
-    .map(rateText).join(' → ');
+  const commissionRates = [
+    data?.commissionRateTerm1 ?? snapshot?.commissionRate,
+    data?.commissionRateTerm2,
+    data?.commissionRateTerm3,
+  ]
+    .filter((v) => v != null && v !== '')
+    .map(rateText)
+    .filter((v) => v !== '—');
+  const commissions = commissionRates.length > 0 ? commissionRates.join(' → ') : '—';
 
   const handleOpenPdf = async () => {
     if (pdfBlobUrl) {
@@ -157,7 +190,9 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
   };
 
   const openVoidModal = () => {
+    setMoreMenuOpen(false);
     setVoidReason('');
+    setVoidConfirmed(false);
     setVoidError('');
     setVoidOpen(true);
   };
@@ -167,6 +202,10 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
     const reason = voidReason.trim();
     if (!reason) {
       setVoidError('Vui lòng nhập lý do huỷ biên nhận.');
+      return;
+    }
+    if (!voidConfirmed) {
+      setVoidError('Vui lòng tích xác nhận huỷ biên nhận trước khi tiếp tục.');
       return;
     }
     setVoidError('');
@@ -211,17 +250,45 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
               Sửa biên nhận
             </Button>
           )}
+        </div>
+        <div className="flex items-center gap-2">
+          {data && (
+            <span className="text-xs font-mono font-bold text-[#191C19]">
+              Mã biên nhận: {data.receiptNo || data.receiptId || data.id}
+            </span>
+          )}
           {canVoid && (
-            <Button variant="outline" size="sm" onClick={openVoidModal} className="text-xs font-bold border-red-300 text-red-700 hover:bg-red-50">
-              Huỷ biên nhận
-            </Button>
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                aria-label="Tác vụ biên nhận"
+                aria-haspopup="menu"
+                aria-expanded={moreMenuOpen}
+                onClick={() => setMoreMenuOpen((prev) => !prev)}
+                className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-neutral bg-white text-[#5B6776] hover:bg-[#F6F9F4] hover:text-[#191C19] font-bold text-sm cursor-pointer"
+                title="Tác vụ khác"
+              >
+                ...
+              </button>
+              {moreMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Tác vụ khác cho biên nhận"
+                  className="absolute right-0 mt-1.5 w-44 rounded-xl border border-neutral bg-white shadow-lg py-1 z-30"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={openVoidModal}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                  >
+                    Huỷ biên nhận
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
-        {data && (
-          <span className="text-xs font-mono font-bold text-[#191C19]">
-            Mã biên nhận: {data.receiptNo || data.receiptId || data.id}
-          </span>
-        )}
       </div>
 
       {data && !(receipt.error && !receipt.actionError) && (
@@ -279,25 +346,33 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
                   </p>
                 </div>
 
-                <div className="w-full text-left p-3.5 bg-[#f4f4f4] border border-[#2b2b2b] rounded-xl text-xs space-y-1">
-                  <p className="font-bold text-[#191C19]">Chưa nhập kho được cho tới khi khách xác nhận</p>
-                  <p className="text-[#5f5f5f] text-[11px] leading-relaxed">
-                    Đây là chốt chặn bắt buộc: hàng chỉ lên sàn sau khi khách đồng ý với giá và điều khoản. Không có đường tắt bỏ qua bước này.
-                  </p>
-                </div>
-
-                <p role="status" className="text-[11px] text-[#717971]">
-                  Đang chờ Member xác nhận trên ứng dụng. Chưa thể nhập kho.
-                </p>
-
                 <div className="flex gap-2 w-full pt-2">
                   <Button
                     disabled
                     className="flex-1 text-xs py-3 bg-[#e0e0e0] text-[#717971] border border-[#c4c4c4] cursor-not-allowed"
                   >
-                    Nhập kho — chờ khách xác nhận
+                    Nhận hàng vào điểm ký gửi — chờ khách xác nhận
                   </Button>
                 </div>
+
+                <p className="text-xs text-[#5B6776]">
+                  Khách chưa thấy biên nhận?{' '}
+                  <Link
+                    to="/moderator/inbox"
+                    state={
+                      form?.member
+                        ? {
+                            memberId: form.member.id || form.member.memberId,
+                            memberCode: form.member.memberCode,
+                            memberName: form.member.fullName || form.member.name,
+                          }
+                        : undefined
+                    }
+                    className="font-semibold text-[#006B2C] hover:underline"
+                  >
+                    Nhắn cho khách
+                  </Link>
+                </p>
               </div>
 
               {/* CỘT PHẢI: TÓM TẮT BIÊN NHẬN & BƯỚC TIẾP THEO */}
@@ -323,11 +398,9 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
                         <span className="font-bold">{money(floorPrice)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between">
-                      <span className="text-[#5f5f5f]">
-                        Hoa hồng: {rateText(commission)}
-                      </span>
-                      <span className="font-bold">3 kỳ: {commissions}</span>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#5f5f5f]">Hoa hồng theo kỳ:</span>
+                      <span className="font-bold text-right">{commissions}</span>
                     </div>
                     {termDays && (
                       <div className="flex justify-between">
@@ -353,7 +426,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
                 <div className="rounded-2xl border border-[#8a8a8a] bg-[#fafafa] p-4 space-y-2.5 text-xs">
                   <h4 className="font-bold text-[#191C19]">Tiếp theo sẽ là</h4>
                   <ul className="space-y-2 text-[#5B6776] text-[11px] list-decimal list-inside">
-                    <li>Nhập thông tin sản phẩm, chụp ảnh bán hàng và tách nền</li>
+                    <li>Nhận hàng vào điểm ký gửi, bổ sung thông tin và ảnh bán hàng</li>
                     <li>Hệ thống cấp Mã hàng hóa, in tem dán lên món hàng</li>
                     <li>Sản phẩm sẵn sàng lên sàn ngay</li>
                   </ul>
@@ -398,7 +471,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
                   <div>Giá chốt: <strong>{money(agreedPrice)}</strong></div>
                   <div>Giá sàn: <strong>{money(floorPrice)}</strong></div>
                   <div>
-                    Hoa hồng:{' '}
+                    Hoa hồng theo kỳ:{' '}
                     <strong>{commissions}</strong>
                   </div>
                   <div>Độ dài kỳ: <strong>{termDays != null ? `${termDays} ngày` : '—'}</strong></div>
@@ -552,6 +625,19 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
             />
           </div>
 
+          <label className="flex items-start gap-2 rounded-xl border border-neutral bg-[#F6F9F4] p-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={voidConfirmed}
+              disabled={voiding}
+              onChange={(e) => setVoidConfirmed(e.target.checked)}
+              className="mt-0.5 rounded border-neutral text-red-600 focus:ring-red-500"
+            />
+            <span className="text-[11px] font-medium text-[#191C19] leading-snug">
+              Tôi xác nhận muốn huỷ biên nhận này và sẽ lập biên nhận mới để khách xác nhận lại
+            </span>
+          </label>
+
           {voidError && (
             <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
               {voidError}
@@ -562,7 +648,13 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
             <Button type="button" variant="outline" disabled={voiding} onClick={() => setVoidOpen(false)}>
               Đóng
             </Button>
-            <Button type="submit" variant="danger" loading={voiding} className="font-bold">
+            <Button
+              type="submit"
+              variant="danger"
+              disabled={!voidReason.trim() || !voidConfirmed}
+              loading={voiding}
+              className="font-bold"
+            >
               Xác nhận huỷ biên nhận
             </Button>
           </div>

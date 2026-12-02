@@ -45,6 +45,7 @@ export default function PhotoUpload({
   folder,
   required = false,
   initialPhotos = [],
+  headerAction = null,
 }) {
   const inputId = useId();
   const phase2 = usePhase2();
@@ -193,16 +194,19 @@ export default function PhotoUpload({
 
   return (
     <div className="space-y-3 font-sans">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1 text-sm font-semibold text-[#191C19]">
-          <label htmlFor={inputId} className="block">
-            Ảnh sản phẩm ({files.length}{maxFiles != null ? `/${maxFiles}` : ''})
-          </label>
-          {required && (
-            <span aria-hidden="true" className="text-red-600 font-bold">
-              *
-            </span>
-          )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 text-sm font-semibold text-[#191C19]">
+            <label htmlFor={inputId} className="block">
+              Ảnh sản phẩm ({files.length}{maxFiles != null ? `/${maxFiles}` : ''})
+            </label>
+            {required && (
+              <span aria-hidden="true" className="text-red-600 font-bold">
+                *
+              </span>
+            )}
+          </div>
+          {headerAction}
         </div>
         <span className="text-xs text-[#5B6776]">
           Ảnh đầu tiên sẽ là <strong>Ảnh chính</strong>

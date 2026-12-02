@@ -43,6 +43,18 @@ export default function ConsignmentDetailPage() {
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
   const [receiptLiveState, setReceiptLiveState] = useState({ confirmed: false, voided: false, stocked: false });
+  const handleReceiptStateChange = React.useCallback((next) => {
+    setReceiptLiveState((prev) =>
+      prev.confirmed === next.confirmed && prev.voided === next.voided && prev.stocked === next.stocked
+        ? prev
+        : next,
+    );
+    if (next.confirmed) {
+      model.setFeedback((prev) =>
+        prev && /hướng dẫn khách.*xác nhận/i.test(prev.message || '') ? null : prev,
+      );
+    }
+  }, [model.setFeedback]);
   const returnModalRef = useRef(null);
 
   useGSAP(
@@ -100,7 +112,18 @@ export default function ConsignmentDetailPage() {
             ? 'Đã từ chối'
             : 'Chờ duyệt';
 
-  const displayFormCode = resolveDisplayFormCode(model.form, model.formId);
+  const displayFormCode = resolveDisplayFormCode(model.form || model.receiptForm, model.formId);
+  const isReceiptConfirmed = Boolean(
+    receiptLiveState.confirmed ||
+    model.form?.receiptConfirmed ||
+    model.form?.confirmedAt ||
+    ['STOCK_IN', 'PRINT', 'COMPLETED'].includes(model.form?.resumeStep),
+  );
+  const visibleFeedback =
+    model.feedback &&
+    !(isReceiptConfirmed && /hướng dẫn khách.*xác nhận/i.test(model.feedback.message || ''))
+      ? model.feedback
+      : null;
   const assigneeLabel = model.form
     ? model.form.claimedBy
       ? model.owned
@@ -205,14 +228,16 @@ export default function ConsignmentDetailPage() {
                 to={`/moderator/consignments?status=${backStatus}`}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006B2C] hover:underline"
               >
-                ← Quay lại danh sách form ({backLabel})
+                {model.receiptStep && isReceiptConfirmed
+                  ? '← Quay lại danh sách form'
+                  : `← Quay lại danh sách form (${backLabel})`}
               </Link>
             )}
           </div>
           {!model.receiptStep && <ResourceState resource={{ ...model.resource, error: model.resource.actionError ? null : model.resource.error }} />}
 
-          {model.feedback && (
-            <ConsignmentFeedback feedback={model.feedback} setFeedback={model.setFeedback} />
+          {visibleFeedback && (
+            <ConsignmentFeedback feedback={visibleFeedback} setFeedback={model.setFeedback} />
           )}
 
           {model.resource.error?.status === 403 && !model.form && (
@@ -225,12 +250,7 @@ export default function ConsignmentDetailPage() {
                 identified={model.identified || model.receiptStep}
                 form={model.receiptForm || model.form || { status: 'WAITING_CONFIRMATION' }}
                 receiptStep
-                receiptConfirmed={Boolean(
-                  receiptLiveState.confirmed ||
-                  model.form?.receiptConfirmed ||
-                  model.form?.confirmedAt ||
-                  ['STOCK_IN', 'PRINT', 'COMPLETED'].includes(model.form?.resumeStep),
-                )}
+                receiptConfirmed={isReceiptConfirmed}
               />
               {model.receiptId ? (
                 <ReceiptPanel
@@ -238,7 +258,7 @@ export default function ConsignmentDetailPage() {
                   receiptId={model.receiptId}
                   form={model.receiptForm}
                   allowStockIn
-                  onReceiptStateChange={setReceiptLiveState}
+                  onReceiptStateChange={handleReceiptStateChange}
                   onReceiptVoided={(voidedReceipt) => {
                     setReceiptLiveState({ confirmed: false, voided: true, stocked: false });
                     if (model.handleReceiptVoided) {
