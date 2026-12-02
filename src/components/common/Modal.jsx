@@ -6,8 +6,9 @@ import { useGSAP } from '@gsap/react';
 gsap.registerPlugin(useGSAP);
 
 const openModalStack = [];
+let bodyOverflowBeforeModals = '';
 const FOCUSABLE_SELECTOR =
-  'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+  'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
 
 export default function Modal({
   isOpen,
@@ -63,9 +64,11 @@ export default function Modal({
 
   useEffect(() => {
     if (!isOpen) return;
+    if (openModalStack.length === 0) {
+      bodyOverflowBeforeModals = document.body.style.overflow;
+    }
     openModalStack.push(modalId);
     const previous = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const selectAll = () => [
@@ -113,7 +116,9 @@ export default function Modal({
       const idx = openModalStack.lastIndexOf(modalId);
       if (idx !== -1) openModalStack.splice(idx, 1);
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+      if (openModalStack.length === 0) {
+        document.body.style.overflow = bodyOverflowBeforeModals;
+      }
       previous?.focus?.();
     };
   }, [isOpen, modalId]);

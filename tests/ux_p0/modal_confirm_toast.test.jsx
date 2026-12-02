@@ -10,9 +10,10 @@ describe('P0.1a: Safe Modal, ConfirmDialog, and Toast Stack/Positioning', () => 
   });
 
   describe('Modal focus & Escape guards', () => {
-    it('focuses the first focusable element inside [data-modal-body] instead of the header close button', () => {
+    it('focuses the first focusable element inside [data-modal-body] instead of the header close button and skips hidden inputs', () => {
       render(
         <Modal isOpen={true} onClose={vi.fn()} title="Nhập thông tin">
+          <input type="hidden" name="csrf" value="abc" />
           <label htmlFor="demo-input">Ghi chú</label>
           <input id="demo-input" type="text" placeholder="Nhập ghi chú" />
           <button type="button">Lưu</button>
@@ -121,6 +122,44 @@ describe('P0.1a: Safe Modal, ConfirmDialog, and Toast Stack/Positioning', () => 
       // Second Escape closes the parent Modal
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(screen.queryByText('Chi tiết hồ sơ')).not.toBeInTheDocument();
+    });
+
+    it('restores document.body overflow cleanly when stacked modals close out of order', () => {
+      document.body.style.overflow = 'auto';
+
+      function OutOfOrderHarness() {
+        const [firstOpen, setFirstOpen] = useState(true);
+        const [secondOpen, setSecondOpen] = useState(true);
+
+        return (
+          <>
+            <button type="button" onClick={() => setFirstOpen(false)}>
+              Đóng hộp thoại 1
+            </button>
+            <button type="button" onClick={() => setSecondOpen(false)}>
+              Đóng hộp thoại 2
+            </button>
+            <Modal isOpen={firstOpen} onClose={() => setFirstOpen(false)} title="Hộp thoại 1">
+              <p>Nội dung 1</p>
+            </Modal>
+            <Modal isOpen={secondOpen} onClose={() => setSecondOpen(false)} title="Hộp thoại 2">
+              <p>Nội dung 2</p>
+            </Modal>
+          </>
+        );
+      }
+
+      render(<OutOfOrderHarness />);
+      expect(document.body.style.overflow).toBe('hidden');
+
+      // Close first modal while second is still open -> body must remain hidden
+      fireEvent.click(screen.getByText('Đóng hộp thoại 1'));
+      expect(document.body.style.overflow).toBe('hidden');
+
+      // Close second modal -> body overflow must restore to original 'auto'
+      fireEvent.click(screen.getByText('Đóng hộp thoại 2'));
+      expect(document.body.style.overflow).toBe('auto');
+      document.body.style.overflow = '';
     });
   });
 
@@ -243,6 +282,39 @@ describe('P0.1a: Safe Modal, ConfirmDialog, and Toast Stack/Positioning', () => 
       expect(screen.getByText('Thông báo 2')).toBeInTheDocument();
       expect(screen.getByText('Thông báo 3')).toBeInTheDocument();
       expect(screen.getByText('Thông báo 4')).toBeInTheDocument();
+    });
+
+    it('evicts overflowed toasts from state so dismissing a visible toast does not resurrect evicted toast and allows re-emitting it', () => {
+      vi.useFakeTimers();
+
+      render(
+        <ToastProvider>
+          <ToastTrigger />
+          <ToastContainer />
+        </ToastProvider>
+      );
+
+      fireEvent.click(screen.getByText('Gửi 1'));
+      fireEvent.click(screen.getByText('Gửi 2'));
+      fireEvent.click(screen.getByText('Gửi 3'));
+      fireEvent.click(screen.getByText('Gửi 4'));
+
+      expect(screen.queryByText('Thông báo 1')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('alert')).toHaveLength(3);
+
+      // Dismiss visible toast 4 (last close button)
+      const closeButtons = screen.getAllByRole('button', { name: 'Đóng thông báo' });
+      fireEvent.click(closeButtons[closeButtons.length - 1]);
+
+      // Toast 4 is gone and evicted Toast 1 must NOT reappear
+      expect(screen.queryByText('Thông báo 4')).not.toBeInTheDocument();
+      expect(screen.queryByText('Thông báo 1')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('alert')).toHaveLength(2);
+
+      // Evicted Toast 1 can be emitted again immediately (dedupe entry cleared on eviction)
+      fireEvent.click(screen.getByText('Gửi 1'));
+      expect(screen.getByText('Thông báo 1')).toBeInTheDocument();
+      expect(screen.getAllByRole('alert')).toHaveLength(3);
     });
 
     it('keeps error toast for 6000ms, pauses auto-dismiss while hovered, and dismisses remaining time after mouse leave', () => {
