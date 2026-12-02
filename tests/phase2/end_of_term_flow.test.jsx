@@ -140,8 +140,8 @@ describe('Luồng Hết hạn 3 kỳ (TK-02 & BG-01)', () => {
     const confirmMemberBtn = await screen.findByRole('button', { name: 'Tôi đã đối chiếu đúng Member' });
     await user.click(confirmMemberBtn);
 
-    // Verify End-of-term task group is rendered
-    expect(await screen.findByText('3. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
+    // Verify End-of-term task group is rendered (dynamically numbered as section 1 when preceding groups are empty)
+    expect(await screen.findByText('1. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
     expect(screen.getByText('Áo len cổ lọ Muji')).toBeInTheDocument();
 
     // Click handover

@@ -6,75 +6,37 @@ import React from "react";
 import Button from '../../../components/common/Button.jsx';
 
 import { ownsClaim } from "../models/warehouseModel.js";
-import { withdrawalCounterLink } from '../models/queueModel.js';
+import { getQueueLinkTarget } from '../models/queueModel.js';
 import { Page, Pager, ResourceState } from "../components/WarehouseUi.jsx";
 import { TABLE_COLUMN_LABELS } from '../../../constants/tableColumns.js';
 
-export function getQueueLinkTarget(item, typeParam) {
-  const type = item?.type || typeParam;
-  const refId = item.refId || item.id || '';
-  if (type === 'PACKING') {
-    return `/moderator/packing?orderId=${encodeURIComponent(item.orderId || refId)}`;
-  }
-  if (type === 'WITHDRAWAL' || type === 'ITEM_WITHDRAWAL') {
-    if (item?.status === 'PENDING_APPROVAL') return null;
-    return withdrawalCounterLink(item);
-  }
-  if (type === 'DONATION_PICKUP' || type === 'DONATION_PREP') {
-    const params = new URLSearchParams();
-    const donationId = item.donationId || refId;
-    if (donationId) params.set('donationId', donationId);
-    if (item.campaignId) params.set('campaignId', item.campaignId);
-    const query = params.toString();
-    return query ? `/moderator/donations?${query}` : '/moderator/donations';
-  }
-  if (type === 'DONATION_REASSIGN') {
-    const donationId = item.donationId || (refId && refId !== item.id ? refId : null);
-    return donationId
-      ? `/moderator/donations?tab=ON_HOLD&donationId=${encodeURIComponent(donationId)}`
-      : '/moderator/donations?tab=ON_HOLD';
-  }
-  if (type === 'FORM_REVIEW' || type === 'INSPECTION') {
-    return `/moderator/consignments/${encodeURIComponent(item.formId || refId)}`;
-  }
-  if (type === 'RETURN') {
-    const id = item.returnId || refId;
-    return id ? `/moderator/returns?id=${encodeURIComponent(id)}` : `/moderator/returns`;
-  }
-  if (type === 'RETURN_SHIP_BACK') {
-    const id = item.returnId || refId;
-    return id ? `/moderator/returns/ship-back/${encodeURIComponent(id)}` : '/moderator/returns';
-  }
-  if (type === 'RECONSIGN_COUNTER') {
-    const targetSku = item.sku || item.productId;
-    return targetSku ? `/moderator/inventory/${encodeURIComponent(targetSku)}/re-consign` : '/moderator/end-of-term';
-  }
-  if (type === 'ORG_VERIFICATION') {
-    return refId ? `/moderator/verifications?id=${encodeURIComponent(refId)}` : `/moderator/verifications`;
-  }
-  if (type === 'LEGAL_CHANGE') {
-    return refId ? `/moderator/verifications?tab=LEGAL_CHANGES&id=${encodeURIComponent(refId)}` : `/moderator/verifications?tab=LEGAL_CHANGES`;
-  }
-  if (type === 'VIOLATION_REPORT') {
-    return refId ? `/moderator/reports?id=${encodeURIComponent(refId)}` : `/moderator/reports`;
-  }
-  return `/moderator/consignments/${encodeURIComponent(item.formId || refId)}`;
-}
+export { getQueueLinkTarget };
 
 export default function ConsignmentQueuePage() {
   const model = useConsignmentQueue();
+  const detailIsMine = model.detailTarget ? ownsClaim(model.detailTarget, model.scope.userId) : false;
+  const detailIsClaimedByOther = Boolean(model.detailTarget?.claimedBy && !detailIsMine);
+  const detailLinkTarget = model.detailTarget ? getQueueLinkTarget(model.detailTarget, model.typeParam) : null;
+
   return (
     <Page
       title="Hàng đợi công việc"
-      subtitle="Việc không ai nhận sau 48 giờ sẽ tự nhả về hàng đợi và báo Admin"
+      subtitle="Việc đã nhận quá 48 giờ chưa xử lý sẽ tự nhả về hàng đợi và báo Admin"
       actions={
         <Button variant="outline" onClick={() => { model.setFeedback(null); model.resource.refresh(); }}>
           Tải lại
         </Button>
       }
     >
-      {/* 1. THANH TABS LOẠI VIỆC (HQ-01) */}
-      <QueueTabs typeParam={model.typeParam} changeFilter={model.changeFilter} />
+      {/* 1. THANH TABS NHÓM CÔNG VIỆC (U4) */}
+      <QueueTabs
+        activeGroup={model.activeGroup}
+        typeParam={model.typeParam}
+        groupCounts={model.groupCounts}
+        subTypeCounts={model.subTypeCounts}
+        changeGroup={model.changeGroup}
+        changeFilter={model.changeFilter}
+      />
 
       {/* 2. THANH BỘ LỌC (HQ-01) */}
       <QueueFilters {...model.sections.QueueFilters} />
@@ -157,6 +119,7 @@ export default function ConsignmentQueuePage() {
                       isClaimedByOther={isClaimedByOther}
                       resource={model.resource}
                       handleClaim={model.handleClaim}
+                      onClaimAndOpen={model.handleClaimAndOpen}
                       setClaimTarget={model.setClaimTarget}
                       linkTarget={linkTarget}
                       setFeedback={model.setFeedback}
@@ -187,6 +150,14 @@ export default function ConsignmentQueuePage() {
       <QueueTaskDetailModal
         target={model.detailTarget}
         busy={model.resource?.busy}
+        isMine={detailIsMine}
+        isClaimedByOther={detailIsClaimedByOther}
+        linkTarget={detailLinkTarget}
+        onClaimAndOpen={model.handleClaimAndOpen}
+        onRelease={(item) => {
+          model.setDetailTarget(null);
+          model.setReleaseTarget(item);
+        }}
         onApproveWithdrawal={model.handleApproveWithdrawal}
         onRejectWithdrawal={model.handleRejectWithdrawal}
         onClose={() => model.setDetailTarget(null)}

@@ -32,6 +32,9 @@ export const HISTORY_ACTION_LABELS = {
   DECIDE_END_OF_TERM: 'Quyết định cuối kỳ',
   PROPOSE_RECONSIGN_TERMS: 'Đề xuất điều khoản ký gửi lại',
   RECONSIGN_TERMS: 'Đề xuất điều khoản ký gửi lại',
+  RE_CONSIGN_COUNTER_OFFER: 'Đề xuất giá ký gửi lại',
+  RE_CONSIGN_COUNTER_RESPONSE: 'Phản hồi đề xuất giá ký gửi lại',
+  RE_CONSIGN_DECLINE: 'Từ chối ký gửi lại',
   HANDOVER_END_OF_TERM: 'Bàn giao hàng cuối kỳ',
   HANDOVER_DEGRADED_ITEM: 'Bàn giao hàng xuống cấp',
   HANDOVER_ITEM: 'Bàn giao nhận lại',
@@ -39,6 +42,8 @@ export const HISTORY_ACTION_LABELS = {
   APPLY_RETURN_ITEM_ACTION: 'Xử lý món hàng hoàn trả',
   HANDOVER_INVALID_RETURN: 'Bàn giao hàng trả không hợp lệ',
   SHIP_BACK_RETURN: 'Tạo vận đơn gửi lại hàng trả',
+  PAY_RETURN_SHIP_BACK_FEE: 'Thanh toán phí gửi lại hàng trả',
+  CONFIRM_RETURN_SHIP_BACK_PAYMENT: 'Xác nhận thanh toán phí gửi lại hàng trả',
   UPDATE_PRICE: 'Cập nhật giá',
   UPDATE_PRODUCT: 'Cập nhật sản phẩm',
 };
@@ -70,10 +75,19 @@ export const HISTORY_NON_PRODUCT_RESULT_LABELS = {
   // Quyết định cuối kỳ & Hàng xuống cấp
   TAKE_BACK: 'Nhận lại',
   RE_CONSIGN: 'Ký gửi lại',
+  COUNTER_OFFERED: 'Đã đề xuất giá khác',
+  DECLINED: 'Đã từ chối',
+  ACCEPT: 'Chấp nhận giá đề xuất',
+  REPROPOSE: 'Đề xuất giá mới',
+  KEEP: 'Giữ nguyên giá cũ',
   DONATE: 'Quyên góp',
   PICKED_UP: 'Đã nhận lại',
   FULL_COMPENSATION: 'Đền bù toàn bộ',
   PARTIAL_WITH_ITEM_BACK: 'Đền bù và nhận lại hàng',
+
+  // Phương thức thanh toán / nguồn xử lý
+  WALLET: 'Ví ReHome',
+  VNPAY: 'VNPay',
 
   // Xử lý món hàng hoàn trả (ReturnedItemAction)
   RELIST: 'Đăng bán lại',

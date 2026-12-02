@@ -158,11 +158,13 @@ export const AUDIT_STATUS_LABELS = {
 
 export function formatAuditActionLabel(actionType) {
   if (!actionType) return 'Thao tác hệ thống';
-  if (AUDIT_ACTION_LABELS[actionType]) return AUDIT_ACTION_LABELS[actionType];
-  if (typeof actionType === 'string' && actionType.startsWith('CONTENT_REVIEW_')) {
+  const key = String(actionType).trim();
+  if (!key) return 'Thao tác hệ thống';
+  if (AUDIT_ACTION_LABELS[key]) return AUDIT_ACTION_LABELS[key];
+  if (key.startsWith('CONTENT_REVIEW_')) {
     return 'Duyệt nội dung cộng đồng';
   }
-  return String(actionType);
+  return key;
 }
 
 export function formatAuditTargetTypeLabel(targetType) {

@@ -82,21 +82,20 @@ describe('ConsignmentQueuePage - WITHDRAWAL in Work Queue (HQ-01)', () => {
     expect(taskTypeLabel({ type: 'WITHDRAWAL' })).toBe('Rút hàng');
   });
 
-  it('renders tab for Rút hàng and displays item', async () => {
+  it('renders tab for Rút hàng inside Ký gửi group and displays 2-line target (U4/U5)', async () => {
     render(<ConsignmentQueuePage />, { wrapper: Wrapper });
 
-    // Tab "Rút hàng" should be rendered
-    const tabBtn = screen.getByRole('tab', { name: 'Rút hàng' });
-    expect(tabBtn).toBeInTheDocument();
+    // U4: chọn nhóm "Ký gửi" rồi lọc "Rút hàng"
+    fireEvent.click(screen.getByRole('tab', { name: /Ký gửi/i }));
+    const subBtn = screen.getByRole('button', { name: /^Rút hàng/i });
+    expect(subBtn).toBeInTheDocument();
+    fireEvent.click(subBtn);
 
-    // Click tab
-    fireEvent.click(tabBtn);
-
-    // Queue item should show clean subject name only in table and full info in Chi tiết modal
-    const subjectText = await screen.findByText('Nguyễn Văn A');
-    expect(subjectText).toBeInTheDocument();
-    expect(screen.queryByText('Áo thun Vintage')).not.toBeInTheDocument();
-    const row = subjectText.closest('tr');
+    // U5: dòng 1 targetName, dòng 2 subjectSubtitle
+    const targetText = await screen.findByText('Áo thun Vintage');
+    expect(targetText).toBeInTheDocument();
+    const row = targetText.closest('tr');
+    expect(within(row).getByText(/Nguyễn Văn A · Miễn phí · Kệ: A1-02/i)).toBeInTheDocument();
     fireEvent.click(within(row).getByRole('button', { name: 'Xem chi tiết' }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Áo thun Vintage')).toBeInTheDocument();
@@ -122,8 +121,8 @@ describe('ConsignmentQueuePage - WITHDRAWAL in Work Queue (HQ-01)', () => {
 
     render(<ConsignmentQueuePage />, { wrapper: Wrapper });
 
-    const tabBtn = screen.getByRole('tab', { name: 'Rút hàng' });
-    fireEvent.click(tabBtn);
+    fireEvent.click(screen.getByRole('tab', { name: /Ký gửi/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Rút hàng/i }));
 
     const openLink = await screen.findByRole('link', { name: /Mở việc/i });
     expect(openLink).toBeInTheDocument();

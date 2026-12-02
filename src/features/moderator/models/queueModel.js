@@ -40,6 +40,57 @@ export function withdrawalCounterLink(item) {
   return query ? `/moderator/counter?${query}` : '/moderator/counter';
 }
 
+export function getQueueLinkTarget(item, typeParam) {
+  const type = item?.type || typeParam;
+  const refId = item?.refId || item?.id || '';
+  if (type === 'PACKING') {
+    return `/moderator/packing?orderId=${encodeURIComponent(item?.orderId || refId)}`;
+  }
+  if (type === 'WITHDRAWAL' || type === 'ITEM_WITHDRAWAL') {
+    if (item?.status === 'PENDING_APPROVAL') return null;
+    return withdrawalCounterLink(item);
+  }
+  if (type === 'DONATION_PICKUP' || type === 'DONATION_PREP') {
+    const params = new URLSearchParams();
+    const donationId = item?.donationId || refId;
+    if (donationId) params.set('donationId', donationId);
+    if (item?.campaignId) params.set('campaignId', item.campaignId);
+    const query = params.toString();
+    return query ? `/moderator/donations?${query}` : '/moderator/donations';
+  }
+  if (type === 'DONATION_REASSIGN') {
+    const donationId = item?.donationId || (refId && refId !== item?.id ? refId : null);
+    return donationId
+      ? `/moderator/donations?tab=ON_HOLD&donationId=${encodeURIComponent(donationId)}`
+      : '/moderator/donations?tab=ON_HOLD';
+  }
+  if (type === 'FORM_REVIEW' || type === 'INSPECTION') {
+    return `/moderator/consignments/${encodeURIComponent(item?.formId || refId)}`;
+  }
+  if (type === 'RETURN') {
+    const id = item?.returnId || refId;
+    return id ? `/moderator/returns?id=${encodeURIComponent(id)}` : `/moderator/returns`;
+  }
+  if (type === 'RETURN_SHIP_BACK') {
+    const id = item?.returnId || refId;
+    return id ? `/moderator/returns/ship-back/${encodeURIComponent(id)}` : '/moderator/returns';
+  }
+  if (type === 'RECONSIGN_COUNTER') {
+    const targetSku = item?.sku || item?.productId;
+    return targetSku ? `/moderator/inventory/${encodeURIComponent(targetSku)}/re-consign` : '/moderator/end-of-term';
+  }
+  if (type === 'ORG_VERIFICATION') {
+    return refId ? `/moderator/verifications?id=${encodeURIComponent(refId)}` : `/moderator/verifications`;
+  }
+  if (type === 'LEGAL_CHANGE') {
+    return refId ? `/moderator/verifications?tab=LEGAL_CHANGES&id=${encodeURIComponent(refId)}` : `/moderator/verifications?tab=LEGAL_CHANGES`;
+  }
+  if (type === 'VIOLATION_REPORT') {
+    return refId ? `/moderator/reports?id=${encodeURIComponent(refId)}` : `/moderator/reports`;
+  }
+  return `/moderator/consignments/${encodeURIComponent(item?.formId || refId)}`;
+}
+
 export function formatElapsedHours(value) {
   if (value == null || !Number.isFinite(Number(value))) return '—';
   const hours = Math.max(0, Math.floor(Number(value)));
@@ -141,6 +192,10 @@ export function sortQueueItemsNewestFirst(items) {
   return sortQueueItemsByDate(items, 'newest');
 }
 
+export function sortQueueItemsOldestFirst(items) {
+  return sortQueueItemsByDate(items, 'oldest');
+}
+
 export function queueActionError(error) {
   if (isQueueAlreadyClaimedError(error) || error.status === 409) {
     return QUEUE_ALREADY_CLAIMED_MESSAGE;
@@ -149,4 +204,108 @@ export function queueActionError(error) {
     return 'Bạn không có quyền nhả việc do nhân viên khác đang nhận.';
   }
   return error.message || 'Đã xảy ra lỗi khi thao tác trên hàng đợi.';
+}
+
+const QUEUE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuidString(value) {
+  return QUEUE_UUID_RE.test(String(value || '').trim());
+}
+
+export function cleanQueueText(value) {
+  if (value == null) return '';
+  const text = String(value).trim();
+  if (!text) return '';
+  if (text === '—' || text === '-' || text === 'N/A' || text === 'null' || text === 'undefined') {
+    return '';
+  }
+  if (/^không xác định$/i.test(text)) return '';
+  if (isUuidString(text)) return '';
+  return text;
+}
+
+// U5: dòng 1 targetName, dòng 2 subjectSubtitle, trống dùng campaignTitle, không để "—"
+export function resolveQueueTargetLines(item) {
+  if (!item) return { primary: 'Công việc điểm ký gửi', secondary: '' };
+  const targetName = cleanQueueText(item.targetName);
+  const subjectSubtitle = cleanQueueText(item.subjectSubtitle);
+  const campaignTitle = cleanQueueText(item.campaignTitle);
+
+  const primary =
+    targetName ||
+    cleanQueueText(item.productName) ||
+    cleanQueueText(item.orgName) ||
+    cleanQueueText(item.orderNo) ||
+    cleanQueueText(item.name) ||
+    subjectSubtitle ||
+    campaignTitle ||
+    cleanQueueText(item.organizationName) ||
+    cleanQueueText(item.memberName) ||
+    cleanQueueText(item.recipientName) ||
+    cleanQueueText(item.typeLabel) ||
+    'Công việc điểm ký gửi';
+
+  const secondaryRaw =
+    subjectSubtitle ||
+    campaignTitle ||
+    cleanQueueText(item.organizationName) ||
+    cleanQueueText(item.memberName) ||
+    cleanQueueText(item.recipientName) ||
+    '';
+
+  const secondary =
+    secondaryRaw && secondaryRaw.toLowerCase() !== primary.toLowerCase()
+      ? secondaryRaw
+      : '';
+
+  return { primary, secondary };
+}
+
+// U16: hướng dẫn "CẦN LÀM" cụ thể theo loại công việc
+export function resolveQueueTodoInstruction(item) {
+  if (!item) return 'Mở màn hình xử lý để hoàn tất công việc này.';
+  const type = item.type || item.kind;
+  const status = String(item.status || '').trim().toUpperCase();
+
+  if (type === 'FORM_REVIEW') {
+    return 'Kiểm tra thông tin, ảnh và giá mong muốn để duyệt hoặc từ chối đơn ký gửi.';
+  }
+  if (type === 'INSPECTION') {
+    return 'Kiểm định hiện vật tại quầy, chốt giá thỏa thuận và lập biên nhận.';
+  }
+  if (type === 'PACKING') {
+    return status === 'PACKED'
+      ? 'Bàn giao kiện hàng đã đóng gói cho đơn vị vận chuyển GHN.'
+      : 'Lấy hàng tại điểm ký gửi, đối chiếu Mã hàng hóa, đóng gói và tạo vận đơn.';
+  }
+  if (type === 'WITHDRAWAL' || type === 'ITEM_WITHDRAWAL') {
+    return status === 'PENDING_APPROVAL'
+      ? 'Kiểm tra hiện vật tại điểm ký gửi và duyệt hoặc từ chối yêu cầu rút hàng.'
+      : 'Chuẩn bị hiện vật tại điểm ký gửi và bàn giao cho khách tại Quầy tiếp nhận.';
+  }
+  if (type === 'DONATION_PICKUP' || type === 'DONATION_PREP') {
+    return 'Kiểm tra và chuẩn bị hiện vật quyên góp theo chiến dịch.';
+  }
+  if (type === 'DONATION_REASSIGN') {
+    return 'Chuyển lượt quyên góp đang tạm giữ sang chiến dịch khác phù hợp.';
+  }
+  if (type === 'RETURN') {
+    return 'Xem bằng chứng trả hàng của người mua và quyết định duyệt hoặc từ chối.';
+  }
+  if (type === 'RETURN_SHIP_BACK') {
+    return 'Đối chiếu Mã hàng hóa, đóng gói và tạo vận đơn GHN gửi lại cho người mua.';
+  }
+  if (type === 'RECONSIGN_COUNTER') {
+    return 'Xem mức giá Member đề xuất và phản hồi (Chấp nhận / Đề xuất lại / Giữ nguyên).';
+  }
+  if (type === 'ORG_VERIFICATION') {
+    return 'Thẩm định hồ sơ và giấy tờ pháp lý để duyệt hoặc từ chối tổ chức.';
+  }
+  if (type === 'LEGAL_CHANGE') {
+    return 'Đối chiếu yêu cầu thay đổi thông tin pháp lý của tổ chức và quyết định duyệt hoặc từ chối.';
+  }
+  if (type === 'VIOLATION_REPORT') {
+    return 'Xem nội dung bị báo cáo và quyết định xử lý hoặc bỏ qua vi phạm.';
+  }
+  return 'Mở màn hình xử lý để hoàn tất công việc này.';
 }

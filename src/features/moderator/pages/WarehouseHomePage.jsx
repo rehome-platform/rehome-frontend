@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Button from '../../../components/common/Button.jsx';
 import Spinner from '../../../components/common/Spinner.jsx';
 import TableActionButton from '../../../components/common/TableActionButton.jsx';
 import { DASHBOARD_TONES } from '../../../constants/dashboardTheme.js';
-import { queueService, inventoryService } from '../services/warehouseApi.js';
+import { queueService, inventoryService, endTermService } from '../services/warehouseApi.js';
 import { usePhase2, useResource } from '../hooks/warehouseHooks.jsx';
 import { listItems, ownsClaim } from '../models/warehouseModel.js';
 import { Page, Card, ResourceState } from '../components/WarehouseUi.jsx';
@@ -15,13 +15,14 @@ import {
   QUEUE_PRIMARY_LINK_CLASS,
   QueueClaimDialog,
   QueueTaskDetailModal,
-  extractQueueSubjectName,
 } from '../components/queue/QueueSections.jsx';
 import {
   ALL_QUEUE_CACHE_KEY,
   formatElapsedHours,
+  getQueueLinkTarget,
   queueItemMeta,
-  sortQueueItemsNewestFirst,
+  resolveQueueTargetLines,
+  sortQueueItemsOldestFirst,
 } from '../models/queueModel.js';
 import { OVERDUE_THRESHOLD_HOURS } from './ConsignmentQueuePage.config.js';
 import { TABLE_COLUMN_LABELS } from '../../../constants/tableColumns.js';
@@ -84,6 +85,7 @@ function Stat({ label, value, tone, icon, to }) {
 
 export default function WarehouseHomePage() {
   const { scope, warehouse, cache } = usePhase2();
+  const navigate = useNavigate();
   const [feedback, setFeedback] = useState(null);
   const [claimTarget, setClaimTarget] = useState(null);
   const [detailTarget, setDetailTarget] = useState(null);
@@ -95,7 +97,17 @@ export default function WarehouseHomePage() {
   const onSale = useResource((o) => inventoryService.list({ status: 'ON_SALE' }, o), [], {
     cacheKey: 'inventory:home:ON_SALE',
   });
-  const resources = [allQueues, onSale];
+  const pendingPricing = useResource(
+    (o) =>
+      typeof endTermService?.pendingPricing === 'function'
+        ? endTermService.pendingPricing(o)
+        : Promise.resolve([]),
+    [],
+    {
+      cacheKey: 'end-of-term:pending-pricing',
+    },
+  );
+  const resources = [allQueues, onSale, pendingPricing];
 
   const conflictError =
     allQueues.actionError?.status === 409 ||
@@ -127,9 +139,12 @@ export default function WarehouseHomePage() {
   const withdrawalCount = tasks.filter(
     (t) => t.type === 'WITHDRAWAL' || t.type === 'ITEM_WITHDRAWAL',
   ).length;
-  const sorted = sortQueueItemsNewestFirst(tasks).slice(0, 5);
-  const loading = resources.some((r) => r.loading);
-  const firstError = resources.find((r) => r.error);
+  const reconsignPendingCount = Array.isArray(pendingPricing.data)
+    ? pendingPricing.data.length
+    : tasks.filter((t) => t.type === 'RECONSIGN_COUNTER').length;
+  const sorted = sortQueueItemsOldestFirst(tasks).slice(0, 5);
+  const loading = [allQueues, onSale].some((r) => r.loading);
+  const firstError = [allQueues, onSale].find((r) => r.error);
   const today = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
   const refresh = (clearFeedback = true) => {
     if (clearFeedback) setFeedback(null);
@@ -142,7 +157,17 @@ export default function WarehouseHomePage() {
       skipRefresh: true,
       onSuccess: () => {
         setClaimTarget(null);
+        setDetailTarget(null);
         cache?.invalidate(['queue:', 'consignments:', 'inventory:', 'returns:', 'verifications:', 'violation-reports:']);
+        const isWithdrawal = task.kind === 'WITHDRAWAL' || task.kind === 'ITEM_WITHDRAWAL';
+        const targetUrl =
+          isWithdrawal && task.status === 'PENDING_APPROVAL'
+            ? `/moderator/queue?type=WITHDRAWAL&queueId=${encodeURIComponent(task.queueId)}`
+            : getQueueLinkTarget(task);
+        if (targetUrl) {
+          navigate(targetUrl);
+          return;
+        }
         setFeedback({
           type: 'success',
           message: `Đã nhận việc "${task.kindLabel}" (${task.formId || task.orderId || task.refId || task.queueId}) thành công.`,
@@ -151,6 +176,7 @@ export default function WarehouseHomePage() {
       },
       onError: () => {
         setClaimTarget(null);
+        setDetailTarget(null);
       },
     });
   };
@@ -204,11 +230,12 @@ export default function WarehouseHomePage() {
       )}
       {firstError && <ResourceState resource={firstError} empty={false} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label="Việc chờ xử lý" value={pending} icon="pending_actions" tone="info" to="/moderator/queue" />
-        <Stat label={`Quá hạn ${OVERDUE_THRESHOLD_HOURS}h`} value={overdue} icon="schedule" tone="alert" to="/moderator/queue" />
+        <Stat label={`Quá hạn ${OVERDUE_THRESHOLD_HOURS}h`} value={overdue} icon="schedule" tone="alert" to="/moderator/queue?overdue=1" />
         <Stat label="Đơn chờ đóng gói" value={packingCount} icon="package_2" tone="warning" to="/moderator/packing" />
         <Stat label="Chờ rút hàng" value={withdrawalCount} icon="assignment_return" tone="warning" to="/moderator/queue?type=WITHDRAWAL" />
+        <Stat label="Ký gửi lại chờ xử lý" value={reconsignPendingCount} icon="autorenew" tone="warning" to="/moderator/end-of-term" />
         <Stat label="Sản phẩm đang bán" value={countOf(onSale.data)} icon="inventory_2" tone="success" to="/moderator/inventory?status=ON_SALE" />
       </div>
 
@@ -239,11 +266,7 @@ export default function WarehouseHomePage() {
                   {sorted.map((task) => {
                     const mine = ownsClaim(task, scope.userId);
                     const isOverdue = Boolean(task.isOverdue);
-                    const subjectName = extractQueueSubjectName(task);
-                    const displaySubject =
-                      subjectName !== '—'
-                        ? subjectName
-                        : (task.targetName && !/^(OD-|#|[0-9a-f-]{8,})/i.test(task.targetName) ? task.targetName : task.name) || '—';
+                    const { primary: targetPrimary, secondary: targetSecondary } = resolveQueueTargetLines(task);
                     const isWithdrawal = task.kind === 'WITHDRAWAL' || task.kind === 'ITEM_WITHDRAWAL';
                     const link = task.kind === 'PACKING'
                       ? `/moderator/packing?orderId=${encodeURIComponent(task.orderId || task.refId || '')}`
@@ -256,8 +279,11 @@ export default function WarehouseHomePage() {
                     return (
                       <tr key={`${task.kind}-${task.queueId}`} className={`transition-colors ${isOverdue ? 'border-l-4 border-l-[#F04438] bg-[#FEF3F2]/40 hover:bg-[#FEF3F2]/70' : 'hover:bg-[#F6F9F4]/60'}`}>
                         <td className="py-3 px-3.5 font-semibold text-[#191C19] whitespace-nowrap">{task.kindLabel}</td>
-                        <td className="py-3 px-3.5 font-medium text-text whitespace-nowrap">
-                          {displaySubject}
+                        <td className="py-3 px-3.5 font-medium text-text">
+                          <p className="font-semibold text-text">{targetPrimary}</p>
+                          {targetSecondary && (
+                            <p className="text-[11px] font-normal text-textSecondary">{targetSecondary}</p>
+                          )}
                         </td>
                         <td className="py-3 px-3.5 whitespace-nowrap">
                           <span className={isOverdue ? 'font-semibold text-[#B42318]' : 'text-textSecondary'}>
@@ -294,8 +320,8 @@ export default function WarehouseHomePage() {
                               onClick={() => setDetailTarget(task)}
                             />
                             {!task.claimedBy ? (
-                              <Button size="sm" className={`${QUEUE_PRIMARY_BTN_CLASS} w-full`} loading={task.source.busy} onClick={() => setClaimTarget(task)}>
-                                Nhận việc
+                              <Button size="sm" className={`${QUEUE_PRIMARY_BTN_CLASS} w-full`} loading={task.source.busy} onClick={() => handleClaim(task)}>
+                                Nhận & xử lý
                               </Button>
                             ) : mine ? (
                               <Link
@@ -332,7 +358,15 @@ export default function WarehouseHomePage() {
         setClaimTarget={setClaimTarget}
         handleClaim={handleClaim}
       />
-      <QueueTaskDetailModal target={detailTarget} onClose={() => setDetailTarget(null)} />
+      <QueueTaskDetailModal
+        target={detailTarget}
+        busy={allQueues.busy}
+        isMine={detailTarget ? ownsClaim(detailTarget, scope.userId) : false}
+        isClaimedByOther={Boolean(detailTarget?.claimedBy && !ownsClaim(detailTarget, scope.userId))}
+        linkTarget={detailTarget ? getQueueLinkTarget(detailTarget) : null}
+        onClaimAndOpen={handleClaim}
+        onClose={() => setDetailTarget(null)}
+      />
     </Page>
   );
 }

@@ -61,6 +61,11 @@ describe('auditLogLabels dictionary', () => {
     expect(formatAuditActionLabel('CONFIRM_ORDER_PAYMENT')).toBe('Xác nhận thanh toán đơn hàng');
     expect(formatAuditActionLabel('CREATE_MODERATOR')).toBe('Tạo tài khoản nhân viên');
     expect(formatAuditActionLabel('VIOLATION_RESOLVE_PROPOSE_BAN')).toBe('Đề xuất khóa tổ chức');
+    expect(formatAuditActionLabel('RE_CONSIGN_DECLINE')).toBe('Từ chối ký gửi lại');
+    expect(formatAuditActionLabel('RE_CONSIGN_COUNTER_OFFER')).toBe('Đề xuất giá ký gửi lại');
+    expect(formatAuditActionLabel('RE_CONSIGN_COUNTER_RESPONSE')).toBe('Phản hồi đề xuất giá ký gửi lại');
+    expect(formatAuditActionLabel('PAY_RETURN_SHIP_BACK_FEE')).toBe('Thanh toán phí gửi lại hàng trả');
+    expect(formatAuditActionLabel('CONFIRM_RETURN_SHIP_BACK_PAYMENT')).toBe('Xác nhận thanh toán phí gửi lại hàng trả');
     expect(formatAuditActionLabel('CONTENT_REVIEW_CUSTOM')).toBe('Duyệt nội dung cộng đồng');
     expect(formatAuditActionLabel('')).toBe('Thao tác hệ thống');
     expect(formatAuditActionLabel('UNKNOWN_FUTURE_ACTION')).toBe('UNKNOWN_FUTURE_ACTION');
@@ -85,5 +90,12 @@ describe('auditLogLabels dictionary', () => {
     expect(formatAuditStatusLabel('CANCELLED')).toBe('Đã hủy');
     expect(formatAuditStatusLabel('PAID')).toBe('Đã thanh toán');
     expect(formatAuditStatusLabel('HANDED_OVER')).toBe('Đã bàn giao');
+    expect(formatAuditStatusLabel('COUNTER_OFFERED')).toBe('Đã đề xuất giá khác');
+    expect(formatAuditStatusLabel('DECLINED')).toBe('Đã từ chối');
+    expect(formatAuditStatusLabel('ACCEPT')).toBe('Chấp nhận giá đề xuất');
+    expect(formatAuditStatusLabel('REPROPOSE')).toBe('Đề xuất giá mới');
+    expect(formatAuditStatusLabel('KEEP')).toBe('Giữ nguyên giá cũ');
+    expect(formatAuditStatusLabel('WALLET')).toBe('Ví ReHome');
+    expect(formatAuditStatusLabel('VNPAY')).toBe('VNPay');
   });
 });
