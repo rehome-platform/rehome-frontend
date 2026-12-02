@@ -517,6 +517,9 @@ export default function ConsignmentListPage() {
                   {sortedItems.map((form) => {
                     const formId = form.formId || form.id || form.refId;
                     const displayFormNo = resolveDisplayFormNo(form);
+                    const isResubmitted = Boolean(
+                      form.resubmittedFrom || form.resubmitted || Number(form.resubmitCount || 0) > 0,
+                    );
                     const stepMeta = resolveStepMeta(form);
                     const assigneeDisplay = resolveAssigneeLabel(form, user, scope);
                     const formPhotos = Array.isArray(form.photos)
@@ -553,8 +556,15 @@ export default function ConsignmentListPage() {
                           </div>
                         </td>
                         <td className="py-3 px-3">
-                          <div className="font-bold text-text">
-                            {form.name || form.productName || '—'}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-text">
+                              {form.name || form.productName || '—'}
+                            </span>
+                            {isResubmitted && (
+                              <span className="inline-flex items-center rounded-full border border-[#FEDF89] bg-[#FFFAEB] px-2 py-0.5 text-[10px] font-semibold text-[#B54708] whitespace-nowrap">
+                                Gửi lại
+                              </span>
+                            )}
                           </div>
                           {displayFormNo && (
                             <div className="mt-0.5 font-mono text-[11px] text-textSecondary">

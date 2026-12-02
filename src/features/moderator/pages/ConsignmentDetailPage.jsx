@@ -24,7 +24,7 @@ import { queueService } from '../services/warehouseApi.js';
 
 gsap.registerPlugin(useGSAP);
 
-import { Page, ResourceState, Status } from "../components/WarehouseUi.jsx";
+import { Page, ResourceState, Status, formatDateTimeNoSeconds } from "../components/WarehouseUi.jsx";
 import ReceiptPanel from '../components/ReceiptPanel.jsx';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -293,6 +293,53 @@ export default function ConsignmentDetailPage() {
 
           {model.form && !model.receiptStep && (
             <div className="space-y-6">
+              {/* KHUNG VÀNG FORM GỬI LẠI SAU KHI BỊ TỪ CHỐI (B47) */}
+              {model.form.resubmittedFrom && (() => {
+                const prev = model.form.resubmittedFrom;
+                const prevCode = resolveDisplayFormCode(prev);
+                const prevLinkId = prev.id || prev.formNo;
+                const rejectedText = prev.rejectedAt ? formatDateTimeNoSeconds(prev.rejectedAt) : '';
+                const resubmitCount = Number(model.form.resubmitCount || 0);
+                const headerParts = [
+                  'Gửi lại sau khi bị từ chối',
+                  prevCode || null,
+                  rejectedText || null,
+                ].filter(Boolean);
+                return (
+                  <div
+                    data-testid="resubmitted-from-banner"
+                    role="status"
+                    className="rounded-2xl border border-[#FEDF89] bg-[#FFFAEB] px-4 py-3.5 text-xs text-[#B54708] shadow-xs space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#93370D]">
+                          {headerParts.join(' · ')}
+                        </span>
+                        {resubmitCount >= 2 && (
+                          <span className="inline-flex items-center rounded-full border border-[#F79009]/40 bg-[#FEF0C7] px-2.5 py-0.5 text-[11px] font-bold text-[#93370D]">
+                            Đã bị từ chối {resubmitCount} lần
+                          </span>
+                        )}
+                      </div>
+                      {prevLinkId && (
+                        <Link
+                          to={`/moderator/consignments/${encodeURIComponent(prevLinkId)}`}
+                          className="inline-flex items-center gap-1 font-bold text-[#93370D] underline hover:text-[#7A2E0E] whitespace-nowrap"
+                        >
+                          Xem form cũ →
+                        </Link>
+                      )}
+                    </div>
+                    {prev.rejectReason && (
+                      <p className="text-[#7A2E0E] leading-relaxed">
+                        <span className="font-semibold">Lý do lần trước:</span> {prev.rejectReason}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
               {/* STEPPER QUY TRÌNH KIỂM ĐỊNH (KD-03, KD-04, KD-05, KD-07) */}
               {(model.form.status === 'APPROVED' || model.form.status === 'INSPECTING' || model.form.status === 'WAITING_CONFIRMATION' || model.form.status === 'STOCKED') && (
                 <ConsignmentProgress identified={model.identified} form={model.form} />

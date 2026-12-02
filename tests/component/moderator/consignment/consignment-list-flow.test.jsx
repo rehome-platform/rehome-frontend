@@ -293,5 +293,84 @@ describe('ConsignmentListPage & Flow separation', () => {
     // Không có link ngắn "Mở" (chỉ có "Mở việc" cho việc đang nhận)
     expect(screen.queryByRole('link', { name: 'Mở' })).not.toBeInTheDocument();
   });
+
+  it('B47: shows "Gửi lại" chip next to product name in both ConsignmentListPage and ConsignmentQueuePage', async () => {
+    vi.spyOn(consignmentService, 'getTabCounts').mockResolvedValue({
+      PENDING: 2,
+      APPROVED: 0,
+      INSPECTING: 0,
+      STOCKED: 0,
+      REJECTED: 0,
+    });
+    vi.spyOn(consignmentService, 'listForms').mockResolvedValue([
+      {
+        formId: 'f-resub-1',
+        formNo: 'KG-000210',
+        name: 'Áo sơ mi gửi lại',
+        brand: 'Uniqlo',
+        memberName: 'Nguyễn Văn An',
+        desiredPrice: 250000,
+        createdAt: '2026-12-02T06:12:00Z',
+        status: 'PENDING',
+        resumeStep: 'REVIEW_FORM',
+        resubmittedFrom: {
+          id: 'prev-form-105',
+          formNo: 'KG-000105',
+          rejectReason: 'Ảnh bị mờ',
+          rejectedAt: '2026-12-01T08:00:00Z',
+        },
+        resubmitCount: 2,
+      },
+      {
+        formId: 'f-normal-1',
+        formNo: 'KG-000211',
+        name: 'Quần jean gửi mới',
+        brand: 'Zara',
+        memberName: 'Lê Hoàng Cường',
+        desiredPrice: 350000,
+        createdAt: '2026-12-02T07:00:00Z',
+        status: 'PENDING',
+        resumeStep: 'REVIEW_FORM',
+        resubmittedFrom: null,
+        resubmitCount: 0,
+      },
+    ]);
+
+    const listView = render(<ConsignmentListPage />, { wrapper: Wrapper });
+    const resubRow = (await screen.findByText('Áo sơ mi gửi lại')).closest('tr');
+    expect(within(resubRow).getByText('Gửi lại')).toBeInTheDocument();
+    const normalRow = screen.getByText('Quần jean gửi mới').closest('tr');
+    expect(within(normalRow).queryByText('Gửi lại')).not.toBeInTheDocument();
+    listView.unmount();
+
+    vi.spyOn(queueService, 'list').mockResolvedValue([
+      {
+        id: 'q-resub-1',
+        queueId: 'q-resub-1',
+        type: 'FORM_REVIEW',
+        formId: 'f-resub-1',
+        name: 'Áo sơ mi gửi lại',
+        resubmitted: true,
+        claimedBy: null,
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: 'q-normal-1',
+        queueId: 'q-normal-1',
+        type: 'FORM_REVIEW',
+        formId: 'f-normal-1',
+        name: 'Quần jean gửi mới',
+        resubmitted: false,
+        claimedBy: null,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+
+    render(<ConsignmentQueuePage />, { wrapper: Wrapper });
+    const qResubRow = (await screen.findByText('Áo sơ mi gửi lại')).closest('tr');
+    expect(within(qResubRow).getByText('Gửi lại')).toBeInTheDocument();
+    const qNormalRow = screen.getByText('Quần jean gửi mới').closest('tr');
+    expect(within(qNormalRow).queryByText('Gửi lại')).not.toBeInTheDocument();
+  });
 });
 

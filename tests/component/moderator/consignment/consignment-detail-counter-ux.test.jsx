@@ -361,4 +361,39 @@ describe('ConsignmentDetailPage Counter Inspection UX', () => {
     const brandContainer = screen.getByLabelText('Thương hiệu').closest('div');
     expect(within(brandContainer).getByRole('button', { name: '+ Thêm nhanh thương hiệu' })).toBeInTheDocument();
   });
+
+  it('B47: shows yellow resubmitted banner on review page with previous formNo, rejectedAt, reason, old form link, and multi-reject badge when resubmitCount >= 2', async () => {
+    const prevUuid = '11111111-2222-4333-8444-555555555555';
+    vi.spyOn(consignmentService, 'read').mockResolvedValue({
+      id: '22222222-3333-4444-8555-666666666666',
+      formId: '22222222-3333-4444-8555-666666666666',
+      formNo: 'KG-000210',
+      productName: 'Áo sơ mi gửi lại',
+      name: 'Áo sơ mi gửi lại',
+      status: 'PENDING',
+      resumeStep: 'REVIEW_FORM',
+      desiredPrice: 250000,
+      allowedActions: ['APPROVE', 'REJECT'],
+      claimedBy: 'mod-a',
+      photos: [{ url: 'https://cdn.test/front.jpg' }],
+      resubmittedFrom: {
+        id: prevUuid,
+        formNo: 'KG-000105',
+        rejectReason: 'Ảnh nhãn mác bị mờ, cần chụp rõ hơn',
+        rejectedAt: '2026-12-01T08:15:00Z',
+      },
+      resubmitCount: 2,
+    });
+
+    renderWithRoutes(['/moderator/consignments/22222222-3333-4444-8555-666666666666']);
+
+    const banner = await screen.findByTestId('resubmitted-from-banner');
+    expect(banner).toHaveTextContent(/Gửi lại sau khi bị từ chối · KG-000105 · \d{2}:\d{2} 01\/12\/2026/);
+    expect(banner).toHaveTextContent('Lý do lần trước: Ảnh nhãn mác bị mờ, cần chụp rõ hơn');
+    expect(banner).toHaveTextContent('Đã bị từ chối 2 lần');
+    expect(within(banner).getByRole('link', { name: /Xem form cũ/i })).toHaveAttribute(
+      'href',
+      `/moderator/consignments/${prevUuid}`,
+    );
+  });
 });

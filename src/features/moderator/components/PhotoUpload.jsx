@@ -238,24 +238,25 @@ return (
           <div
             key={item.key}
             data-photo-status={item.status}
-                isFailed
-                  ? 'border-[#D92D20] ring-2 ring-[#FECDCA] shadow-sm'
-            : isPrimary
-              ? 'border-[#006B2C] shadow-sm'
-              : 'border-[#DDE5D9] hover:border-[#717971]'
+            className={`group relative rounded-2xl border-2 transition-all overflow-hidden bg-[#FAFBF9] flex flex-col ${
+              isFailed
+                ? 'border-[#D92D20] ring-2 ring-[#FECDCA] shadow-sm'
+                : isPrimary
+                  ? 'border-[#006B2C] shadow-sm'
+                  : 'border-[#DDE5D9] hover:border-[#717971]'
+            }`}
+          >
+            {/* Ảnh Thumbnail */}
+            <div
+              onClick={() => {
+                if (!imgSrc || isUploading) return;
+                const idx = lightboxImages.findIndex((img) => img.key === item.key);
+                if (idx >= 0) setLightboxIndex(idx);
+              }}
+              className={`relative aspect-square w-full bg-[#F0F2EE] flex items-center justify-center overflow-hidden ${
+                imgSrc && !isUploading ? 'cursor-zoom-in' : ''
               }`}
             >
-              {/* Ảnh Thumbnail */}
-              <div
-                onClick={() => {
-                  if (!imgSrc || isUploading) return;
-                  const idx = lightboxImages.findIndex((img) => img.key === item.key);
-                  if (idx >= 0) setLightboxIndex(idx);
-                }}
-                className={`relative aspect - square w - full bg - [#F0F2EE] flex items - center justify - center overflow - hidden ${
-                  imgSrc && !isUploading ? 'cursor-zoom-in' : ''
-                }`}
-              >
       {imgSrc ? (
         <img
           src={imgSrc}
@@ -456,6 +457,6 @@ return (
     />
   )
 }
-    </div >
+    </div>
   );
 }
