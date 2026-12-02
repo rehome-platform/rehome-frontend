@@ -9,6 +9,12 @@ import { enrichListRows } from './listDetailEnrichment.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function isCompletedInspectionItem(item) {
+  if (!item) return false;
+  const step = String(item.resumeStep || '').trim().toUpperCase();
+  return step === 'COMPLETED' || Boolean(item.productSku || item.product?.sku || item.sku);
+}
+
 export const consignmentService = {
   // KD-01: Moderator form list is independent from queue membership.
   listForms: async (params, options) => {
@@ -31,17 +37,76 @@ export const consignmentService = {
       { fallback, signal: options?.signal }
     );
 
-    const keep = item => !clientStatus || item.status === clientStatus;
+    const keep = (item) => {
+      if (clientStatus && item.status !== clientStatus) return false;
+      if (requested === 'INSPECTING' && isCompletedInspectionItem(item)) return false;
+      return true;
+    };
     if (Array.isArray(res)) return enrichFormBrands(res.map(item => normalizeConsignmentForm(item)).filter(keep), options);
     if (res && (Array.isArray(res.content) || Array.isArray(res.items))) {
-      const items = await enrichFormBrands((res.content || res.items).map(item => normalizeConsignmentForm(item)).filter(keep), options);
+      const rawRows = (res.content || res.items).map(item => normalizeConsignmentForm(item));
+      const keptRows = rawRows.filter(keep);
+      const removedCount = rawRows.length - keptRows.length;
+      const items = await enrichFormBrands(keptRows, options);
+      const adjustedTotal =
+        requested === 'REJECTED'
+          ? items.length
+          : typeof res.totalElements === 'number'
+            ? Math.max(items.length, res.totalElements - removedCount)
+            : items.length;
       return {
         ...res,
         content: items,
         items,
+        totalElements: adjustedTotal,
       };
     }
     return res;
+  },
+
+  // Đếm nhanh số lượng form trên từng tab trạng thái
+  getTabCounts: async (options) => {
+    const specs = [
+      { key: 'PENDING', stage: 'PENDING', size: 1 },
+      { key: 'APPROVED', stage: 'APPROVED', size: 1 },
+      { key: 'INSPECTING', stage: 'INSPECTING', size: 50 },
+      { key: 'STOCKED', stage: 'STOCKED_TODAY', size: 1 },
+      { key: 'REJECTED', stage: undefined, size: 50 },
+    ];
+
+    const entries = await Promise.all(
+      specs.map(async ({ key, stage, size }) => {
+        try {
+          const fallback = async () => {
+            const { fixtureRequest } = await import('../fixtures/warehouseFixtures.js');
+            return fixtureRequest('formList', { params: { status: key, page: 0, size }, ...options });
+          };
+          const res = await callBackend(
+            {
+              method: 'get',
+              url: API_ENDPOINTS.MODERATOR.CONSIGNMENT_FORMS,
+              params: { ...(stage ? { stage } : {}), page: 0, size },
+            },
+            { fallback, signal: options?.signal }
+          );
+          const rows = Array.isArray(res) ? res : (res?.content || res?.items || []);
+          if (key === 'REJECTED') {
+            return [key, rows.filter((item) => item?.status === 'REJECTED').length];
+          }
+          if (key === 'INSPECTING') {
+            const leakedCompleted = rows.filter((item) => isCompletedInspectionItem(item)).length;
+            const rawTotal = typeof res?.totalElements === 'number' ? res.totalElements : rows.length;
+            return [key, Math.max(0, rawTotal - leakedCompleted)];
+          }
+          const total = typeof res?.totalElements === 'number' ? res.totalElements : rows.length;
+          return [key, total];
+        } catch {
+          return [key, null];
+        }
+      })
+    );
+
+    return Object.fromEntries(entries);
   },
 
   // API 31: POST /consignment-forms/{id}/approve

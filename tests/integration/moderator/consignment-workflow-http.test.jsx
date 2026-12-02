@@ -283,16 +283,23 @@ describe('L-02 HTTP workflow', () => {
   });
 
   it('uses backend pagination and the selected stage for the form list', async () => {
+    const paginatedQueries = [];
     server.use(http.get(`${base}/moderator/consignment-forms`, ({ request }) => {
       const query = new URL(request.url).searchParams;
-      expect(query.get('stage')).toBe('INSPECTING');
-      expect(query.get('page')).toBe('2');
-      expect(query.get('size')).toBe('20');
-      return json({ content: [form()], page: 2, totalPages: 4, totalElements: 65 });
+      if (query.get('size') === '20') {
+        paginatedQueries.push({
+          stage: query.get('stage'),
+          page: query.get('page'),
+          size: query.get('size'),
+        });
+        return json({ content: [form()], page: 2, totalPages: 4, totalElements: 65 });
+      }
+      return json({ content: [], page: 0, totalPages: 1, totalElements: 0 });
     }));
     app('/moderator/consignments?status=INSPECTING&page=2');
     await screen.findByRole('link', { name: 'Tiếp tục kiểm định' });
-    expect(screen.getByRole('tab', { name: 'Đang kiểm định' })).toHaveAttribute('aria-selected', 'true');
+    expect(paginatedQueries).toContainEqual({ stage: 'INSPECTING', page: '2', size: '20' });
+    expect(screen.getByRole('tab', { name: /Đang kiểm định\s*65/i })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('polls at five seconds, pauses while hidden, stops after confirmation and aborts on leaving', async () => {
