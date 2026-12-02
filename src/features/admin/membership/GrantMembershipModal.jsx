@@ -131,6 +131,10 @@ export default function GrantMembershipModal({ isOpen, onClose, onSuccess, membe
   }
 
   const hasCurrentPlan = Boolean(planInfo && planInfo.tier && planInfo.tier !== 'FREE');
+  const isDowngrade =
+    PAID_TIERS.indexOf(tier) >= 0 &&
+    PAID_TIERS.indexOf(planInfo?.tier) >= 0 &&
+    PAID_TIERS.indexOf(tier) < PAID_TIERS.indexOf(planInfo.tier);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -304,6 +308,14 @@ export default function GrantMembershipModal({ isOpen, onClose, onSuccess, membe
             <p className="text-[11px] text-[#5B6776] mt-1">
               Chọn đúng hạng hiện tại để gia hạn thêm, hoặc hạng khác để đổi hạng.
             </p>
+          )}
+          {isDowngrade && (
+            <div
+              role="alert"
+              className="mt-2 p-2.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] font-medium"
+            >
+              Lưu ý: Hạng đã chọn thấp hơn hạng hiện tại của thành viên (sẽ hạ hạng).
+            </div>
           )}
         </div>
 

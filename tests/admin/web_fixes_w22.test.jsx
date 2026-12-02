@@ -106,6 +106,8 @@ describe('W22: Ban suggestion dismissal persists on backend (B15)', () => {
 
     const dismissBtn = await screen.findByRole('button', { name: 'Bỏ qua đề xuất' });
     fireEvent.click(dismissBtn);
+    const dismissDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dismissDialog).getByRole('button', { name: 'Bỏ qua đề xuất' }));
 
     await waitFor(() => expect(dismissCalls).toBe(1));
     expect(localStorage.getItem('rehome_admin_dismissed_ban_proposals')).toBeNull();
@@ -183,6 +185,8 @@ describe('W22: Ban suggestion dismissal persists on backend (B15)', () => {
 
     expect(await screen.findByText(/Đề xuất khóa tài khoản từ Moderator/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ qua đề xuất' }));
+    const dismissDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dismissDialog).getByRole('button', { name: 'Bỏ qua đề xuất' }));
 
     await waitFor(() => {
       expect(screen.queryByText(/Đề xuất khóa tài khoản từ Moderator/i)).not.toBeInTheDocument();

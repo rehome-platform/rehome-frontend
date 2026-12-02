@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import AdminAccountsView from '../../src/features/admin/components/AdminAccountsView.jsx';
 
 vi.mock('../../src/context/AuthContext.jsx', () => ({
@@ -80,6 +80,8 @@ describe('AdminAccountsView action column alignment', () => {
     expect(screen.getByText('Chi tiết tài khoản')).toBeInTheDocument();
 
     fireEvent.click(unlockBtn);
+    const unlockDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(unlockDialog).getByRole('button', { name: 'Mở khóa' }));
     await waitFor(() => {
       expect(onUnbanAccount).toHaveBeenCalledWith('acc-locked');
     });
