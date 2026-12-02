@@ -34,6 +34,9 @@ beforeEach(() => {
     http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.MY_WAREHOUSES}`, () => {
       return HttpResponse.json([]);
     }),
+    http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.PENDING_PRICING}`, () => {
+      return HttpResponse.json([]);
+    }),
   );
   localStorage.clear();
 });
