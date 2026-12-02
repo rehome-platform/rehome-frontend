@@ -84,15 +84,7 @@ export function useConsignmentDetail() {
     if (form.desiredPrice != null && Number(form.desiredPrice) > 0) {
       setPrice((prev) => (prev ? prev : String(Math.round(Number(form.desiredPrice)))));
     }
-    if (form.condition) {
-      const level = normalizeConditionLevel(form.condition);
-      const preset = CONDITION_PRESETS.find((p) => p.value === level);
-      const defaultNote = preset ? preset.noteTemplate : formatConditionLabel(form.condition);
-      if (defaultNote) {
-        setCondition((prev) => (prev ? prev : defaultNote));
-      }
-    }
-  }, [form?.formId, form?.id, form?.desiredPrice, form?.condition]);
+  }, [form?.formId, form?.id, form?.desiredPrice]);
 
   // Trả đồ tại chỗ
   const [returnReason, setReturnReason] = useState('');
@@ -328,7 +320,7 @@ export function useConsignmentDetail() {
       ConsignmentClaimBanner: { form, owned, resource },
       ConsignmentPhotoViewer: { photos, activePhotoIdx, photoUrl, setActivePhotoIdx },
       ConsignmentReviewPanel: { decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache },
-      ConsignmentStartPanel: { resource, formId, proof, setFeedback, cache },
+      ConsignmentStartPanel: { resource, formId, queueId: form?.queueId, currentUser: user, scope, proof, setFeedback, cache },
       ConsignmentInspectionPanel: { allChecked, checkedCount, checklist, toggleCheck, price, term, conditionNote, declaredCondition: form?.condition, resource, formId, proof, setFeedback, setReceiptId: receiptCreated, setCondition, errors, setPrice, setTerm, termOptions, consignmentConfig },
       ConsignmentReturnPanel: { resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, cache },
     },

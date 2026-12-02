@@ -42,6 +42,7 @@ export default function ConsignmentDetailPage() {
   const model = useConsignmentDetail();
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
+  const [receiptLiveState, setReceiptLiveState] = useState({ confirmed: false, voided: false, stocked: false });
   const returnModalRef = useRef(null);
 
   useGSAP(
@@ -176,16 +177,18 @@ export default function ConsignmentDetailPage() {
               Nhả việc
             </Button>
           )}
-          <Button
-            variant="outline"
-            onClick={() => {
-              model.setFeedback(null);
-              model.resource.clearActionError();
-              model.resource.refresh();
-            }}
-          >
-            Tải lại
-          </Button>
+          {!model.receiptStep && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                model.setFeedback(null);
+                model.resource.clearActionError();
+                model.resource.refresh();
+              }}
+            >
+              Tải lại
+            </Button>
+          )}
         </div>
       }
     >
@@ -218,13 +221,26 @@ export default function ConsignmentDetailPage() {
 
           {model.receiptStep && (
             <div className="space-y-5">
+              <ConsignmentProgress
+                identified={model.identified || model.receiptStep}
+                form={model.receiptForm || model.form || { status: 'WAITING_CONFIRMATION' }}
+                receiptStep
+                receiptConfirmed={Boolean(
+                  receiptLiveState.confirmed ||
+                  model.form?.receiptConfirmed ||
+                  model.form?.confirmedAt ||
+                  ['STOCK_IN', 'PRINT', 'COMPLETED'].includes(model.form?.resumeStep),
+                )}
+              />
               {model.receiptId ? (
                 <ReceiptPanel
                   key={model.receiptId}
                   receiptId={model.receiptId}
                   form={model.receiptForm}
                   allowStockIn
+                  onReceiptStateChange={setReceiptLiveState}
                   onReceiptVoided={(voidedReceipt) => {
+                    setReceiptLiveState({ confirmed: false, voided: true, stocked: false });
                     if (model.handleReceiptVoided) {
                       model.handleReceiptVoided(voidedReceipt);
                     } else {
