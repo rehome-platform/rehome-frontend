@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { counterService } from "../services/warehouseApi.js";
+import { normalizeMemberCodeForCompare } from "../services/counterApi.js";
 import { money } from "../components/WarehouseUi.jsx";
 import { notifyWarehouseChanged, usePhase2, useResource } from "./warehouseHooks.jsx";
 import { listItems, lookupParams, normalizeMemberTasks, Phase2Error } from "../models/warehouseModel.js";
@@ -9,8 +10,9 @@ import { useRecentServed } from './useRecentServed.jsx';
 
 export function detectLookupKind(value) {
   const trimmed = String(value || '').trim();
+  const compactPhone = trimmed.replace(/[\s.-]+/g, '');
   // Nếu toàn chữ số bắt đầu bằng 0 thì coi là phone, ngược lại memberCode
-  return /^0\d+$/.test(trimmed) ? 'phone' : 'memberCode';
+  return /^0\d+$/.test(compactPhone) ? 'phone' : 'memberCode';
 }
 
 export function useCounter() {
@@ -64,7 +66,13 @@ export function useCounter() {
     if (submitted.reopen && !options.signal.aborted && lookupRequestRef.current === submitted) {
       const items = listItems(members);
       const member = items.find((item) => {
-        if (submitted.params.memberCode && item.memberCode === submitted.params.memberCode) return true;
+        if (
+          submitted.params.memberCode &&
+          normalizeMemberCodeForCompare(item.memberCode) ===
+            normalizeMemberCodeForCompare(submitted.params.memberCode)
+        ) {
+          return true;
+        }
         if (submitted.params.phone && item.phone === submitted.params.phone) return true;
         if (submitted.params.accountId && (item.memberId === submitted.params.accountId || item.id === submitted.params.accountId)) return true;
         return false;
@@ -216,7 +224,9 @@ export function useCounter() {
     if (trimmed) {
       const detectedKind = detectLookupKind(trimmed);
       setKind(detectedKind);
-      executeLookup(detectedKind, trimmed);
+      const lookupValue =
+        detectedKind === 'phone' ? trimmed.replace(/[\s.-]+/g, '') : trimmed;
+      executeLookup(detectedKind, lookupValue);
     }
   };
 

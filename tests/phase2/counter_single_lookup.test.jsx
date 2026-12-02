@@ -64,7 +64,7 @@ describe('QT-01 Unified Counter Lookup Input & Auto-detection', () => {
     render(<CounterPage />, { wrapper: Wrapper });
 
     expect(screen.getByRole('heading', { name: /Hỏi khách mã Member hoặc số điện thoại/i })).toBeInTheDocument();
-    const input = screen.getByPlaceholderText(/MB-0000000/i);
+    const input = screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i);
     expect(input).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: '0901234567' } });
@@ -92,7 +92,7 @@ describe('QT-01 Unified Counter Lookup Input & Auto-detection', () => {
 
     render(<CounterPage />, { wrapper: Wrapper });
 
-    const input = screen.getByPlaceholderText(/MB-0000000/i);
+    const input = screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/i);
     fireEvent.change(input, { target: { value: 'MB-004821' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tra cứu$/i }));
 
