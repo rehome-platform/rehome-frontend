@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React, { StrictMode } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
@@ -422,6 +422,8 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       expect(mark).not.toHaveBeenCalled();
 
       await user.click(screen.getByRole('button', { name: /Xác nhận đã in \(1 tem\)/i }));
+      const confirmDialog = await screen.findByRole('dialog');
+      await user.click(within(confirmDialog).getByRole('button', { name: 'Đã in xong' }));
       await waitFor(() => {
         expect(screen.getByText(/Đã xác nhận in xong 1 tem và cập nhật hàng đợi/i)).toBeInTheDocument();
       }, { timeout: 2000 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
@@ -103,8 +103,9 @@ describe('W12 + W26: Batch A4 SKU labels & persistent print queue across days (B
     expect(printedBodies).toHaveLength(0);
     expect(localStorage.getItem('rehome_printed_sku_labels')).toBeNull();
 
-    // Confirm printed -> calls POST /products/sku-labels/printed and removes items from queue
+    // Confirm printed -> opens confirm dialog -> calls POST /products/sku-labels/printed and removes items from queue
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đã in (2 tem)' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Đã in xong' }));
     await waitFor(() => {
       expect(printedBodies).toEqual([{ productIds: ['Q7-OLD-001', 'Q7-NEW-002'] }]);
     });

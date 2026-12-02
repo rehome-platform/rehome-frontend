@@ -170,6 +170,7 @@ describe('L-02 HTTP workflow', () => {
     // B13: Tải PDF không tự đánh dấu đã in; chỉ gọi /printed khi bấm Xác nhận đã in
     expect(requests.mark).toBe(0);
     await user.click(screen.getByRole('button', { name: 'Xác nhận đã in (1 tem)' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Đã in xong' }));
     await screen.findByText('Đã xác nhận in xong 1 tem và cập nhật hàng đợi.');
     expect(requests.create).toEqual([expect.objectContaining({ receiptId: 'receipt-1', categoryId: 'cat-1', brandId: 'brand-1', color: 'Be', description: 'Ghi chú bán hàng', photoUrls: ['https://cdn.test/photo.jpg'] })]);
     expect(requests.pdf).toBe(1); expect(requests.mark).toBe(1); expect(downloadClick).toHaveBeenCalledOnce();
@@ -254,8 +255,10 @@ describe('L-02 HTTP workflow', () => {
     await user.click(screen.getByRole('button', { name: 'Tải PDF 1 tem (A4)' }));
     await screen.findByText(/Đã tải file PDF A4 gồm 1 tem/);
     await user.click(screen.getByRole('button', { name: 'Xác nhận đã in (1 tem)' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Đã in xong' }));
     await screen.findByRole('alert');
     await user.click(screen.getByRole('button', { name: 'Xác nhận đã in (1 tem)' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Đã in xong' }));
     await screen.findByText('Đã xác nhận in xong 1 tem và cập nhật hàng đợi.');
     expect(requests.pdf).toBe(2); expect(mark).toHaveBeenCalledTimes(2);
   });
