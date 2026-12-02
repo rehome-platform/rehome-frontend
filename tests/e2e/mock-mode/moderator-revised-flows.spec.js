@@ -269,15 +269,20 @@ test('DonationsPage supports ACTIVE vs HISTORY tabs, blocks new donation on clos
   await page.goto('/moderator/donations');
   await expect(page.getByText('Chiến dịch Mùa Đông').first()).toBeVisible();
 
-  // Switch to HISTORY tab
+  // Switch to HISTORY tab and open record modal on closed campaign
   await page.getByRole('tab', { name: /Lịch sử chiến dịch/ }).click();
   await expect(page.getByText('Chiến dịch Đã Đóng').first()).toBeVisible();
-  await page.getByText('Chiến dịch Đã Đóng').first().click();
+  await page.getByRole('button', { name: 'Chọn Chiến dịch Đã Đóng' }).click();
+  await page.getByRole('button', { name: 'Ghi nhận', exact: true }).click();
 
-  // Closed campaign blocks new donation
+  // Closed campaign blocks new donation inside the record modal
   await expect(
-    page.getByText(/Không thể ghi nhận lượt quyên góp mới cho chiến dịch này/),
+    page.getByRole('dialog').getByText(/Không thể ghi nhận lượt quyên góp mới cho chiến dịch này/),
   ).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: /Ghi nhận lượt quyên góp/ }),
+  ).toBeDisabled();
+  await page.keyboard.press('Escape');
 
   // Handover of pending donation is still allowed and requires both confirmation checkboxes
   await page.locator('tbody input[type="checkbox"]').first().check();

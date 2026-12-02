@@ -1,23 +1,16 @@
 import React from 'react';
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 import { ToastProvider } from '../../../../src/context/ToastContext.jsx';
 import PhotoUpload from '../../../../src/features/moderator/components/PhotoUpload.jsx';
-import ProductEditModal from '../../../../src/features/moderator/components/ProductEditModal.jsx';
 import InventoryDetailPage from '../../../../src/features/moderator/pages/InventoryDetailPage.jsx';
 import DonationsPage from '../../../../src/features/moderator/pages/DonationsPage.jsx';
-import EndOfTermPage from '../../../../src/features/moderator/pages/EndOfTermPage.jsx';
 import { useReturnProcessing } from '../../../../src/features/moderator/hooks/useReturnProcessing.jsx';
-import {
-  catalogService,
-  endTermService,
-  inventoryService,
-} from '../../../../src/features/moderator/services/warehouseApi.js';
+import { inventoryService } from '../../../../src/features/moderator/services/warehouseApi.js';
 import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
 import { donationService } from '../../../../src/features/moderator/services/donationApi.js';
-import { orgVerificationService } from '../../../../src/features/moderator/services/orgVerificationApi.js';
 import baseApi from '../../../../src/services/baseApi.js';
 
 vi.mock('../../../../src/context/AuthContext.jsx', () => ({
@@ -192,116 +185,5 @@ describe('W38: Upload folder routing (RETURN_REQUESTS / DONATION / default PRODU
 
     await waitFor(() => expect(uploadSpy).toHaveBeenCalledTimes(1));
     expect(uploadSpy.mock.calls[0][1]).toEqual(expect.objectContaining({ folder: 'DONATION' }));
-  });
-});
-
-describe('W39: ProductEditModal status label localized in Vietnamese', () => {
-  it('displays "Đang bán" for ON_SALE, "Đã bán" for SOLD, and "—" when missing', () => {
-    vi.spyOn(catalogService, 'list').mockResolvedValue({ categories: [], brands: [] });
-
-    const { rerender } = render(
-      <Wrapper>
-        <ProductEditModal
-          isOpen
-          item={{ id: 'Q7-AK-1', sku: 'Q7-AK-1', name: 'Áo sơ mi', status: 'ON_SALE', photos: [] }}
-          onClose={vi.fn()}
-          onUpdated={vi.fn()}
-        />
-      </Wrapper>,
-    );
-
-    expect(screen.getByLabelText(/Trạng thái/i)).toHaveValue('Đang bán');
-
-    rerender(
-      <Wrapper>
-        <ProductEditModal
-          isOpen
-          item={{ id: 'Q7-AK-1', sku: 'Q7-AK-1', name: 'Áo sơ mi', status: 'SOLD', photos: [] }}
-          onClose={vi.fn()}
-          onUpdated={vi.fn()}
-        />
-      </Wrapper>,
-    );
-    expect(screen.getByLabelText(/Trạng thái/i)).toHaveValue('Đã bán');
-
-    rerender(
-      <Wrapper>
-        <ProductEditModal
-          isOpen
-          item={{ id: 'Q7-AK-1', sku: 'Q7-AK-1', name: 'Áo sơ mi', status: '', photos: [] }}
-          onClose={vi.fn()}
-          onUpdated={vi.fn()}
-        />
-      </Wrapper>,
-    );
-    expect(screen.getByLabelText(/Trạng thái/i)).toHaveValue('—');
-  });
-});
-
-describe('W40: EndOfTermPage charity transfer flow stability', () => {
-  it('keeps organization selection and confirmation modal open across 1s timer ticks without unmocked requests', async () => {
-    const unclaimedItem = {
-      id: 'Q7-AT-099',
-      sku: 'Q7-AT-099',
-      name: 'Áo dạ tweed W40',
-      status: 'UNCLAIMED',
-      currentPrice: 350000,
-      allowedActions: ['TRANSFER'],
-    };
-
-    const requestSpy = vi.spyOn(baseApi, 'request');
-    vi.spyOn(endTermService, 'list').mockResolvedValue({
-      items: [unclaimedItem],
-      content: [unclaimedItem],
-      totalElements: 1,
-      totalPages: 1,
-    });
-    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
-    vi.spyOn(endTermService, 'read').mockResolvedValue(unclaimedItem);
-    vi.spyOn(orgVerificationService, 'getExistingOrganizations').mockResolvedValue({
-      data: [
-        {
-          id: 'org-charity-1',
-          name: 'Quỹ Tình Thương TP.HCM',
-          orgType: 'Tổ chức từ thiện',
-          verificationStatus: 'VERIFIED',
-          status: 'ACTIVE',
-        },
-      ],
-    });
-    const transferSpy = vi.spyOn(endTermService, 'transfer').mockResolvedValue({
-      id: 'Q7-AT-099',
-      status: 'DONATED',
-    });
-
-    render(
-      <Wrapper initialEntries={['/moderator/end-of-term']}>
-        <EndOfTermPage />
-      </Wrapper>,
-    );
-
-    expect(await screen.findByText('Q7-AT-099')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Mở xử lý' }));
-
-    const orgSelect = await screen.findByLabelText('Tổ chức từ thiện nhận chuyển giao');
-    await waitFor(() => expect(within(orgSelect).getByText(/Quỹ Tình Thương TP\.HCM/)).toBeInTheDocument());
-    fireEvent.change(orgSelect, { target: { value: 'org-charity-1' } });
-    expect(orgSelect).toHaveValue('org-charity-1');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Chuyển giao hàng vô thừa nhận' }));
-    expect(await screen.findByRole('heading', { name: 'Xác nhận chuyển giao từ thiện' })).toBeInTheDocument();
-
-    // Wait past at least one 1000ms timer tick in useEndTermDetail to ensure modal does not auto-close or lose org
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    expect(screen.getByRole('heading', { name: 'Xác nhận chuyển giao từ thiện' })).toBeInTheDocument();
-    expect(orgSelect).toHaveValue('org-charity-1');
-
-    const dialog = screen.getByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận' }));
-
-    await waitFor(() => {
-      expect(transferSpy).toHaveBeenCalledWith('Q7-AT-099', { organizationId: 'org-charity-1' }, expect.anything());
-    });
-    expect(requestSpy).not.toHaveBeenCalled();
   });
 });

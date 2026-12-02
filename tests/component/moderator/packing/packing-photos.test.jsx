@@ -6,7 +6,7 @@ import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehou
 import { PackingDetail } from '../../../../src/features/moderator/pages/PackingOrdersPage.jsx';
 import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
 import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
-import { orderFixture } from '../../../support/fixtures/packingFixtures.js';
+import { orderFixture } from '../../../support/fixtures/packing-fixtures.js';
 import { phase4Contract } from '../../../../src/features/moderator/config/packingContract.js';
 
 const originalContract = structuredClone(phase4Contract);

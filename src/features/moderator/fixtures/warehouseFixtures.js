@@ -387,7 +387,7 @@ export async function fixtureRequest(
           (row) =>
             row.warehouseId === scope.warehouseId &&
             ['PENDING', 'APPROVED', 'INSPECTING'].includes(row.status) &&
-            (!params.type || row.type === params.type) &&
+            (!params.type || params.type === 'ALL' || row.type === params.type) &&
             (params.claim !== 'mine' || row.claimedBy === scope.userId) &&
             (params.claim !== 'unclaimed' || !row.claimedBy),
         ),
