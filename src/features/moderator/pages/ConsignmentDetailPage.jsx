@@ -74,6 +74,27 @@ export default function ConsignmentDetailPage() {
     { dependencies: [returnModalOpen], scope: returnModalRef, revertOnUpdate: true }
   );
 
+  const displayFormCode = resolveDisplayFormCode(model.form || model.receiptForm, model.formId);
+  const isReceiptConfirmed = Boolean(
+    receiptLiveState.confirmed ||
+    model.form?.receiptConfirmed ||
+    model.form?.confirmedAt ||
+    ['STOCK_IN', 'PRINT', 'COMPLETED'].includes(model.form?.resumeStep),
+  );
+  const effectiveResumeStep = React.useMemo(() => {
+    if (!model.form) return null;
+    if (receiptLiveState.stocked || model.form.productSku || model.form.resumeStep === 'COMPLETED') {
+      return 'COMPLETED';
+    }
+    if (isReceiptConfirmed) return 'STOCK_IN';
+    if (model.receiptStep && !receiptLiveState.voided) return 'AWAIT_MEMBER_CONFIRM';
+    if (model.form.resumeStep && model.form.resumeStep !== 'NONE') return model.form.resumeStep;
+    if (model.form.status === 'PENDING') return 'REVIEW_FORM';
+    if (model.form.status === 'APPROVED') return 'START_INSPECTION';
+    if (model.form.status === 'INSPECTING') return 'INSPECTION';
+    return null;
+  }, [model.form, model.receiptStep, isReceiptConfirmed, receiptLiveState.stocked, receiptLiveState.voided]);
+
   React.useEffect(() => {
     if (model.form) {
       try {
@@ -81,14 +102,16 @@ export default function ConsignmentDetailPage() {
           'rehome_last_consignment',
           JSON.stringify({
             formId: model.form.id || model.form.formId,
+            formNo: displayFormCode || null,
             name: model.form.name || model.form.productName,
             status: model.form.status,
+            resumeStep: effectiveResumeStep,
             timestamp: Date.now(),
           })
         );
       } catch { }
     }
-  }, [model.form]);
+  }, [model.form, displayFormCode, effectiveResumeStep]);
 
   const rawStatus = model.form?.status;
   const backStatus =
@@ -107,18 +130,11 @@ export default function ConsignmentDetailPage() {
       : backStatus === 'INSPECTING'
         ? 'Đang kiểm định'
         : backStatus === 'STOCKED'
-          ? 'Nhập kho hôm nay'
+          ? 'Nhập điểm ký gửi hôm nay'
           : backStatus === 'REJECTED'
             ? 'Đã từ chối'
             : 'Chờ duyệt';
 
-  const displayFormCode = resolveDisplayFormCode(model.form || model.receiptForm, model.formId);
-  const isReceiptConfirmed = Boolean(
-    receiptLiveState.confirmed ||
-    model.form?.receiptConfirmed ||
-    model.form?.confirmedAt ||
-    ['STOCK_IN', 'PRINT', 'COMPLETED'].includes(model.form?.resumeStep),
-  );
   const visibleFeedback =
     model.feedback &&
     !(isReceiptConfirmed && /hướng dẫn khách.*xác nhận/i.test(model.feedback.message || ''))
