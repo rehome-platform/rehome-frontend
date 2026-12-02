@@ -82,7 +82,7 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
       pendingForms: [
         { id: 'f-pending', productName: 'Áo chờ duyệt', desiredPrice: 100000, status: 'PENDING', resumeStep: 'REVIEW_FORM' },
         { id: 'f-inspect', productName: 'Váy cần kiểm định', desiredPrice: 200000, status: 'APPROVED', resumeStep: 'START_INSPECTION' },
-        { id: 'f-stockin', productName: 'Áo chờ nhập điểm ký gửi', desiredPrice: 300000, status: 'WAITING_STOCK_IN', resumeStep: 'STOCK_IN' },
+        { id: 'f-stockin', productName: 'Áo chờ nhận hàng vào điểm ký gửi', desiredPrice: 300000, status: 'WAITING_STOCK_IN', resumeStep: 'STOCK_IN' },
         { id: 'f-onsale', productName: 'Quần đang bán', currentPrice: 250000, productSku: 'HCM-QJ-001', productStatus: 'ON_SALE', resumeStep: 'COMPLETED' },
         { id: 'f-sold', productName: 'Túi đã bán', currentPrice: 400000, productSku: 'HCM-TX-002', productStatus: 'SOLD', resumeStep: 'COMPLETED' },
       ],
@@ -112,16 +112,27 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
     expect(screen.queryByText('Danh sách hàng cuối kỳ điểm ký gửi')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ghi nhận quyên góp' })).toBeInTheDocument();
 
-    // U9: Phần 1 "Cần làm ngay" chỉ gồm việc có nút, theo thứ tự bàn giao -> nhập điểm ký gửi -> kiểm định -> chờ duyệt
+    // U9: Phần 1 "Cần làm ngay" chỉ gồm việc có nút, theo thứ tự bàn giao -> nhận hàng vào điểm ký gửi -> kiểm định -> chờ duyệt
     expect(screen.getByText('Cần làm ngay')).toBeInTheDocument();
     expect(screen.getByText('4 việc đang chờ')).toBeInTheDocument();
     expect(screen.getByText('1. Khách đến nhận lại hàng rút giữa kỳ')).toBeInTheDocument();
     expect(screen.getByText('2. Tiếp nhận hàng ký gửi & Kiểm định')).toBeInTheDocument();
 
+    const filterGroup = screen.getByRole('group', { name: 'Lọc việc cần làm ngay tại quầy' });
+    expect(within(filterGroup).getByRole('button', { name: 'Nhận hàng vào điểm ký gửi' })).toBeInTheDocument();
+    expect(within(filterGroup).queryByRole('button', { name: 'Nhập điểm ký gửi' })).not.toBeInTheDocument();
+
     const formSectionHeading = screen.getByText('2. Tiếp nhận hàng ký gửi & Kiểm định').closest('div').parentElement;
     const textOrder = formSectionHeading.textContent;
-    expect(textOrder.indexOf('Áo chờ nhập điểm ký gửi')).toBeLessThan(textOrder.indexOf('Váy cần kiểm định'));
+    expect(textOrder.indexOf('Áo chờ nhận hàng vào điểm ký gửi')).toBeLessThan(textOrder.indexOf('Váy cần kiểm định'));
     expect(textOrder.indexOf('Váy cần kiểm định')).toBeLessThan(textOrder.indexOf('Áo chờ duyệt'));
+
+    // Lọc theo "Nhận hàng vào điểm ký gửi" chỉ giữ lại món chờ nhận vào điểm ký gửi
+    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Nhận hàng vào điểm ký gửi' }));
+    expect(screen.getByText('Áo chờ nhận hàng vào điểm ký gửi')).toBeInTheDocument();
+    expect(screen.queryByText('Váy cần kiểm định')).not.toBeInTheDocument();
+    expect(screen.queryByText('Áo chờ duyệt')).not.toBeInTheDocument();
+    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Tất cả' }));
 
     // U9: Phần 2 "Món khác của khách" thu gọn sẵn, mở ra thấy 1 dòng/món + filter riêng
     expect(screen.queryByText('Quần đang bán')).not.toBeInTheDocument();

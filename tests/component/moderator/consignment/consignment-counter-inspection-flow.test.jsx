@@ -277,7 +277,8 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       // Nút điều hướng đúng từng resumeStep (thống nhất "điểm ký gửi")
       expect(screen.getAllByRole('button', { name: /Bắt đầu kiểm định/i })).toHaveLength(1);
       expect(screen.getByRole('button', { name: /Xem biên nhận chờ xác nhận/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Tiếp tục nhập điểm ký gửi/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Tiếp tục nhận hàng vào điểm ký gửi/i })).toBeInTheDocument();
+      expect(screen.getByText('Member đã xác nhận — Sẵn sàng nhận hàng vào điểm ký gửi')).toBeInTheDocument();
     });
   });
 

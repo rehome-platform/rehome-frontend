@@ -147,7 +147,7 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
           status: 'APPROVED',
           resumeStep: 'START_INSPECTION',
         },
-        // Đã nhập điểm ký gửi + BE trả về currentPrice -> hiện "Giá bán", bỏ "Giá mong muốn"
+        // Đã nhận vào điểm ký gửi + BE trả về currentPrice -> hiện "Giá bán", bỏ "Giá mong muốn"
         {
           id: 'form-stocked-with-price',
           productName: 'Quần tây có giá bán',
@@ -157,7 +157,7 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
           productStatus: 'ON_SALE',
           resumeStep: 'COMPLETED',
         },
-        // Đã nhập điểm ký gửi + BE không trả giá bán -> ẩn dòng giá, không hiện "Giá mong muốn"
+        // Đã nhận vào điểm ký gửi + BE không trả giá bán -> ẩn dòng giá, không hiện "Giá mong muốn"
         {
           id: 'form-stocked-no-price',
           productName: 'Áo khoác không có giá bán',
@@ -201,7 +201,7 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
     expect(screen.getAllByText('Áo len hết kỳ')).toHaveLength(1);
 
     // W50e + U9:
-    // - Món chưa nhập điểm ký gửi nằm trong "Cần làm ngay" với "Giá mong muốn"
+    // - Món chưa nhận vào điểm ký gửi nằm trong "Cần làm ngay" với "Giá mong muốn"
     expect(screen.getByText(/Giá mong muốn:\s*250\.000/)).toBeInTheDocument();
     // - Các món ON_SALE / SOLD nằm trong "Món khác của khách" (thu gọn sẵn)
     expect(screen.queryByText('Quần tây có giá bán')).not.toBeInTheDocument();

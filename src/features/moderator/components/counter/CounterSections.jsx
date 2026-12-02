@@ -317,8 +317,8 @@ const COUNTER_STEP_META = {
     actionLabel: 'Xem biên nhận chờ xác nhận',
   },
   STOCK_IN: {
-    header: 'Member đã xác nhận — Sẵn sàng nhập điểm ký gửi',
-    actionLabel: 'Tiếp tục nhập điểm ký gửi',
+    header: 'Member đã xác nhận — Sẵn sàng nhận hàng vào điểm ký gửi',
+    actionLabel: 'Tiếp tục nhận hàng vào điểm ký gửi',
   },
   REVIEW_FORM: {
     header: 'Form ký gửi chờ duyệt',
@@ -341,7 +341,7 @@ export function counterFormWorkflowPriority(task) {
   if (!task) return 99;
   const step = String(task.resumeStep || '').trim().toUpperCase();
   const status = String(task.status || '').trim().toUpperCase();
-  // Luồng U9: nhập điểm ký gửi -> kiểm định -> chờ duyệt
+  // Luồng U9: nhận hàng vào điểm ký gửi -> kiểm định -> chờ duyệt
   if (step === 'STOCK_IN' || status === 'WAITING_STOCK_IN') return 0;
   if (
     ['START_INSPECTION', 'INSPECTION', 'AWAIT_MEMBER_CONFIRM'].includes(step) ||
@@ -355,7 +355,7 @@ export function counterFormWorkflowPriority(task) {
 
 function resolveCounterTaskAction(task) {
   if (isCounterFormStocked(task)) {
-    return { header: 'Sản phẩm đã nhập điểm ký gửi', actionLabel: null };
+    return { header: 'Sản phẩm đã nhận vào điểm ký gửi', actionLabel: null };
   }
   const step = String(task?.resumeStep || '').trim().toUpperCase();
   if (step && COUNTER_STEP_META[step]) {
