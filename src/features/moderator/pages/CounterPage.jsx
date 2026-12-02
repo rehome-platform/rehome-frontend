@@ -274,6 +274,7 @@ export default function CounterPage() {
                             key={section.key}
                             taskGroups={filteredGroups}
                             sectionNumber={sectionNumber}
+                            selectedMember={model.selected}
                           />
                         );
                       }
@@ -297,6 +298,7 @@ export default function CounterPage() {
                 <CounterOtherItemsSection
                   key={model.selected.memberId || model.selected.memberCode}
                   items={otherForms}
+                  selectedMember={model.selected}
                 />
               )}
             </div>

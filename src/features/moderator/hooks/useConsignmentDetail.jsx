@@ -282,6 +282,9 @@ export function useConsignmentDetail() {
   return {
     form,
     formId,
+    fromCounter: Boolean(location.state?.fromCounter),
+    counterMember: location.state?.counterMember || null,
+    identity,
     receiptId,
     receiptStep,
     receiptForm: form || completedForm.current,

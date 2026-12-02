@@ -6,7 +6,7 @@ import ImageLightbox from "../../../../components/common/ImageLightbox.jsx";
 import { ConfirmDialog } from "../../../../components/common/index.js";
 import { consignmentService, queueService } from "../../services/warehouseApi.js";
 
-import { Field, money, date } from "../WarehouseUi.jsx";
+import { Field, money, formatDateOnly } from "../WarehouseUi.jsx";
 
 import { CHECKLIST_ITEMS, SAMPLE_REASONS } from "../../pages/ConsignmentDetailPage.config.js";
 import { formatConditionLabel, normalizeConsignmentForm } from "../../models/consignmentModel.js";
@@ -270,7 +270,7 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
           setFeedback({
             type: 'success',
             message: deadline
-              ? `Đã duyệt form ký gửi thành công! Hạn mang sản phẩm đến điểm ký gửi: ${date(deadline)}.`
+              ? `Đã duyệt form ký gửi thành công! Hạn mang sản phẩm đến điểm ký gửi: ${formatDateOnly(deadline)}.`
               : 'Đã duyệt form ký gửi thành công!',
           });
         },
@@ -482,7 +482,13 @@ export function ConsignmentSummary({ form }) {
         {form.bringDeadline && (
           <div className="px-4 py-2.5 flex justify-between">
             <span className="text-[#5f5f5f] w-32">Hạn mang đến điểm ký gửi</span>
-            <span className="font-medium text-[#191C19] flex-1 text-right">{date(form.bringDeadline)}</span>
+            <span className="font-medium text-[#191C19] flex-1 text-right">{formatDateOnly(form.bringDeadline)}</span>
+          </div>
+        )}
+        {form.description && String(form.description).trim() && (
+          <div className="px-4 py-2.5 space-y-1">
+            <span className="text-[#5f5f5f] block">Mô tả</span>
+            <p className="text-[#191C19] leading-relaxed whitespace-pre-line">{form.description}</p>
           </div>
         )}
       </div>
@@ -543,27 +549,41 @@ export function ConsignmentPhotoViewer({ photos, activePhotoIdx, photoUrl, setAc
         )}
       </div>
 
-      {/* Thumbnails 4 góc */}
+      {/* Thumbnails kèm nhãn trên từng ảnh */}
       {photos.length > 0 && (
         <div className="grid grid-cols-4 gap-2.5">
           {photos.map((p, idx) => {
-            const src = typeof p === 'string' ? p : p.url;
+            const src = typeof p === 'string' ? p : p?.url || p?.imageUrl;
+            const thumbLabel = angleLabels[idx] || `Ảnh ${idx + 1}`;
+            const isSelected = activePhotoIdx === idx;
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setActivePhotoIdx(idx)}
-                className={`aspect-square rounded-lg border-2 overflow-hidden transition-all ${activePhotoIdx === idx ? 'border-[#2b2b2b] shadow-sm' : 'border-[#d4d4d4] opacity-70 hover:opacity-100'}`}
+                className={`flex flex-col rounded-lg border overflow-hidden transition-all cursor-pointer ${
+                  isSelected
+                    ? 'border-[#006B2C] ring-1 ring-[#006B2C]/30 bg-white shadow-xs'
+                    : 'border-[#DDE5D9] bg-white opacity-80 hover:opacity-100 hover:border-[#C5D4BF]'
+                }`}
               >
-                <img src={src} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                <div className="aspect-square w-full overflow-hidden bg-[#f9faf9]">
+                  <img src={src} alt="" className="w-full h-full object-cover" />
+                </div>
+                <span
+                  className={`w-full px-1.5 py-1 text-center text-[10px] font-semibold truncate border-t ${
+                    isSelected
+                      ? 'bg-[#ECFDF3] text-[#006B2C] border-[#ABEFC6]'
+                      : 'bg-[#F6F9F4] text-[#5B6776] border-[#DDE5D9]'
+                  }`}
+                >
+                  {thumbLabel}
+                </span>
               </button>
             );
           })}
         </div>
       )}
-      <p className="text-[11px] text-[#7a7a7a]">
-        Thứ tự ảnh: mặt trước · mặt sau · nhãn mác · tem thương hiệu
-      </p>
 
       {lightboxOpen && lightboxItems.length > 0 && (
         <ImageLightbox
@@ -609,7 +629,7 @@ export function ConsignmentProgress({ identified, form }) {
         <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${form.status === 'STOCKED' ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
           4
         </span>
-        <span className={form.status === 'STOCKED' ? 'font-bold text-[#006B2C]' : 'text-[#717971]'}>4. Nhập kho & in tem</span>
+        <span className={form.status === 'STOCKED' ? 'font-bold text-[#006B2C]' : 'text-[#717971]'}>4. Nhận hàng vào điểm ký gửi & in tem</span>
       </div>
     </div>
   );
