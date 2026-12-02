@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Modal, Table, TableActionButton } from '../../../components/common/index.js';
+import { Badge, Button, ConfirmDialog, Modal, Table, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { membershipAdminApi } from '../services/membershipAdminApi.js';
 import { VOUCHER_TYPE_LABELS } from './membershipConstants.js';
@@ -39,7 +39,9 @@ export default function VoucherTemplatesPage() {
   const [loading, setLoading] = useState(() => !initialCached);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [toggleTarget, setToggleTarget] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
+  const togglingRef = useRef(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
@@ -117,10 +119,10 @@ export default function VoucherTemplatesPage() {
     setModalOpen(true);
   };
 
-  // Bật/tắt ngay tại bảng, không cần hộp thoại xác nhận — có thể bật lại bất cứ lúc nào nên không
-  // phải thao tác một chiều/nguy hiểm như xoá
-  const handleToggleActive = async (template) => {
-    if (togglingId) return;
+  const handleConfirmToggle = async () => {
+    if (!toggleTarget || togglingRef.current) return;
+    const template = toggleTarget;
+    togglingRef.current = true;
     setTogglingId(template.id);
     try {
       if (template.active) {
@@ -137,7 +139,9 @@ export default function VoucherTemplatesPage() {
         err?.response?.data?.message || err?.message || 'Không thể đổi trạng thái mẫu voucher.';
       toast.error(msg);
     } finally {
+      togglingRef.current = false;
       setTogglingId(null);
+      setToggleTarget(null);
     }
   };
 
@@ -170,7 +174,7 @@ export default function VoucherTemplatesPage() {
           role="switch"
           aria-checked={row.active}
           disabled={togglingId === row.id}
-          onClick={() => handleToggleActive(row)}
+          onClick={() => setToggleTarget(row)}
           title={row.active ? 'Đang phát — bấm để ngừng phát' : 'Đã ngừng phát — bấm để phát lại'}
           className="flex items-center gap-2 group disabled:opacity-50"
         >
@@ -260,6 +264,25 @@ export default function VoucherTemplatesPage() {
           cacheActions?.invalidate(['admin:vouchers:', 'admin:audit-logs:']);
           loadTemplates({ force: true });
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(toggleTarget)}
+        onClose={() => !(toggleTarget && togglingId === toggleTarget.id) && setToggleTarget(null)}
+        onConfirm={handleConfirmToggle}
+        title={
+          toggleTarget?.active
+            ? `Ngừng phát mẫu voucher "${toggleTarget.name}"?`
+            : `Phát lại mẫu voucher "${toggleTarget?.name || ''}"?`
+        }
+        description={
+          toggleTarget?.active
+            ? `Mẫu "${toggleTarget.name}" sẽ ngừng phát cho thành viên mới. Mã đã phát trước đó vẫn dùng được tới hết hạn.`
+            : `Mẫu "${toggleTarget?.name || ''}" sẽ được phát mã trở lại cho các hạng thành viên đã cấu hình.`
+        }
+        confirmLabel={toggleTarget?.active ? 'Ngừng phát' : 'Phát lại'}
+        variant={toggleTarget?.active ? 'warning' : 'primary'}
+        loading={Boolean(toggleTarget && togglingId === toggleTarget.id)}
       />
 
       <Modal

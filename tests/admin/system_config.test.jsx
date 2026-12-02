@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ConfigPage from '../../src/features/admin/pages/ConfigPage.jsx';
 import baseApi from '../../src/services/baseApi.js';
 
@@ -46,6 +46,11 @@ const fixture = () => rows.map(([key, value, type, min, max]) => ({
 }));
 const response = (result) => ({ data: { result, isSuccess: true, statusCode: 200, message: 'OK' } });
 const saveButton = () => screen.getByRole('button', { name: /Lưu thay đổi/ });
+async function saveAndConfirm() {
+  fireEvent.click(saveButton());
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Áp dụng thay đổi' }));
+}
 const tab = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const fieldInput = (label) => screen.getByLabelText(label, { selector: 'input' });
 async function mount() {
@@ -109,7 +114,7 @@ describe('Admin system configuration HTTP contract', () => {
     tab(/4\. Đơn/);
     fireEvent.change(fieldInput(/Thời hạn thanh toán đơn/), { target: { value: '30' } });
     baseApi.get.mockResolvedValue(response(fixture().map(row => row.key === 'min_payout_amount' ? { ...row, value: '80000' } : row)));
-    fireEvent.click(saveButton());
+    await saveAndConfirm();
     await screen.findByText(/Đã đồng bộ tham số/);
     expect(baseApi.put).toHaveBeenCalledWith('/api/admin/config/min_payout_amount', { value: '80000' });
     expect(baseApi.put).toHaveBeenCalledWith('/api/admin/config/max_payout_requests_per_day', { value: '7' });
@@ -131,7 +136,7 @@ describe('Admin system configuration HTTP contract', () => {
       if (url.endsWith('/min_payout_amount')) throw { response: { data: { message: 'Không thể lưu ví' } } };
       return response({ value: body.value });
     });
-    fireEvent.click(saveButton());
+    await saveAndConfirm();
     expect(await screen.findByRole('alert')).toHaveTextContent('min_payout_amount');
     expect(screen.queryByText(/Đã đồng bộ tham số/)).not.toBeInTheDocument();
     expect(onLogAction).not.toHaveBeenCalled();
@@ -154,7 +159,7 @@ describe('Admin system configuration HTTP contract', () => {
     await mount();
     fireEvent.change(fieldInput(/Độ dài một kỳ/), { target: { value: '50' } });
     baseApi.get.mockRejectedValueOnce(new Error('Không xác minh được cấu hình'));
-    fireEvent.click(saveButton());
+    await saveAndConfirm();
     expect(await screen.findByRole('alert')).toHaveTextContent('Không xác minh được cấu hình');
     expect(screen.queryByText(/Đã đồng bộ tham số/)).not.toBeInTheDocument();
     expect(onLogAction).not.toHaveBeenCalled();
@@ -188,7 +193,7 @@ describe('Admin system configuration HTTP contract', () => {
     expect(fieldInput(/Số điểm đổi 1 lượt thử đồ AI real-time/)).toHaveValue(20);
     // 0 là giá trị hợp lệ: tắt tính năng, không phải ô trống
     fireEvent.change(fieldInput(/Số điểm đổi 1 lượt thử đồ AI real-time/), { target: { value: '0' } });
-    fireEvent.click(saveButton());
+    await saveAndConfirm();
     await screen.findByText(/Đã đồng bộ tham số/);
     expect(baseApi.put).toHaveBeenCalledWith('/api/admin/config/points_cost_per_live_tryon', { value: '0' });
     expect(baseApi.put).toHaveBeenCalledTimes(1);
@@ -200,7 +205,7 @@ describe('Admin system configuration HTTP contract', () => {
     tab(/3\. Ví/);
     expect(fieldInput(/Số tiền rút tối thiểu/)).toBeDisabled();
     fireEvent.change(fieldInput(/Số lần rút tối đa/), { target: { value: '7' } });
-    fireEvent.click(saveButton());
+    await saveAndConfirm();
     await screen.findByText(/Đã đồng bộ tham số/);
     expect(baseApi.put).not.toHaveBeenCalledWith('/api/admin/config/min_payout_amount', expect.anything());
   });
@@ -213,7 +218,7 @@ describe('Admin system configuration HTTP contract', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Sửa: Hạn chọn xử lý hàng xuống cấp/ }));
     fireEvent.change(input, { target: { value: '21' } });
-    fireEvent.click(saveButton());
+    await saveAndConfirm();
 
     await screen.findByText(/Đã đồng bộ tham số/);
     expect(baseApi.put).toHaveBeenCalledWith('/api/admin/config/degraded_item_decision_days', { value: '21' });

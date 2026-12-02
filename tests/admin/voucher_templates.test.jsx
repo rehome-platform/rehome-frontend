@@ -91,7 +91,7 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     expect(screen.queryByRole('button', { name: /Xóa/i })).not.toBeInTheDocument();
   });
 
-  it('toggles status switch directly, prevents duplicate submit, calls API and reloads', async () => {
+  it('toggles status switch via confirmation dialog, prevents duplicate submit, calls API and reloads', async () => {
     let resolveDeactivate;
     membershipAdminApi.deactivateVoucherTemplate.mockImplementation(
       () => new Promise((resolve) => { resolveDeactivate = resolve; })
@@ -105,7 +105,10 @@ describe('VoucherTemplatesPage & VoucherTemplateModal (W-04)', () => {
     expect(toggleSwitch).toHaveAttribute('aria-checked', 'true');
 
     fireEvent.click(toggleSwitch);
-    fireEvent.click(toggleSwitch);
+    const confirmDialog = await screen.findByRole('dialog');
+    const confirmBtn = within(confirmDialog).getByRole('button', { name: 'Ngừng phát' });
+    fireEvent.click(confirmBtn);
+    fireEvent.click(confirmBtn);
 
     expect(membershipAdminApi.deactivateVoucherTemplate).toHaveBeenCalledTimes(1);
     expect(membershipAdminApi.deactivateVoucherTemplate).toHaveBeenCalledWith(1);

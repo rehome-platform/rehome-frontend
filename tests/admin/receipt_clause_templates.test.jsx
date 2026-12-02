@@ -174,7 +174,10 @@ describe('Admin ReceiptClauseTemplatesPage UI upgrade', () => {
 
     const card1 = matches[0].closest('div.bg-white');
     fireEvent.click(within(card1).getByRole('switch'));
+    const toggleDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(toggleDialog).getByRole('button', { name: 'Tắt điều khoản' }));
     await waitFor(() => expect(toggleSpy).toHaveBeenCalledWith('cl-1'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     const card1AfterToggle = screen.getAllByText('ĐIỀU 5 — GIẢM GIÁ')[0].closest('div.bg-white');
     fireEvent.click(within(card1AfterToggle).getByRole('button', { name: /Xóa/i }));
