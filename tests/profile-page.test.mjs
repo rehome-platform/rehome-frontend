@@ -65,7 +65,7 @@ function harness(overrides = {}, user = defaultUser) {
     '../../../context/AuthContext.jsx': { useAuth: () => auth },
     '../../../components/header.jsx': { __esModule: true, default: 'Header' },
     '../../../components/common/Badge.jsx': { __esModule: true, default: 'Badge' },
-    '../../../components/common/index.js': { Button: 'button' },
+    '../../../components/common/index.js': { Button: 'button', ConfirmDialog: 'ConfirmDialog' },
     '../services/auth.service.js': { __esModule: true, default: { getCurrentUser() {
       calls.loads++;
       return overrides.getCurrentUser?.() ?? Promise.resolve(null);
@@ -408,12 +408,20 @@ test('late password success and error responses cannot update an unmounted page'
   }
 });
 
-test('both logout controls delegate to context without invoking profile or password updates', async () => {
+test('both logout controls open confirmation and delegate to context on confirm without invoking profile or password updates', async () => {
   const h = harness();
   await h.flush();
   h.all(node => node.type === 'button' && text(node).includes('Đăng xuất phiên'))[0].props.onClick();
+  assert.equal(h.calls.logouts, 0);
+  let dialog = h.all(node => node.type === 'ConfirmDialog')[0];
+  assert.equal(dialog.props.isOpen, true);
+  await dialog.props.onConfirm();
   h.tab('sessions');
   h.all(node => node.type === 'button' && text(node) === 'Đăng xuất phiên này')[0].props.onClick();
+  assert.equal(h.calls.logouts, 1);
+  dialog = h.all(node => node.type === 'ConfirmDialog')[0];
+  assert.equal(dialog.props.isOpen, true);
+  await dialog.props.onConfirm();
   assert.equal(h.calls.logouts, 2);
   assert.equal(h.calls.profiles.length, 0);
   assert.equal(h.calls.passwords.length, 0);
