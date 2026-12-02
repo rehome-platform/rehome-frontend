@@ -17,7 +17,7 @@ export const queueService = {
           ...(params?.mine === true ? { claim: 'mine', userId: options?.scope?.userId } : {}),
         });
       }
-      return fixtureFallback('queueList', { params, ...options });
+      return fixtureFallback('queueList', { params, ...options })();
     };
 
     const typeQuery = params?.type && params.type !== 'ALL' ? params.type : undefined;

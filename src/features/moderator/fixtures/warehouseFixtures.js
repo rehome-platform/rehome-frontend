@@ -810,7 +810,7 @@ export async function fixtureRequest(
       if (
         !product.allowedActions.includes('TRANSFER') ||
         product.status !== 'UNCLAIMED' ||
-        !data.partnerName?.trim()
+        !(data.organizationId?.trim() || data.partnerName?.trim())
       )
         fail('Không đủ điều kiện chuyển giao.');
       product.status = 'DONATED';

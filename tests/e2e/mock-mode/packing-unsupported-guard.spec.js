@@ -30,7 +30,7 @@ test('PackingOrdersPage renders mock-mode packing workspace with picking checkli
   await page.route('**/ws/**', (route) => route.fulfill({ status: 404 }));
 
   await page.goto('/moderator/packing?orderId=order-test');
-  await expect(page.getByRole('heading', { name: 'Đóng gói đơn hàng' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đóng gói đơn hàng', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Công việc' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Phiếu lấy hàng/ })).toBeVisible();
   await expect(page.getByText('Mô phỏng chụp ảnh kiện hàng')).toHaveCount(0);
