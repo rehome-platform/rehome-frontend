@@ -21,7 +21,7 @@ import { inventoryService } from '../../../../src/features/moderator/services/in
 import { endTermService } from '../../../../src/features/moderator/services/endTermApi.js';
 import { consignmentService } from '../../../../src/features/moderator/services/consignmentApi.js';
 import { phase4Contract } from '../../../../src/features/moderator/config/packingContract.js';
-import { orderFixture } from '../../../support/fixtures/packingFixtures.js';
+import { orderFixture } from '../../../support/fixtures/packing-fixtures.js';
 
 vi.mock('../../../../src/layouts/ModeratorLayout.jsx', () => ({
   default: ({ children }) => <div data-testid="mod-layout">{children}</div>,

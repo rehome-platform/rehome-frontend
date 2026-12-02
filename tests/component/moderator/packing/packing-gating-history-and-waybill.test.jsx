@@ -15,7 +15,7 @@ import { PackingDetail } from '../../../../src/features/moderator/pages/PackingO
 import { Phase2Provider } from '../../../../src/features/moderator/hooks/warehouseHooks.jsx';
 import { packingService } from '../../../../src/features/moderator/services/packingApi.js';
 import { callBackend } from '../../../../src/features/moderator/services/warehouseTransport.js';
-import { orderFixture, scope } from '../../../support/fixtures/packingFixtures.js';
+import { orderFixture, scope } from '../../../support/fixtures/packing-fixtures.js';
 
 vi.mock('../../../../src/context/AuthContext.jsx', () => ({
   useAuth: () => ({
