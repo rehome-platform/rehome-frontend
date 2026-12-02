@@ -80,14 +80,21 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
       identityConfirmed: true,
       identityExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       pendingForms: [
-        { id: 'f-pending', productName: 'Áo chờ duyệt', desiredPrice: 100000, status: 'PENDING', resumeStep: 'REVIEW_FORM' },
-        { id: 'f-inspect', productName: 'Váy cần kiểm định', desiredPrice: 200000, status: 'APPROVED', resumeStep: 'START_INSPECTION' },
-        { id: 'f-stockin', productName: 'Áo chờ nhận hàng vào điểm ký gửi', desiredPrice: 300000, status: 'WAITING_STOCK_IN', resumeStep: 'STOCK_IN' },
-        { id: 'f-onsale', productName: 'Quần đang bán', currentPrice: 250000, productSku: 'HCM-QJ-001', productStatus: 'ON_SALE', resumeStep: 'COMPLETED' },
-        { id: 'f-sold', productName: 'Túi đã bán', currentPrice: 400000, productSku: 'HCM-TX-002', productStatus: 'SOLD', resumeStep: 'COMPLETED' },
+        { id: 'f-pending', formNo: 'KG-000101', productName: 'Áo chờ duyệt', desiredPrice: 100000, status: 'PENDING', resumeStep: 'REVIEW_FORM', thumbnailUrl: 'https://cdn.rehome.test/pending.jpg' },
+        { id: 'f-inspect', formNo: 'KG-000102', productName: 'Váy cần kiểm định', desiredPrice: 200000, status: 'APPROVED', resumeStep: 'START_INSPECTION', thumbnailUrl: 'https://cdn.rehome.test/inspect.jpg' },
+        { id: 'f-stockin', formNo: 'KG-000103', productName: 'Áo chờ nhận hàng vào điểm ký gửi', desiredPrice: 300000, status: 'WAITING_STOCK_IN', resumeStep: 'STOCK_IN' },
+        { id: 'f-onsale', formNo: 'KG-000104', productName: 'Quần đang bán', currentPrice: 250000, productSku: 'HCM-QJ-001', productStatus: 'ON_SALE', resumeStep: 'COMPLETED' },
+        { id: 'f-sold', formNo: 'KG-000105', productName: 'Túi đã bán', currentPrice: 400000, productSku: 'HCM-TX-002', productStatus: 'SOLD', resumeStep: 'COMPLETED' },
       ],
       pendingWithdrawals: [
-        { id: 'wd-1', productId: 'HCM-WD-001', productName: 'Áo khoác rút hàng', feeCharged: 0 },
+        {
+          id: 'wd-1',
+          productId: 'HCM-WD-001',
+          productName: 'Áo khoác rút hàng',
+          feeCharged: 0,
+          thumbnailUrl: 'https://cdn.rehome.test/wd-1.jpg',
+          pickupDeadline: new Date(Date.now() + (36 * 60 + 10) * 60 * 1000).toISOString(),
+        },
       ],
       pendingEndOfTerm: [],
     });
@@ -127,6 +134,27 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
     expect(textOrder.indexOf('Áo chờ nhận hàng vào điểm ký gửi')).toBeLessThan(textOrder.indexOf('Váy cần kiểm định'));
     expect(textOrder.indexOf('Váy cần kiểm định')).toBeLessThan(textOrder.indexOf('Áo chờ duyệt'));
 
+    // Thẻ hiển thị mã form (KG-000xxx), ảnh nhỏ bên trái, bỏ tiêu đề lặp trạng thái và dùng viền mảnh mặc định
+    expect(within(formSectionHeading).getByText('KG-000101')).toBeInTheDocument();
+    expect(within(formSectionHeading).getByText('KG-000102')).toBeInTheDocument();
+    expect(within(formSectionHeading).getByText('KG-000103')).toBeInTheDocument();
+    expect(within(formSectionHeading).getByAltText('Váy cần kiểm định')).toHaveAttribute('src', 'https://cdn.rehome.test/inspect.jpg');
+    expect(screen.getByAltText('Áo khoác rút hàng')).toHaveAttribute('src', 'https://cdn.rehome.test/wd-1.jpg');
+    expect(screen.queryByText('Đã duyệt online — Tiếp nhận & Kiểm định')).not.toBeInTheDocument();
+    expect(screen.queryByText('Form ký gửi chờ duyệt')).not.toBeInTheDocument();
+    const normalCards = formSectionHeading.querySelectorAll('[data-deadline-urgency="normal"]');
+    expect(normalCards).toHaveLength(3);
+    normalCards.forEach((card) => {
+      expect(card.className).toContain('border-[#DDE5D9]');
+      expect(card.className).not.toContain('border-2');
+      expect(card.className).not.toContain('border-[#2b2b2b]');
+    });
+
+    // Hạn lấy bỏ giây (HH:mm dd/MM/yyyy)
+    const deadlineEl = screen.getByText(/Hạn lấy:/);
+    expect(deadlineEl.textContent).toMatch(/Hạn lấy:\s*\d{2}:\d{2}\s+\d{2}\/\d{2}\/\d{4}\s*\(còn 1 ngày 12 giờ\)/);
+    expect(deadlineEl.textContent).not.toMatch(/\d{2}:\d{2}:\d{2}/);
+
     // Lọc theo "Nhận hàng vào điểm ký gửi" chỉ giữ lại món chờ nhận vào điểm ký gửi
     fireEvent.click(within(filterGroup).getByRole('button', { name: 'Nhận hàng vào điểm ký gửi' }));
     expect(screen.getByText('Áo chờ nhận hàng vào điểm ký gửi')).toBeInTheDocument();
@@ -147,5 +175,63 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
     fireEvent.click(within(otherGroup).getByRole('button', { name: /Đã bán \(1\)/i }));
     expect(screen.queryByText('Quần đang bán')).not.toBeInTheDocument();
     expect(screen.getByText('Túi đã bán')).toBeInTheDocument();
+  });
+
+  it('highlights card border only when deadline is urgent (<=24h) or overdue, keeping thin neutral border otherwise', async () => {
+    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
+    vi.spyOn(counterService, 'lookup').mockResolvedValue([
+      {
+        memberId: 'mem-2',
+        memberCode: 'MB000002',
+        fullName: 'Trần Minh Anh',
+        phone: '0909888777',
+      },
+    ]);
+    vi.spyOn(counterService, 'tasks').mockResolvedValue({
+      identityConfirmed: true,
+      identityExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      pendingForms: [],
+      pendingWithdrawals: [
+        {
+          id: 'wd-normal',
+          productId: 'HCM-WD-010',
+          productName: 'Áo sơ mi hạn còn xa',
+          feeCharged: 0,
+          pickupDeadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          id: 'wd-urgent',
+          productId: 'HCM-WD-011',
+          productName: 'Váy hạn gấp 6 giờ',
+          feeCharged: 0,
+          pickupDeadline: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          id: 'wd-overdue',
+          productId: 'HCM-WD-012',
+          productName: 'Quần đã quá hạn',
+          feeCharged: 0,
+          pickupDeadline: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        },
+      ],
+      pendingEndOfTerm: [],
+    });
+
+    renderWithApp(<CounterPage />, '/moderator/counter?memberCode=MB000002');
+    expect(await screen.findByText('Áo sơ mi hạn còn xa')).toBeInTheDocument();
+
+    const normalCard = screen.getByText('Áo sơ mi hạn còn xa').closest('[data-deadline-urgency]');
+    const urgentCard = screen.getByText('Váy hạn gấp 6 giờ').closest('[data-deadline-urgency]');
+    const overdueCard = screen.getByText('Quần đã quá hạn').closest('[data-deadline-urgency]');
+
+    expect(normalCard).toHaveAttribute('data-deadline-urgency', 'normal');
+    expect(normalCard.className).toContain('border-[#DDE5D9]');
+    expect(normalCard.className).not.toContain('border-2');
+
+    expect(urgentCard).toHaveAttribute('data-deadline-urgency', 'urgent');
+    expect(urgentCard.className).toContain('border-[#F79009]');
+
+    expect(overdueCard).toHaveAttribute('data-deadline-urgency', 'overdue');
+    expect(overdueCard.className).toContain('border-[#F04438]');
   });
 });

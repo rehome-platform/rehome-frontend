@@ -15,14 +15,51 @@ export const money = (value) => {
   if (!Number.isFinite(num)) return '—';
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
 };
+const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function parseDeadlineMs(value) {
+  if (!value) return Number.NaN;
+  if (typeof value === 'string') {
+    const match = value.trim().match(DATE_ONLY_RE);
+    if (match) {
+      const [, y, m, d] = match;
+      return new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59, 999).getTime();
+    }
+  }
+  return new Date(value).getTime();
+}
+
 export const date = (value) => {
   if (!value) return '—';
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('vi-VN');
 };
+export const formatDateTimeNoSeconds = (value) => {
+  if (!value) return '—';
+  if (typeof value === 'string') {
+    const match = value.trim().match(DATE_ONLY_RE);
+    if (match) {
+      const [, y, m, d] = match;
+      return `${d}/${m}/${y}`;
+    }
+  }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+export const getDeadlineUrgency = (value, now = Date.now(), urgentThresholdMs = 24 * 60 * 60 * 1000) => {
+  if (!value) return 'normal';
+  const targetMs = parseDeadlineMs(value);
+  if (Number.isNaN(targetMs)) return 'normal';
+  const diffMs = targetMs - now;
+  if (diffMs <= 0) return 'overdue';
+  if (diffMs <= urgentThresholdMs) return 'urgent';
+  return 'normal';
+};
 export const formatCountdown = (value, now = Date.now()) => {
   if (!value) return null;
-  const targetMs = new Date(value).getTime();
+  const targetMs = parseDeadlineMs(value);
   if (Number.isNaN(targetMs)) return null;
   const diffMs = targetMs - now;
   if (diffMs <= 0) return 'Đã quá hạn';
@@ -45,7 +82,8 @@ export const formatDeadlineWithCountdown = (
   now = Date.now()
 ) => {
   if (!value) return fallback;
-  const formattedDate = date(value);
+  const formattedDate = formatDateTimeNoSeconds(value);
+  if (formattedDate === '—') return fallback;
   const countdown = formatCountdown(value, now);
   return countdown ? `${formattedDate} (${countdown})` : formattedDate;
 };
@@ -201,10 +239,10 @@ export function Photos({ photos = [], title = 'Ảnh sản phẩm' }) {
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const validPhotos = Array.isArray(photos)
     ? photos.filter((photo) => {
-        if (!photo) return false;
-        const src = typeof photo === 'string' ? photo : photo.url || photo.imageUrl;
-        return Boolean(src);
-      })
+      if (!photo) return false;
+      const src = typeof photo === 'string' ? photo : photo.url || photo.imageUrl;
+      return Boolean(src);
+    })
     : [];
   const statusLabelOf = (photo) => {
     if (typeof photo !== 'object' || !photo?.status) return '';
