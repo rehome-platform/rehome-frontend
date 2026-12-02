@@ -26,24 +26,25 @@ export const WAREHOUSE_REASON = {
 
 export const WAREHOUSE_REASON_LABELS = {
   DEGRADED: 'Hàng xuống cấp',
-  TERM_EXPIRED: 'Hết hạn ký gửi',
+  TERM_EXPIRED: 'Hết kỳ – chờ xử lý',
   NEGOTIATING: 'Đang thương lượng',
   WITHDRAWAL_PENDING_APPROVAL: 'Chờ duyệt rút hàng',
   WITHDRAWAL_PENDING_PICKUP: 'Chờ nhận lại',
 };
 
-// Chưa xác định được nghiệp vụ của WAREHOUSE từ dữ liệu Backend: không đoán.
-export const WAREHOUSE_UNCLASSIFIED_LABEL = 'Lưu kho (chưa phân loại)';
+// U14: Chưa xác định được nghiệp vụ của WAREHOUSE từ dữ liệu Backend.
+export const WAREHOUSE_UNCLASSIFIED_LABEL = 'Đang giữ tại điểm ký gửi';
 
 // Nhãn dành cho các trạng thái giao diện không thuộc Backend enum.
 export const PRODUCT_STATUS_UI_LABELS = {
   DEGRADED: WAREHOUSE_REASON_LABELS.DEGRADED,
   WAITING_END_OF_TERM: 'Chờ xử lý cuối kỳ',
+  PENDING_TAKE_BACK: 'Chờ khách đến nhận lại',
 };
 
 export const PLATFORM_FINAL_STATUSES = ['PLATFORM_OWNED', 'DONATED', 'DESTROYED'];
 
-// 9 tab theo thứ tự hiển thị. `value` là tham số ?status= của trang (giữ tương thích link cũ).
+// 10 tab theo thứ tự hiển thị (gồm W48 "Chờ khách lấy"). `value` là tham số ?status= của trang.
 // `source` cho biết cách lấy dữ liệu trong inventoryService.list.
 export const PRODUCT_TABS = [
   { value: 'ON_SALE', label: PRODUCT_STATUS_LABELS.ON_SALE, source: 'single' },
@@ -52,6 +53,7 @@ export const PRODUCT_TABS = [
   { value: 'RETURNED', label: PRODUCT_STATUS_LABELS.RETURNED, source: 'single' },
   { value: 'DEGRADED', label: WAREHOUSE_REASON_LABELS.DEGRADED, source: 'degraded' },
   { value: 'TERM_EXPIRED', label: WAREHOUSE_REASON_LABELS.TERM_EXPIRED, source: 'termExpired' },
+  { value: 'PENDING_TAKE_BACK', label: 'Chờ khách lấy', source: 'pendingTakeBack' },
   { value: 'WITHDRAWN', label: PRODUCT_STATUS_LABELS.WITHDRAWN, source: 'single' },
   { value: 'UNCLAIMED', label: PRODUCT_STATUS_LABELS.UNCLAIMED, source: 'single' },
   { value: 'PLATFORM_FINAL', label: 'Tài sản nền tảng / Đã xử lý', source: 'concat' },
@@ -59,13 +61,20 @@ export const PRODUCT_TABS = [
 
 const norm = (value) => (typeof value === 'string' ? value.trim().toUpperCase() : '');
 
-// Khóa tra cứu theme/nhãn cho một sản phẩm (WAREHOUSE phân nhánh theo nghiệp vụ).
+// Khóa tra cứu theme/nhãn cho một sản phẩm (WAREHOUSE phân nhánh theo nghiệp vụ, WITHDRAWN phân nhánh W48).
 export function productStatusKey(item) {
   const status = norm(item?.status);
   const withdrawalStatus = norm(item?.activeWithdrawalStatus || item?.withdrawalStatus);
   if (status === 'WAREHOUSE' || status === 'WITHDRAWN') {
     if (withdrawalStatus === 'PENDING_APPROVAL') return 'WAREHOUSE_WITHDRAWAL_PENDING_APPROVAL';
     if (withdrawalStatus === 'PENDING_PICKUP') return 'WAREHOUSE_WITHDRAWAL_PENDING_PICKUP';
+  }
+  if (
+    status === 'WITHDRAWN' &&
+    (item?.pendingTakeBack === true ||
+      (norm(item?.decision) === 'TAKE_BACK' && !item?.takenBackAt && item?.pendingTakeBack !== false))
+  ) {
+    return 'PENDING_TAKE_BACK';
   }
   if (status !== 'WAREHOUSE') return status;
   const reason = norm(item?.warehouseReason) || warehouseReasonOf(item);

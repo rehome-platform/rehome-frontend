@@ -37,6 +37,17 @@ export const inventoryService = {
         return paginateClient(await termExpiredRows(options, false), params);
       }
 
+      // W48: Tab "Chờ khách lấy": gồm WITHDRAWN có pendingTakeBack=true (TAKE_BACK chưa takenBackAt)
+      // và các sản phẩm rút giữa kỳ đã duyệt chờ khách đến lấy (activeWithdrawalStatus === 'PENDING_PICKUP').
+      if (params?.status === 'PENDING_TAKE_BACK') {
+        if (isFixtureMode && fallback) {
+          const raw = await fixtureFallback('inventoryList', { params: { ...params, status: '' }, ...options })();
+          const rows = (raw?.content || raw?.items || []).filter(isAwaitingCustomerPickup);
+          return paginateClient(rows.map(item => inventoryItemWithReason(item)), params, false);
+        }
+        return paginateClient(await pendingTakeBackRows(options), params);
+      }
+
       // Tab "Tài sản nền tảng / Đã xử lý": backend chỉ lọc 1 status mỗi lần,
       // ghép nối PLATFORM_OWNED -> DONATED -> DESTROYED và phân trang theo offset phía server.
       if (params?.status === 'PLATFORM_FINAL') {
@@ -322,6 +333,32 @@ function paginateClient(rows, params, normalize = true) {
   const page = params?.page ?? 0;
   const items = filtered.slice(page * size, (page + 1) * size);
   return { items, content: items, totalElements: filtered.length, totalPages: Math.ceil(filtered.length / size) };
+}
+
+function isAwaitingCustomerPickup(item) {
+  if (!item) return false;
+  if (item.activeWithdrawalStatus === 'PENDING_PICKUP') return true;
+  if (item.status === 'WITHDRAWN') {
+    return item.pendingTakeBack === true || (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false);
+  }
+  return false;
+}
+
+async function pendingTakeBackRows(options) {
+  const [withdrawn, warehouse] = await Promise.all([
+    allInventory('WITHDRAWN', options),
+    allInventory('WAREHOUSE', options),
+  ]);
+  const seen = new Set();
+  const rows = [];
+  for (const item of [...withdrawn, ...warehouse]) {
+    if (!isAwaitingCustomerPickup(item)) continue;
+    const sku = item.id || item.sku;
+    if (sku && seen.has(sku)) continue;
+    if (sku) seen.add(sku);
+    rows.push(inventoryItemWithReason(inventoryDetail(item, sku)));
+  }
+  return rows;
 }
 
 // Logic "Chờ xử lý cuối kỳ" dùng chung: WAREHOUSE có EndOfTermDecision (decisionId),

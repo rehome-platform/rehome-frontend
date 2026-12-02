@@ -15,7 +15,7 @@ import { enrichListRows } from '../services/listDetailEnrichment.js';
 import { phase2Contract, isFixtureMode } from '../config/warehouseContract.js';
 import { STATIC_STALE_TIME_MS, useModeratorCache, useResource } from '../hooks/warehouseHooks.jsx';
 import { listItems } from '../models/warehouseModel.js';
-import { Page, Status, Pager, ResourceState, money } from '../components/WarehouseUi.jsx';
+import { Page, Status, Pager, ResourceState, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
 import { ReturnOutcomeDialog } from '../components/returns/ReturnSections.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
 import {
@@ -44,6 +44,7 @@ export const INVENTORY_STATUS_LABELS = {
   WAREHOUSE: productStatusLabelByKey('WAREHOUSE'),
   DEGRADED: productStatusLabelByKey('DEGRADED'),
   TERM_EXPIRED: productStatusLabelByKey('WAREHOUSE_TERM_EXPIRED'),
+  PENDING_TAKE_BACK: 'Chờ khách lấy',
   PLATFORM_FINAL: 'Tài sản nền tảng / Đã xử lý',
 };
 
@@ -373,6 +374,7 @@ export default function WarehouseInventoryPage() {
                   'RETURNED',
                   'DEGRADED',
                   'TERM_EXPIRED',
+                  'PENDING_TAKE_BACK',
                   'PLATFORM_FINAL',
                   ...(Array.isArray(enums.data?.inventoryStatuses) ? enums.data.inventoryStatuses : []),
                 ])
@@ -473,9 +475,16 @@ export default function WarehouseInventoryPage() {
                     {items.map((item) => {
                       const skuKey = String(item.sku || item.id || '').trim().toUpperCase();
                       const pendingReturn = item.status === 'RETURNED' ? pendingReturnBySku.get(skuKey) || null : null;
+                      const isPendingTakeBack = Boolean(
+                        item.status === 'WITHDRAWN' &&
+                          (item.pendingTakeBack === true ||
+                            (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false)),
+                      );
+                      const takeBackDeadline = item.takeBackDeadline || item.pickupDeadline || null;
                       const isActionNeeded =
                         item.status === 'WAITING_END_OF_TERM' ||
                         item.status === 'UNCLAIMED' ||
+                        isPendingTakeBack ||
                         Boolean(pendingReturn) ||
                         (item.status === 'WAREHOUSE' && (item.decisionId || item.pricingEligible));
                       const rawBrand = item.brandName || item.brand;
@@ -523,9 +532,11 @@ export default function WarehouseInventoryPage() {
                             )}
                             {item.status === 'WAREHOUSE' && (item.reConsignStatus === 'PROPOSAL_SENT' || item.reConsignStatus === 'PROPOSED') && <span className="block text-[10px] mt-0.5">Chờ Member xác nhận biên nhận mới</span>}
                             {item.status === 'WAREHOUSE' && item.decisionId && !item.pricingEligible && !['PROPOSAL_SENT', 'PROPOSED', 'COUNTER_OFFERED'].includes(item.reConsignStatus) && <span className="block text-[10px] mt-0.5">Chờ Member chọn phương án cuối kỳ</span>}
-                            {item.decision === 'TAKE_BACK' && item.status === 'WITHDRAWN' && (
-                              <span className="block text-[10px] text-amber-800 font-semibold mt-0.5">
-                                Khách yêu cầu nhận lại
+                            {isPendingTakeBack && (
+                              <span className="block text-[10px] text-[#B54708] font-semibold mt-0.5">
+                                {takeBackDeadline
+                                  ? `Hạn lấy: ${formatDeadlineWithCountdown(takeBackDeadline)}`
+                                  : 'Khách yêu cầu nhận lại'}
                               </span>
                             )}
                           </td>

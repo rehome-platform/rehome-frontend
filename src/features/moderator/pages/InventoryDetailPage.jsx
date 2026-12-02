@@ -13,7 +13,7 @@ import { endTermService } from '../services/endTermApi.js';
 import { pricingForProduct } from '../services/endTermPricingApi.js';
 import { useModeratorCache, useResource } from '../hooks/warehouseHooks.jsx';
 import { formatTryOnSlot, listItems, resolveInventoryTermAndRates } from '../models/warehouseModel.js';
-import { Page, Card, Photos, Status, ResourceState, date, money } from '../components/WarehouseUi.jsx';
+import { Page, Card, Photos, Status, ResourceState, date, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
 import { ReturnOutcomeDialog } from '../components/returns/ReturnSections.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
 import {
@@ -487,17 +487,22 @@ export default function InventoryDetailPage() {
               </div>
             )}
 
-            {data.status === 'WITHDRAWN' && data.decision === 'TAKE_BACK' && (
-              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            {(data.pendingTakeBack === true || (data.status === 'WITHDRAWN' && data.decision === 'TAKE_BACK' && !data.takenBackAt)) && (
+              <div className="rounded-2xl border border-[#FEDF89] bg-[#FFFAEB] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-amber-800 text-white rounded">
-                      ĐƯỢC YÊU CẦU NHẬN LẠI HÀNG
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-[#B54708] text-white rounded">
+                      CHỜ KHÁCH ĐẾN NHẬN LẠI
                     </span>
-                    <h3 className="text-sm font-bold text-amber-900">Khách đã chọn nhận lại cuối kỳ (miễn phí)</h3>
+                    <h3 className="text-sm font-bold text-[#B54708]">Khách đã chọn nhận lại cuối kỳ (miễn phí)</h3>
                   </div>
-                  <p className="text-xs text-amber-800">
-                    Khách đã chọn nhận lại hàng{data.takeBackDate ? ` ${date(data.takeBackDate)}` : ''}{data.daysToTakeBack != null ? ` — còn ${data.daysToTakeBack} ngày đến quầy lấy` : ''}. Vui lòng nhận hàng trong thời hạn được thông báo.
+                  <p className="text-xs text-[#7A2E0E]">
+                    Khách đã chọn nhận lại hàng{data.takeBackDate ? ` ${date(data.takeBackDate)}` : ''}
+                    {(data.takeBackDeadline || data.pickupDeadline)
+                      ? ` · Hạn lấy: ${formatDeadlineWithCountdown(data.takeBackDeadline || data.pickupDeadline)}`
+                      : data.daysToTakeBack != null
+                        ? ` — còn ${data.daysToTakeBack} ngày đến quầy lấy`
+                        : ''}. Vui lòng đối chiếu danh tính và bàn giao tại Quầy tiếp nhận.
                   </p>
                 </div>
                 <Link
@@ -507,7 +512,7 @@ export default function InventoryDetailPage() {
                       : '/moderator/counter'
                   }
                 >
-                  <Button variant="outline" className="text-xs border-amber-800 text-amber-900 font-bold">
+                  <Button variant="outline" className="text-xs border-[#B54708] text-[#B54708] font-bold">
                     Quầy tiếp nhận →
                   </Button>
                 </Link>
