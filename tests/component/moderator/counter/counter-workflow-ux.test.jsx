@@ -4,6 +4,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CounterPage from '../../../../src/features/moderator/pages/CounterPage.jsx';
 import {
+  consignmentService,
   counterService,
   endTermService,
 } from '../../../../src/features/moderator/services/warehouseApi.js';
@@ -123,13 +124,13 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
     expect(screen.getByText('Cần làm ngay')).toBeInTheDocument();
     expect(screen.getByText('4 việc đang chờ')).toBeInTheDocument();
     expect(screen.getByText('1. Khách đến nhận lại hàng rút giữa kỳ')).toBeInTheDocument();
-    expect(screen.getByText('2. Tiếp nhận hàng ký gửi & Kiểm định')).toBeInTheDocument();
+    expect(screen.getByText('2. Ký gửi của khách')).toBeInTheDocument();
 
     const filterGroup = screen.getByRole('group', { name: 'Lọc việc cần làm ngay tại quầy' });
     expect(within(filterGroup).getByRole('button', { name: 'Nhận hàng vào điểm ký gửi' })).toBeInTheDocument();
     expect(within(filterGroup).queryByRole('button', { name: 'Nhập điểm ký gửi' })).not.toBeInTheDocument();
 
-    const formSectionHeading = screen.getByText('2. Tiếp nhận hàng ký gửi & Kiểm định').closest('div').parentElement;
+    const formSectionHeading = screen.getByText('2. Ký gửi của khách').closest('div').parentElement;
     const textOrder = formSectionHeading.textContent;
     expect(textOrder.indexOf('Áo chờ nhận hàng vào điểm ký gửi')).toBeLessThan(textOrder.indexOf('Váy cần kiểm định'));
     expect(textOrder.indexOf('Váy cần kiểm định')).toBeLessThan(textOrder.indexOf('Áo chờ duyệt'));
@@ -233,5 +234,97 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
 
     expect(overdueCard).toHaveAttribute('data-deadline-urgency', 'overdue');
     expect(overdueCard.className).toContain('border-[#F04438]');
+  });
+
+  it('fetches consignment form detail when opening counter detail modal and shows formNo, photos, declared fields, primary CTA, and timestamps without seconds', async () => {
+    const formUuid = '69a3b6cb-2c5a-42c6-8b7b-94c0fc786d10';
+    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
+    vi.spyOn(counterService, 'lookup').mockResolvedValue([
+      {
+        memberId: 'mem-3',
+        memberCode: 'MB000003',
+        fullName: 'Lê Hoàng Nam',
+        phone: '0912345678',
+      },
+    ]);
+    vi.spyOn(counterService, 'tasks').mockResolvedValue({
+      identityConfirmed: true,
+      identityExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      pendingForms: [
+        {
+          id: formUuid,
+          productName: 'Áo kiểu Adidas',
+          desiredPrice: 300000,
+          status: 'APPROVED',
+          resumeStep: 'START_INSPECTION',
+          createdAt: new Date(2026, 11, 2, 13, 12, 40).toISOString(),
+        },
+      ],
+      pendingWithdrawals: [],
+      pendingEndOfTerm: [],
+    });
+    const readSpy = vi.spyOn(consignmentService, 'read').mockResolvedValue({
+      id: formUuid,
+      formId: formUuid,
+      formNo: 'KG-000128',
+      productName: 'Áo kiểu Adidas',
+      desiredPrice: 300000,
+      status: 'APPROVED',
+      categoryName: 'Áo kiểu nữ',
+      brandName: 'Adidas',
+      size: 'M',
+      condition: 'LIKE_NEW',
+      description: 'Mặc đúng 1 lần, không lỗi chỉ.',
+      bringInDeadline: '2026-12-05',
+      createdAt: new Date(2026, 11, 2, 13, 12, 40).toISOString(),
+      approvedAt: new Date(2026, 11, 2, 14, 5, 19).toISOString(),
+      photos: [
+        { url: 'https://cdn.rehome.test/adidas-1.jpg' },
+        { url: 'https://cdn.rehome.test/adidas-2.jpg' },
+      ],
+    });
+
+    renderWithApp(<CounterPage />, '/moderator/counter?memberCode=MB000003');
+    expect(await screen.findByText('Áo kiểu Adidas')).toBeInTheDocument();
+
+    // Bấm mở popup "Chi tiết sản phẩm tại quầy"
+    fireEvent.click(screen.getByRole('button', { name: /Xem chi tiết/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(readSpy).toHaveBeenCalledWith(formUuid, expect.objectContaining({ signal: expect.any(AbortSignal) }));
+
+    // 1. Mã form dạng KG-000xxx (không hiện raw UUID)
+    expect(await within(dialog).findByText('KG-000128')).toBeInTheDocument();
+    expect(within(dialog).queryByText(formUuid)).not.toBeInTheDocument();
+
+    // 2. Dãy ảnh khách chụp, bấm vào mở lightbox xem ảnh lớn
+    const photoButtons = within(dialog).getAllByTitle(/Phóng to ảnh/i);
+    expect(photoButtons).toHaveLength(2);
+    expect(within(dialog).getByAltText('Áo kiểu Adidas 1')).toHaveAttribute('src', 'https://cdn.rehome.test/adidas-1.jpg');
+    expect(within(dialog).getByAltText('Áo kiểu Adidas 2')).toHaveAttribute('src', 'https://cdn.rehome.test/adidas-2.jpg');
+
+    // 3. Đủ thông tin khách khai
+    expect(within(dialog).getByText('Áo kiểu nữ')).toBeInTheDocument();
+    expect(within(dialog).getByText('Adidas')).toBeInTheDocument();
+    expect(within(dialog).getByText('M')).toBeInTheDocument();
+    expect(within(dialog).getByText('Như mới (99%)')).toBeInTheDocument();
+    expect(within(dialog).getByText('Mặc đúng 1 lần, không lỗi chỉ.')).toBeInTheDocument();
+    expect(within(dialog).getByText('05/12/2026')).toBeInTheDocument();
+
+    // 4. Nút chính "Bắt đầu kiểm định" + nút phụ "Mở phiếu ký gửi"
+    const primaryCta = within(dialog).getByRole('link', { name: 'Bắt đầu kiểm định' });
+    const secondaryCta = within(dialog).getByRole('link', { name: 'Mở phiếu ký gửi' });
+    expect(primaryCta.className).toContain('bg-[#006B2C]');
+    expect(secondaryCta.className).toContain('bg-white');
+
+    // 5. Ngày tạo bỏ giây (13:12 02/12/2026) và có "Duyệt lúc"
+    expect(within(dialog).getByText('13:12 02/12/2026')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/13:12:40/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Duyệt lúc:')).toBeInTheDocument();
+    expect(within(dialog).getByText('14:05 02/12/2026')).toBeInTheDocument();
+
+    // Bấm ảnh trong popup -> mở lightbox
+    fireEvent.click(photoButtons[1]);
+    expect(await screen.findByText('Ảnh 2 / 2')).toBeInTheDocument();
   });
 });
