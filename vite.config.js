@@ -33,12 +33,18 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net",
+        target: "https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net",
         changeOrigin: true,
         secure: true,
       },
       "/ws": {
-        target: "https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net",
+        target: "https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net",
+        ws: true,
+        changeOrigin: true,
+        secure: true,
+      },
+      "/ws-sockjs": {
+        target: "https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net",
         ws: true,
         changeOrigin: true,
         secure: true,

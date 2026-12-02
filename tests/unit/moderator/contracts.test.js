@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { API_ENDPOINTS, getSockJsUrl, normalizeApiBaseUrl } from '../../../src/configs/api.config.js';
+import { API_BASE_URL, API_ENDPOINTS, getSockJsUrl, getWsSockJsUrl, normalizeApiBaseUrl } from '../../../src/configs/api.config.js';
 import { phase2Contract } from '../../../src/features/moderator/config/warehouseContract.js';
 import { operationReady, phase4Contract } from '../../../src/features/moderator/config/packingContract.js';
 import { packingService } from '../../../src/features/moderator/services/packingApi.js';
@@ -9,6 +9,11 @@ describe('backend API configuration', () => {
     expect(normalizeApiBaseUrl('  https://example.test///  ')).toBe('https://example.test');
     expect(normalizeApiBaseUrl('https://example.test/api/')).toBe('https://example.test/api');
     expect(getSockJsUrl(normalizeApiBaseUrl(' https://example.test/ '))).toBe('https://example.test/ws');
+    expect(getWsSockJsUrl(' https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net/// ')).toBe(
+      'https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net/ws-sockjs',
+    );
+    expect(API_BASE_URL).not.toMatch(/\/$/);
+    expect(`${API_BASE_URL}${API_ENDPOINTS.AUTH.LOGIN}`).not.toContain('//api/');
   });
 
   it('keeps reserved characters inside Moderator identifiers instead of changing the route', () => {

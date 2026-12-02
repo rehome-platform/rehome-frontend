@@ -17,8 +17,8 @@ import { Phase2Provider } from '../../../src/features/moderator/hooks/warehouseH
 // This suite tests HTTP notification failures; keep the realtime transport offline.
 vi.mock('@stomp/stompjs', () => ({
   Client: class {
-    activate() {}
-    deactivate() {}
+    activate() { }
+    deactivate() { }
   },
 }));
 
@@ -396,17 +396,17 @@ describe('TASK-01: Stop Sending Unsupported WAITING_END_OF_TERM Status', () => {
 
 describe('TASK-03 & TASK-04: SockJS URL Construction & Notifications Endpoint Handling', () => {
   it('getSockJsUrl constructs HTTP(S) URL and never returns ws: or wss:', () => {
-    expect(getSockJsUrl('https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net')).toBe(
-      'https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net/ws',
-    );
+      expect(getSockJsUrl('https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net')).toBe(
+        'https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net/ws',
+      );
     expect(getSockJsUrl('http://localhost:8080')).toBe('http://localhost:8080/ws');
-    expect(getSockJsUrl('wss://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net')).toBe(
-      'https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net/ws',
-    );
+      expect(getSockJsUrl('wss://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net')).toBe(
+        'https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net/ws',
+      );
     expect(getSockJsUrl('ws://localhost:8080')).toBe('http://localhost:8080/ws');
-    expect(getSockJsUrl('https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net/')).toBe(
-      'https://rehome-a4gae8cqhvf7cmd8.eastasia-01.azurewebsites.net/ws',
-    );
+      expect(getSockJsUrl('https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net/')).toBe(
+        'https://rehomeplat-ghhhctfsa5cggacf.japaneast-01.azurewebsites.net/ws',
+      );
 
     const result = getSockJsUrl('https://api.test.com');
     expect(result.startsWith('ws:')).toBe(false);
