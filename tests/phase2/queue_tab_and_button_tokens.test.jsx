@@ -84,90 +84,70 @@ describe('HQ-01: Tab selection in place, Claim flow, and "Mở việc" without a
     vi.restoreAllMocks();
   });
 
-  it('switches tabs in place inside Hàng đợi công việc for RETURN, ORG_VERIFICATION, VIOLATION_REPORT', async () => {
+  it('switches 4 grouped tabs + sub-filters in place inside Hàng đợi công việc for RETURN, ORG_VERIFICATION, VIOLATION_REPORT', async () => {
     const user = userEvent.setup();
-    vi.spyOn(queueService, 'list').mockImplementation(async (params) => {
-      if (params.type === 'RETURN') return [mockReturnItem];
-      if (params.type === 'ORG_VERIFICATION') return [mockOrgItem];
-      if (params.type === 'VIOLATION_REPORT') return [mockReportItem];
-      return [];
-    });
+    vi.spyOn(queueService, 'list').mockResolvedValue([mockReturnItem, mockOrgItem, mockReportItem]);
 
     renderQueueApp();
 
-    // 1. Click tab "Trả hàng" (RETURN)
-    const returnTab = screen.getByRole('tab', { name: 'Trả hàng' });
-    await user.click(returnTab);
-    expect(screen.getByTestId('location')).toHaveTextContent('/moderator/queue?type=RETURN');
-    expect(await screen.findByText('Lý do: Hàng lỗi kỹ thuật')).toBeInTheDocument();
+    // 1. Nhóm "Đơn hàng & Trả hàng" -> lọc "Trả hàng" (RETURN)
+    await user.click(screen.getByRole('tab', { name: /Đơn hàng & Trả hàng/i }));
+    await user.click(screen.getByRole('button', { name: /^Trả hàng/i }));
+    expect(screen.getByTestId('location')).toHaveTextContent('type=RETURN');
+    expect(await screen.findByText('Đơn hàng hoàn RET-101')).toBeInTheDocument();
+    expect(screen.getByText('Lý do: Hàng lỗi kỹ thuật')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     expect(within(screen.getByRole('dialog')).getByText('Đơn hàng hoàn RET-101')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
-    expect(screen.getByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nhận & xử lý' })).toBeInTheDocument();
 
-    // 2. Click tab "Xác minh tổ chức" (ORG_VERIFICATION)
-    const orgTab = screen.getByRole('tab', { name: 'Xác minh tổ chức' });
-    await user.click(orgTab);
-    expect(screen.getByTestId('location')).toHaveTextContent('/moderator/queue?type=ORG_VERIFICATION');
-    expect(await screen.findByText('Tổ chức từ thiện')).toBeInTheDocument();
+    // 2. Nhóm "Cộng đồng & Tổ chức" -> lọc "Xác minh tổ chức" (ORG_VERIFICATION)
+    await user.click(screen.getByRole('tab', { name: /Cộng đồng & Tổ chức/i }));
+    await user.click(screen.getByRole('button', { name: /^Xác minh tổ chức/i }));
+    expect(screen.getByTestId('location')).toHaveTextContent('type=ORG_VERIFICATION');
+    expect(await screen.findByText('Quỹ Nụ Cười Xanh')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     expect(within(screen.getByRole('dialog')).getByText('Quỹ Nụ Cười Xanh')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
-    expect(screen.getByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nhận & xử lý' })).toBeInTheDocument();
 
-    // 3. Click tab "Vi phạm" (VIOLATION_REPORT)
-    const reportTab = screen.getByRole('tab', { name: 'Vi phạm' });
-    await user.click(reportTab);
-    expect(screen.getByTestId('location')).toHaveTextContent('/moderator/queue?type=VIOLATION_REPORT');
-    expect(await screen.findByText('3 báo cáo vi phạm nội dung')).toBeInTheDocument();
+    // 3. Lọc "Vi phạm" (VIOLATION_REPORT)
+    await user.click(screen.getByRole('button', { name: /^Vi phạm/i }));
+    expect(screen.getByTestId('location')).toHaveTextContent('type=VIOLATION_REPORT');
+    expect(await screen.findByText('Bài đăng nghi vấn gian lận')).toBeInTheDocument();
+    expect(screen.getByText('3 báo cáo vi phạm nội dung')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     expect(within(screen.getByRole('dialog')).getByText('Bài đăng nghi vấn gian lận')).toBeInTheDocument();
     await user.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
-    expect(screen.getByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nhận & xử lý' })).toBeInTheDocument();
   });
 
-  it('shows "Nhận việc" when unclaimed; only shows "Mở việc" (no arrows) after claiming; navigates to refId detail on click', async () => {
+  it('shows "Nhận & xử lý" when unclaimed and opens detail screen directly after claiming (U5/U6)', async () => {
     const user = userEvent.setup();
     const claimedReturnItem = {
       ...mockReturnItem,
       claimedBy: 'mod-a',
     };
 
-    vi.spyOn(queueService, 'list')
-      .mockResolvedValueOnce([mockReturnItem]) // First load: unclaimed
-      .mockResolvedValueOnce([claimedReturnItem]); // After claim mutation: claimed by mod-a
-
+    vi.spyOn(queueService, 'list').mockResolvedValue([mockReturnItem]);
     vi.spyOn(queueService, 'claim').mockResolvedValue(claimedReturnItem);
 
     renderQueueApp('/moderator/queue?type=RETURN');
 
-    // Unclaimed state
-    expect(await screen.findByText('Lý do: Hàng lỗi kỹ thuật')).toBeInTheDocument();
-    expect(screen.queryByText('Đơn hàng hoàn RET-101')).not.toBeInTheDocument();
+    // Unclaimed state: U5 shows targetName line 1 and subjectSubtitle line 2
+    expect(await screen.findByText('Đơn hàng hoàn RET-101')).toBeInTheDocument();
+    expect(screen.getByText('Lý do: Hàng lỗi kỹ thuật')).toBeInTheDocument();
     expect(screen.getByText('chưa ai nhận')).toBeInTheDocument();
 
     // The unclaimed item title should not be a navigation link
     expect(screen.queryByRole('link', { name: 'Đơn hàng hoàn RET-101' })).not.toBeInTheDocument();
 
-    // Click "Nhận việc" -> open claim confirmation dialog
-    const claimBtn = screen.getByRole('button', { name: 'Nhận việc' });
+    // U6: Click "Nhận & xử lý" -> claims and navigates directly to detail screen
+    const claimBtn = screen.getByRole('button', { name: 'Nhận & xử lý' });
     await user.click(claimBtn);
 
-    // In modal, click "Nhận việc" to confirm
-    const dialogConfirmBtn = within(screen.getByRole('dialog')).getByRole('button', { name: 'Nhận việc' });
-    await user.click(dialogConfirmBtn);
-
-    // After claim, button displays exactly "Mở việc" without any arrow "→" or "->"
-    const openBtn = await screen.findByRole('link', { name: 'Mở việc' });
-    expect(openBtn).toBeInTheDocument();
-    expect(openBtn.textContent.trim()).toBe('Mở việc');
-    expect(openBtn.textContent).not.toContain('→');
-    expect(openBtn.textContent).not.toContain('->');
-
-    // Clicking "Mở việc" navigates to the detail screen with refId
-    await user.click(openBtn);
+    expect(await screen.findByText('Màn hình Trả hàng')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/moderator/returns?id=ret-101');
-    expect(screen.getByText('Màn hình Trả hàng')).toBeInTheDocument();
   });
 
   it('HQ-01: does not render checkboxes in queue table header or rows', async () => {

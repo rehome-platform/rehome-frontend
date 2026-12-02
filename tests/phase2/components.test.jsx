@@ -131,12 +131,13 @@ describe('Member selection', () => {
     await user.click(await screen.findByRole('button', { name: 'Chọn Member MB-001' }));
     await user.click(screen.getByRole('button', { name: 'Tôi đã đối chiếu đúng Member' }));
 
-    await screen.findByText('1. Tiếp nhận hàng ký gửi & Kiểm định');
-    expect(screen.getByText('Áo khoác gió')).toBeInTheDocument();
-    expect(screen.getByText('2. Khách đến nhận lại hàng rút giữa kỳ')).toBeInTheDocument();
+    // U9: Luồng "Cần làm ngay" xếp bàn giao trước -> tiếp nhận & kiểm định sau
+    await screen.findByText('1. Khách đến nhận lại hàng rút giữa kỳ');
     expect(screen.getByText('Quần jeans')).toBeInTheDocument();
-    expect(screen.getByText('3. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
+    expect(screen.getByText('2. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();
     expect(screen.getByText('Đầm hoa')).toBeInTheDocument();
+    expect(screen.getByText('3. Tiếp nhận hàng ký gửi & Kiểm định')).toBeInTheDocument();
+    expect(screen.getByText('Áo khoác gió')).toBeInTheDocument();
 
     const handoverButtons = screen.getAllByRole('button', { name: 'Bàn giao cho khách' });
     expect(handoverButtons).toHaveLength(2);
@@ -336,7 +337,8 @@ describe('ConsignmentQueuePage component behaviors', () => {
 
     render(<ConsignmentQueuePage />, { wrapper: Wrapper });
     expect(await screen.findByText('chưa ai nhận')).toBeInTheDocument();
-    expect(screen.queryByText('Áo khoác dạ')).not.toBeInTheDocument();
+    // U5: hiển thị targetName ở dòng 1
+    expect(screen.getByText('Áo khoác dạ')).toBeInTheDocument();
     expect(screen.getByText('Bạn đang nhận việc này')).toBeInTheDocument();
 
     const freeRow = screen.getByText('chưa ai nhận').closest('tr');
@@ -344,21 +346,13 @@ describe('ConsignmentQueuePage component behaviors', () => {
     expect(within(screen.getByRole('dialog')).getByText('Áo khoác dạ')).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Đóng' })[0]);
 
-    const claimBtn = screen.getByRole('button', { name: 'Nhận việc' });
+    // U6: nút "Nhận & xử lý" claim trực tiếp và điều hướng thẳng
+    const claimBtn = screen.getByRole('button', { name: 'Nhận & xử lý' });
     fireEvent.click(claimBtn);
-
-    // Confirm in dialog if dialog is opened
-    const modalClaimBtn = screen.getAllByRole('button', { name: 'Nhận việc' }).find(
-      (btn) => btn.closest('[role="dialog"]'),
-    );
-    if (modalClaimBtn) {
-      fireEvent.click(modalClaimBtn);
-    }
 
     await waitFor(() => {
       expect(claimSpy).toHaveBeenCalledWith('q-free', expect.anything());
     });
-    expect(await screen.findByText(/Đã nhận việc/)).toBeInTheDocument();
   });
 
   it('displays error banner and reloads when claim encounters 409 conflict', async () => {
@@ -379,17 +373,10 @@ describe('ConsignmentQueuePage component behaviors', () => {
 
     render(<ConsignmentQueuePage />, { wrapper: Wrapper });
     expect(await screen.findByText('chưa ai nhận')).toBeInTheDocument();
-    expect(screen.queryByText('Giày sneaker')).not.toBeInTheDocument();
+    expect(screen.getByText('Giày sneaker')).toBeInTheDocument();
 
-    const claimBtn = screen.getByRole('button', { name: 'Nhận việc' });
+    const claimBtn = screen.getByRole('button', { name: 'Nhận & xử lý' });
     fireEvent.click(claimBtn);
-
-    const modalClaimBtn = screen.getAllByRole('button', { name: 'Nhận việc' }).find(
-      (btn) => btn.closest('[role="dialog"]'),
-    );
-    if (modalClaimBtn) {
-      fireEvent.click(modalClaimBtn);
-    }
 
     expect(await screen.findByText('Việc này đang do người khác xử lý')).toBeInTheDocument();
     expect(screen.queryByText(/QUEUE_ITEM_ALREADY_CLAIMED|ALREADY_CLAIMED/i)).not.toBeInTheDocument();
@@ -411,7 +398,7 @@ describe('ConsignmentQueuePage component behaviors', () => {
 
     render(<ConsignmentQueuePage />, { wrapper: Wrapper });
     expect(await screen.findByText('Bạn đang nhận việc này')).toBeInTheDocument();
-    expect(screen.queryByText('Túi xách da')).not.toBeInTheDocument();
+    expect(screen.getByText('Túi xách da')).toBeInTheDocument();
 
     const releaseTrigger = screen.getByRole('button', { name: 'Nhả việc' });
     fireEvent.click(releaseTrigger);

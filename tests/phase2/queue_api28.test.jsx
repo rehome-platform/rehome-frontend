@@ -25,7 +25,12 @@ const withdrawal = {
 };
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-beforeEach(() => server.resetHandlers());
+beforeEach(() => {
+  server.resetHandlers();
+  server.use(
+    http.get(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.PENDING_PRICING}`, () => ok([])),
+  );
+});
 afterAll(() => server.close());
 
 function renderPage(page, url = '/moderator/queue') {
@@ -73,10 +78,8 @@ describe('API 28 queue contract', () => {
 
   it('lists backend PENDING returns and uses queue ID for claim/release and return ID for opening work', async () => {
     let claimedBy = null;
-    const requests = [];
     server.use(
-      http.get(queuesUrl, ({ request }) => {
-        requests.push(new URL(request.url).searchParams.get('type'));
+      http.get(queuesUrl, () => {
         return ok([{ id: 'queue-r', type: 'RETURN', refId: 'return-1', targetName: 'DH-001', subjectSubtitle: 'Seller / Buyer', claimedBy, createdAt: '2026-11-11T00:00:00Z' }]);
       }),
       http.post(`${API_BASE_URL}/queues/:id/claim`, ({ params }) => {
@@ -90,20 +93,24 @@ describe('API 28 queue contract', () => {
         return ok(null);
       }),
     );
-    renderPage(<ConsignmentQueuePage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Trả hàng' }));
+    const { unmount } = renderPage(<ConsignmentQueuePage />);
+    // U4: chọn nhóm "Đơn hàng & Trả hàng" rồi lọc chi tiết "Trả hàng"
+    fireEvent.click(screen.getByRole('tab', { name: /Đơn hàng & Trả hàng/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Trả hàng/i }));
     let row = (await screen.findByText('Seller / Buyer')).closest('tr');
-    await waitFor(() => expect(requests).toContain('RETURN'));
-    fireEvent.click(within(row).getByRole('button', { name: 'Nhận việc' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Nhận việc' }));
+    // U6: "Nhận & xử lý" claim trực tiếp bằng queueId và điều hướng thẳng
+    fireEvent.click(within(row).getByRole('button', { name: 'Nhận & xử lý' }));
+    await waitFor(() => expect(claimedBy).toBe('mod-a'));
+    unmount();
+
+    // Khi quay lại hàng đợi ở trạng thái đã nhận (claimedBy = 'mod-a'): có link "Mở việc" và "Nhả việc"
+    renderPage(<ConsignmentQueuePage />, '/moderator/queue?type=RETURN');
     expect(await screen.findByRole('link', { name: 'Mở việc' })).toHaveAttribute('href', '/moderator/returns?id=return-1');
-    expect(screen.getByRole('alert')).toHaveTextContent('Trả hàng');
-    expect(screen.getByRole('alert')).not.toHaveTextContent('Kiểm định');
     row = screen.getByRole('link', { name: 'Mở việc' }).closest('tr');
     fireEvent.click(within(row).getByRole('button', { name: 'Nhả việc' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Nhả việc' }));
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Mở việc' })).not.toBeInTheDocument());
-    expect(await screen.findByRole('button', { name: 'Nhận việc' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Nhận & xử lý' })).toBeInTheDocument();
   });
 
   it('preserves an empty RETURN response', async () => {
@@ -132,9 +139,9 @@ describe('API 28 queue contract', () => {
     }));
     renderPage(<CounterPage />, '/moderator/counter?accountId=account-1&refId=withdrawal-1');
     expect(await screen.findByRole('status')).toHaveTextContent('Nhập mã Member hoặc số điện thoại');
-    expect(screen.getByPlaceholderText(/MB-0000000/)).toHaveValue('');
+    expect(screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/)).toHaveValue('');
     expect(lookupCount).toBe(0);
-    fireEvent.change(screen.getByPlaceholderText(/MB-0000000/), { target: { value: 'MB-001' } });
+    fireEvent.change(screen.getByPlaceholderText(/VD: MB000001 hoặc 0901234567/), { target: { value: 'MB-001' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tra cứu' }));
     expect(await screen.findByText('Nguyễn An')).toBeInTheDocument();
     expect(lookupCount).toBe(1);
