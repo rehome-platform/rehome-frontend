@@ -66,7 +66,7 @@ export default function ConsignmentQueuePage() {
   return (
     <Page
       title="Hàng đợi công việc"
-      subtitle="Việc không ai nhận sau 48 giờ sẽ tự nhả về hàng đợi và báo Admin"
+      subtitle="Việc đã nhận quá 48 giờ chưa xử lý sẽ tự nhả về hàng đợi và báo Admin"
       actions={
         <Button variant="outline" onClick={() => { model.setFeedback(null); model.resource.refresh(); }}>
           Tải lại

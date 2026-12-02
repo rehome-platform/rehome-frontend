@@ -72,6 +72,7 @@ describe('Phase 2 boundary rules', () => {
       pendingEndOfTerm: [],
       pendingInvalidReturns: [],
       pendingDegradedItems: [],
+      actionableCount: 0,
       totalCount: 0,
     });
     const legacyArray = [{ formId: 'f1', name: 'Áo thun', status: 'PENDING' }];
@@ -81,6 +82,7 @@ describe('Phase 2 boundary rules', () => {
       pendingEndOfTerm: [],
       pendingInvalidReturns: [],
       pendingDegradedItems: [],
+      actionableCount: 1,
       totalCount: 1,
     });
     const backendData = {
@@ -89,6 +91,7 @@ describe('Phase 2 boundary rules', () => {
       pendingEndOfTerm: [{ id: 'e1', productId: 'Q7-DM-002', productName: 'Đầm dạ hội' }],
     };
     const normalized = normalizeMemberTasks(backendData);
+    expect(normalized.actionableCount).toBe(3);
     expect(normalized.totalCount).toBe(3);
     expect(normalized.pendingForms[0].formId).toBe('f2');
     expect(normalized.pendingWithdrawals[0].refId).toBe('w1');
