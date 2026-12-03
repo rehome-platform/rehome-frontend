@@ -75,7 +75,7 @@ describe('L-04 Moderator Packing Wireframe Test Suite (DG-01 to DG-04)', () => {
     );
 
     // Tiêu đề phiếu lấy hàng
-    await screen.findByText(/Phiếu lấy hàng — 2 món/);
+    await screen.findByText(/Phiếu lấy hàng · DH-00244/);
     expect(screen.getByText('Áo sơ mi linen')).toBeInTheDocument();
     expect(screen.getByText('Quần jeans ống đứng')).toBeInTheDocument();
 

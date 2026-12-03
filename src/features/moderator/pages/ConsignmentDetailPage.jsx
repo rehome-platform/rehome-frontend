@@ -5,6 +5,7 @@ import {
 import { useConsignmentDetail } from '../hooks/useConsignmentDetail.jsx';
 
 import {
+  ConsignmentRejectedResultPanel,
   ConsignmentReturnPanel,
   ConsignmentInspectionPanel,
   ConsignmentStartPanel,
@@ -75,14 +76,19 @@ export default function ConsignmentDetailPage() {
   );
 
   const displayFormCode = resolveDisplayFormCode(model.form || model.receiptForm, model.formId);
+  const rawStatus = model.form?.status;
+  const isRejected = rawStatus === 'REJECTED' || rawStatus === 'RETURNED_ONSITE';
   const isReceiptConfirmed = Boolean(
-    receiptLiveState.confirmed ||
-    model.form?.receiptConfirmed ||
-    model.form?.confirmedAt ||
-    ['STOCK_IN', 'PRINT', 'COMPLETED'].includes(model.form?.resumeStep),
+    !isRejected && (
+      receiptLiveState.confirmed ||
+      model.form?.receiptConfirmed ||
+      model.form?.confirmedAt ||
+      ['STOCK_IN', 'PRINT', 'COMPLETED'].includes(model.form?.resumeStep)
+    ),
   );
   const effectiveResumeStep = React.useMemo(() => {
     if (!model.form) return null;
+    if (model.form.status === 'REJECTED' || model.form.status === 'RETURNED_ONSITE') return 'NONE';
     if (receiptLiveState.stocked || model.form.productSku || model.form.resumeStep === 'COMPLETED') {
       return 'COMPLETED';
     }
@@ -113,16 +119,15 @@ export default function ConsignmentDetailPage() {
     }
   }, [model.form, displayFormCode, effectiveResumeStep]);
 
-  const rawStatus = model.form?.status;
   const backStatus =
-    rawStatus === 'STOCKED'
-      ? 'STOCKED'
-      : model.receiptStep || rawStatus === 'INSPECTING' || rawStatus === 'WAITING_CONFIRMATION'
-        ? 'INSPECTING'
-        : rawStatus === 'APPROVED'
-          ? 'APPROVED'
-          : rawStatus === 'REJECTED'
-            ? 'REJECTED'
+    isRejected
+      ? 'REJECTED'
+      : rawStatus === 'STOCKED'
+        ? 'STOCKED'
+        : model.receiptStep || rawStatus === 'INSPECTING' || rawStatus === 'WAITING_CONFIRMATION'
+          ? 'INSPECTING'
+          : rawStatus === 'APPROVED'
+            ? 'APPROVED'
             : 'PENDING';
   const backLabel =
     backStatus === 'APPROVED'
@@ -190,14 +195,14 @@ export default function ConsignmentDetailPage() {
           {model.form && (
             <>
               <Status>{model.form.status}</Status>
-              <span className="text-xs font-medium text-[#5B6776]">{assigneeLabel}</span>
+              {!isRejected && <span className="text-xs font-medium text-[#5B6776]">{assigneeLabel}</span>}
             </>
           )}
         </span>
       }
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          {model.form && !model.form.claimedBy && model.form.queueId && !model.resource.error && (
+          {!isRejected && model.form && !model.form.claimedBy && model.form.queueId && !model.resource.error && (
             <Button
               size="sm"
               loading={model.resource.busy}
@@ -206,7 +211,7 @@ export default function ConsignmentDetailPage() {
               Nhận việc
             </Button>
           )}
-          {model.form?.claimedBy && model.owned && model.form.queueId && !model.resource.error && (
+          {!isRejected && model.form?.claimedBy && model.owned && model.form.queueId && !model.resource.error && (
             <Button
               size="sm"
               variant="outline"
@@ -293,6 +298,15 @@ export default function ConsignmentDetailPage() {
 
           {model.form && !model.receiptStep && (
             <div className="space-y-6">
+              {/* MÀN KẾT QUẢ TỪ CHỐI / TRẢ ĐỒ TẠI QUẦY (U60) */}
+              {isRejected && (
+                <ConsignmentRejectedResultPanel
+                  form={model.form}
+                  counterBackUrl={counterBackUrl}
+                  fromCounter={model.fromCounter}
+                />
+              )}
+
               {/* KHUNG VÀNG FORM GỬI LẠI SAU KHI BỊ TỪ CHỐI (B47) */}
               {model.form.resubmittedFrom && (() => {
                 const prev = model.form.resubmittedFrom;

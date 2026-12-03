@@ -152,9 +152,23 @@ function packingItemIdentity(item) {
 }
 
 function normalizePackingItem(item) {
+  const firstPhoto = Array.isArray(item?.photos) ? item.photos[0] : null;
+  const firstPhotoUrl =
+    typeof firstPhoto === 'string'
+      ? firstPhoto
+      : firstPhoto?.url || firstPhoto?.imageUrl || null;
+  const resolvedPhoto =
+    item.photoUrl ||
+    item.thumbnailUrl ||
+    item.imageUrl ||
+    item.productImageUrl ||
+    item.productThumbnailUrl ||
+    firstPhotoUrl ||
+    null;
   return {
     ...packingItemIdentity(item),
-    photoUrl: item.photoUrl || item.thumbnailUrl || null,
+    photoUrl: resolvedPhoto,
+    thumbnailUrl: item.thumbnailUrl || resolvedPhoto,
     brand: item.brand || item.brandName || 'ReHome',
     condition: item.condition || 'Tốt',
     priceAtOrder: item.priceAtOrder || item.price || 0,

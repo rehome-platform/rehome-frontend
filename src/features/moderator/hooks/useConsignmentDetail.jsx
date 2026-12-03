@@ -92,13 +92,15 @@ export function useConsignmentDetail() {
   const [resultReceiptId, setReceiptId] = useState(null);
   const [voidedReceiptSnapshot, setVoidedReceiptSnapshot] = useState(null);
   const completedForm = React.useRef(null);
-  const receiptId = resultReceiptId || (voidedReceiptSnapshot ? null : form?.receiptId);
+  const isRejected = form?.status === 'REJECTED' || form?.status === 'RETURNED_ONSITE';
+  const receiptId = isRejected ? null : (resultReceiptId || (voidedReceiptSnapshot ? null : form?.receiptId));
   const receiptStep =
-    !!receiptId ||
-    (!voidedReceiptSnapshot &&
-      ['WAITING_CONFIRMATION', 'AWAIT_MEMBER_CONFIRM', 'STOCK_IN', 'PRINT', 'COMPLETED'].includes(
-        form?.resumeStep,
-      ));
+    !isRejected &&
+    (!!receiptId ||
+      (!voidedReceiptSnapshot &&
+        ['WAITING_CONFIRMATION', 'AWAIT_MEMBER_CONFIRM', 'STOCK_IN', 'PRINT', 'COMPLETED'].includes(
+          form?.resumeStep,
+        )));
   const receiptCreated = (id) => {
     completedForm.current = form;
     setVoidedReceiptSnapshot(null);
@@ -319,10 +321,10 @@ export function useConsignmentDetail() {
     sections: {
       ConsignmentClaimBanner: { form, owned, resource },
       ConsignmentPhotoViewer: { photos, activePhotoIdx, photoUrl, setActivePhotoIdx },
-      ConsignmentReviewPanel: { decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache },
+      ConsignmentReviewPanel: { decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache, currentUser: user },
       ConsignmentStartPanel: { resource, formId, queueId: form?.queueId, currentUser: user, scope, proof, setFeedback, cache },
       ConsignmentInspectionPanel: { allChecked, checkedCount, checklist, toggleCheck, price, term, conditionNote, declaredCondition: form?.condition, resource, formId, proof, setFeedback, setReceiptId: receiptCreated, setCondition, errors, setPrice, setTerm, termOptions, consignmentConfig },
-      ConsignmentReturnPanel: { resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, cache },
+      ConsignmentReturnPanel: { resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, cache, currentUser: user },
     },
   };
 }

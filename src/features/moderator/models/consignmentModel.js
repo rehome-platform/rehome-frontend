@@ -130,6 +130,8 @@ function formTerms(data) {
     desiredPrice: Number(data.desiredPrice || 0),
     bringDeadline: data.bringInDeadline || data.bringDeadline || null,
     rejectReason: data.rejectReason || null,
+    rejectStage: data.rejectStage || null,
+    rejectedAt: data.rejectedAt || null,
     receiptId: activeReceiptId,
     receiptConfirmed: Boolean(!isReceiptVoided && (data.receiptConfirmed || data.confirmedAt || receiptObj?.confirmedAt)),
     category: data.category?.name || data.category || data.categoryName || '',

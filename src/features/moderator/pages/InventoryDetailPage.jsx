@@ -51,8 +51,10 @@ export default function InventoryDetailPage() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [relistModalOpen, setRelistModalOpen] = useState(false);
   const [relistSubmitting, setRelistSubmitting] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const degradedLock = useRef(false);
   const relistLock = useRef(false);
+  const moreMenuRef = useRef(null);
   const toast = useToast();
   useEffect(() => {
     setSubmittedCase(null);
@@ -60,9 +62,28 @@ export default function InventoryDetailPage() {
     setDegradedModalOpen(false);
     setEditModalOpen(false);
     setRelistModalOpen(false);
+    setMoreMenuOpen(false);
     setDegradedNotes('');
     setDegradedPhotos([]);
   }, [sku]);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setMoreMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [moreMenuOpen]);
 
   const onPhotos = useCallback((urls, pending) => {
     setPhotos(urls);
@@ -227,8 +248,121 @@ export default function InventoryDetailPage() {
             (canNegotiate ? WAREHOUSE_REASON.NEGOTIATING : undefined) ||
             warehouseReasonOf(data),
         };
+        const isOnSale = data.status === 'ON_SALE';
+        const isPendingTakeBack = Boolean(
+          data.pendingTakeBack === true ||
+          (data.status === 'WITHDRAWN' && data.decision === 'TAKE_BACK' && !data.takenBackAt)
+        );
+        const isWaitingEndTermDecision = Boolean(
+          ['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(data.status) &&
+          !data.activeWithdrawalStatus &&
+          !canNegotiate &&
+          (data.decisionId ||
+            data.status === 'WAITING_END_OF_TERM' ||
+            statusItem.warehouseReason === WAREHOUSE_REASON.TERM_EXPIRED)
+        );
+        const isEndOfTermWarehouse = Boolean(canNegotiate || isWaitingEndTermDecision);
+        const isTermEnded = Boolean(
+          termAndRates.daysIntoTerm > termAndRates.termLengthDays ||
+          isPendingTakeBack ||
+          isEndOfTermWarehouse ||
+          (data.status === 'WITHDRAWN' && data.decision === 'TAKE_BACK') ||
+          data.status === 'UNCLAIMED'
+        );
+        const totalTermDays = termAndRates.currentTerm * termAndRates.termLengthDays;
+        const termDisplayText = isTermEnded
+          ? `Đã hết kỳ ${termAndRates.currentTerm} (đủ ${totalTermDays} ngày)`
+          : `Kỳ ${termAndRates.currentTerm} · ngày ${termAndRates.daysIntoTerm} / ${termAndRates.termLengthDays} · hoa hồng ${termAndRates.commissionPercent}%`;
+
         return (
         <div className="space-y-6">
+          {/* BANNER CHỜ KHÁCH ĐẾN NHẬN LẠI / CUỐI KỲ Ở ĐẦU TRANG (U64) */}
+          {isPendingTakeBack && (
+            <div
+              data-testid="inventory-pending-takeback-banner"
+              className="rounded-2xl border border-[#FEDF89] bg-[#FFFAEB] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-[#B54708] text-white rounded">
+                    CHỜ KHÁCH ĐẾN NHẬN LẠI
+                  </span>
+                  <h3 className="text-sm font-bold text-[#B54708]">Khách đã chọn nhận lại cuối kỳ (miễn phí)</h3>
+                </div>
+                <p className="text-xs text-[#7A2E0E]">
+                  Khách đã chọn nhận lại hàng{data.takeBackDate ? ` ${date(data.takeBackDate)}` : ''}
+                  {(data.takeBackDeadline || data.pickupDeadline)
+                    ? ` · Hạn lấy: ${formatDeadlineWithCountdown(data.takeBackDeadline || data.pickupDeadline)}`
+                    : data.daysToTakeBack != null
+                      ? ` — còn ${data.daysToTakeBack} ngày đến quầy lấy`
+                      : ''}. Vui lòng đối chiếu danh tính và bàn giao tại Quầy tiếp nhận.
+                </p>
+              </div>
+              <Link
+                to={
+                  (data.member?.memberCode || data.memberCode)
+                    ? `/moderator/counter?memberCode=${encodeURIComponent(data.member?.memberCode || data.memberCode)}&refId=${encodeURIComponent(data.id || data.sku || sku || '')}`
+                    : '/moderator/counter'
+                }
+              >
+                <Button variant="primary" className="text-xs font-bold py-2 px-4 shadow-sm">
+                  Quầy tiếp nhận →
+                </Button>
+              </Link>
+            </div>
+          )}
+
+          {canNegotiate && (
+            <div
+              data-testid="inventory-negotiate-banner"
+              className="rounded-2xl border border-[#ABEFC6] bg-[#F8FAF8] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`text-[10px] font-bold tracking-wider px-2 py-0.5 text-white rounded ${
+                    (pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED' ? 'bg-[#B42318]' : 'bg-[#006B2C]'
+                  }`}>
+                    {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED'
+                      ? 'MEMBER TRẢ GIÁ'
+                      : ['PROPOSAL_SENT', 'PROPOSED'].includes(pricingRequest?.reConsignStatus || data.reConsignStatus)
+                        ? 'ĐÃ GỬI ĐỀ XUẤT'
+                        : 'ĐƯỢC YÊU CẦU KÝ GỬI LẠI'}
+                  </span>
+                  <h3 className="text-sm font-bold text-[#191C19]">Ký gửi lại cuối kỳ (Hết kỳ 3: 90 ngày)</h3>
+                </div>
+                <p className="text-xs text-[#5f5f5f]">
+                  {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED'
+                    ? 'Member đã gửi mức giá đề xuất khác. Vui lòng mở màn ký gửi lại để chấp nhận, đề xuất giá khác hoặc giữ nguyên giá cũ.'
+                    : 'Member đã chọn ký gửi lại với giá mới. Moderator cần đàm phán giá và tạo biên nhận mới tại quầy.'}
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                onClick={() => navigate(`/moderator/inventory/${encodeURIComponent(sku)}/re-consign`)}
+                className="text-xs py-2 px-4 font-bold shadow-sm"
+              >
+                {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED' ? 'Phản hồi trả giá →' : 'Đàm phán giá →'}
+              </Button>
+            </div>
+          )}
+
+          {isWaitingEndTermDecision && (
+            <div
+              data-testid="inventory-endterm-waiting-banner"
+              className="rounded-2xl border border-[#FEDF89] bg-[#FFFAEB] p-5 shadow-sm space-y-1"
+            >
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-[#B54708] text-white rounded">
+                  HẾT KỲ · CHỜ QUYẾT ĐỊNH
+                </span>
+                <h3 className="text-sm font-bold text-[#B54708]">Đã hết kỳ ký gửi — Chờ Member quyết định</h3>
+              </div>
+              <p className="text-xs text-[#7A2E0E]">
+                Đã hết kỳ ký gửi. Đang chờ Member chọn nhận lại hoặc ký gửi lại qua app.
+              </p>
+            </div>
+          )}
+
           {/* 1. THẺ THÔNG TIN SẢN PHẨM */}
           <div className="rounded-2xl border border-[#8a8a8a] bg-white p-6 shadow-sm space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -261,7 +395,7 @@ export default function InventoryDetailPage() {
                       Đăng bán lại
                     </Button>
                   )}
-                  {data.status === 'ON_SALE' && (
+                  {isOnSale && (
                     <Button
                       onClick={() => setEditModalOpen(true)}
                       variant="outline"
@@ -277,13 +411,48 @@ export default function InventoryDetailPage() {
                   >
                     Hàng xuống cấp
                   </Button>}
-                  <Button
-                    variant="primary"
-                    onClick={() => setPrint(true)}
-                    className="font-bold py-2 px-4 shadow-sm"
-                  >
-                    Mở / In lại tem Mã hàng hóa
-                  </Button>
+                  {isOnSale ? (
+                    <Button
+                      variant="primary"
+                      onClick={() => setPrint(true)}
+                      className="font-bold py-2 px-4 shadow-sm"
+                    >
+                      Mở / In lại tem Mã hàng hóa
+                    </Button>
+                  ) : (
+                    <div className="relative" ref={moreMenuRef}>
+                      <button
+                        type="button"
+                        aria-label="Tác vụ sản phẩm"
+                        aria-haspopup="menu"
+                        aria-expanded={moreMenuOpen}
+                        onClick={() => setMoreMenuOpen((prev) => !prev)}
+                        className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-[#d0d0d0] bg-white text-[#5B6776] hover:bg-[#F6F9F4] hover:text-[#191C19] font-bold text-sm cursor-pointer"
+                        title="Tác vụ khác"
+                      >
+                        ...
+                      </button>
+                      {moreMenuOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Tác vụ khác cho sản phẩm"
+                          className="absolute right-0 mt-1.5 w-52 rounded-xl border border-neutral bg-white shadow-lg py-1 z-30"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMoreMenuOpen(false);
+                              setPrint(true);
+                            }}
+                            className="w-full px-3 py-2 text-left text-xs font-semibold text-[#191C19] hover:bg-[#F6F9F4] transition-colors cursor-pointer"
+                          >
+                            Mở / In lại tem Mã hàng hóa
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -296,7 +465,9 @@ export default function InventoryDetailPage() {
                   </span>
                 </div>
                 <div className="flex items-center p-3 gap-3">
-                  <span className="w-28 text-[#5f5f5f] flex-shrink-0">Giá bán hiện tại:</span>
+                  <span className="w-28 text-[#5f5f5f] flex-shrink-0">
+                    {isOnSale ? 'Giá bán hiện tại:' : 'Giá bán cuối:'}
+                  </span>
                   <span className="font-bold text-sm text-[#006B2C]">{money(sellingPrice)}</span>
                 </div>
                 <div className="flex items-center p-3 gap-3">
@@ -306,7 +477,7 @@ export default function InventoryDetailPage() {
                 <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
                   <span className="w-28 text-[#5f5f5f] flex-shrink-0">Kỳ ký gửi:</span>
                   <span className="text-[#191C19] font-medium">
-                    Kỳ {termAndRates.currentTerm} · ngày {termAndRates.daysIntoTerm} / {termAndRates.termLengthDays} · hoa hồng {termAndRates.commissionPercent}%
+                    {termDisplayText}
                   </span>
                 </div>
                 <div className="flex items-center p-3 gap-3">
@@ -315,23 +486,27 @@ export default function InventoryDetailPage() {
                     Hoa hồng kỳ 1/2/3: {termAndRates.commissionTerm1}% / {termAndRates.commissionTerm2}% / {termAndRates.commissionTerm3}% · Đền xuống cấp (nhận lại): {termAndRates.degradedCompensationRatePercent}%
                   </span>
                 </div>
-                <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
-                  <span className="w-28 text-[#5f5f5f] flex-shrink-0">Trạng thái tem:</span>
-                  {data.labelPrintedAt ? (
-                    <span className="font-semibold text-[#006B2C]">Đã in lúc {date(data.labelPrintedAt)}</span>
-                  ) : (
-                    <span className="font-semibold text-[#B54708]">Chưa xác nhận in tem</span>
-                  )}
-                </div>
+                {isOnSale && (
+                  <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
+                    <span className="w-28 text-[#5f5f5f] flex-shrink-0">Trạng thái tem:</span>
+                    {data.labelPrintedAt ? (
+                      <span className="font-semibold text-[#006B2C]">Đã in lúc {date(data.labelPrintedAt)}</span>
+                    ) : (
+                      <span className="font-semibold text-[#B54708]">Chưa xác nhận in tem</span>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-[#e5e5e5]">
-                <div className="p-3.5 rounded-xl border border-[#e0e0e0] bg-[#fafafa]">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#5f5f5f]">Giá niêm yết</p>
-                  <p className="text-lg font-bold text-[#191C19] mt-0.5">
-                    {money(data.agreedPrice || data.currentPrice)}
-                  </p>
-                </div>
+              <div className={`grid gap-4 ${isOnSale ? 'sm:grid-cols-2' : ''} pt-2 border-t border-[#e5e5e5]`}>
+                {isOnSale && (
+                  <div className="p-3.5 rounded-xl border border-[#e0e0e0] bg-[#fafafa]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#5f5f5f]">Giá niêm yết</p>
+                    <p className="text-lg font-bold text-[#191C19] mt-0.5">
+                      {money(data.agreedPrice || data.currentPrice)}
+                    </p>
+                  </div>
+                )}
 
                 <div className="p-3.5 rounded-xl border border-[#e0e0e0] bg-[#fafafa] space-y-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#5f5f5f]">Kích cỡ & Phân loại</p>
@@ -393,7 +568,7 @@ export default function InventoryDetailPage() {
               </div>
             )}
 
-            {data.status === 'WAREHOUSE' && !data.activeWithdrawalStatus && (
+            {data.status === 'WAREHOUSE' && !data.activeWithdrawalStatus && !isEndOfTermWarehouse && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
                 Sản phẩm đang lưu kho, tạm ngừng bán trong khi chờ xử lý. {activeCase && DEGRADED_DECISION_POLICY}
               </div>
@@ -453,71 +628,8 @@ export default function InventoryDetailPage() {
             </div>}
 
 
-            {/* BANNER XỬ LÝ CUỐI KỲ (L-02 · TK-02) */}
+            {/* TRẠNG THÁI TẢI DỮ LIỆU ĐÀM PHÁN CUỐI KỲ */}
             <ResourceState resource={pricing} />
-            {data.status === 'WAREHOUSE' && data.decisionId && !canNegotiate && <p className="rounded-xl border border-neutral p-4 text-sm">Đã hết kỳ ký gửi. Đang chờ Member chọn nhận lại hoặc ký gửi lại qua app.</p>}
-            {canNegotiate && (
-              <div className="rounded-2xl border border-neutral bg-[#F8FAF8] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold tracking-wider px-2 py-0.5 text-white rounded ${
-                      (pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED' ? 'bg-[#B42318]' : 'bg-[#006B2C]'
-                    }`}>
-                      {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED'
-                        ? 'MEMBER TRẢ GIÁ'
-                        : ['PROPOSAL_SENT', 'PROPOSED'].includes(pricingRequest?.reConsignStatus || data.reConsignStatus)
-                          ? 'ĐÃ GỬI ĐỀ XUẤT'
-                          : 'ĐƯỢC YÊU CẦU KÝ GỬI LẠI'}
-                    </span>
-                    <h3 className="text-sm font-bold text-[#191C19]">Ký gửi lại cuối kỳ (Hết kỳ 3: 90 ngày)</h3>
-                  </div>
-                  <p className="text-xs text-[#5f5f5f]">
-                    {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED'
-                      ? 'Member đã gửi mức giá đề xuất khác. Vui lòng mở màn ký gửi lại để chấp nhận, đề xuất giá khác hoặc giữ nguyên giá cũ.'
-                      : 'Member đã chọn ký gửi lại với giá mới. Moderator cần đàm phán giá và tạo biên nhận mới tại quầy.'}
-                  </p>
-                </div>
-                <Button
-                  variant="primary"
-                  onClick={() => navigate(`/moderator/inventory/${encodeURIComponent(sku)}/re-consign`)}
-                  className="text-xs py-2 px-3.5 font-semibold"
-                >
-                  {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED' ? 'Phản hồi trả giá →' : 'Đàm phán giá →'}
-                </Button>
-              </div>
-            )}
-
-            {(data.pendingTakeBack === true || (data.status === 'WITHDRAWN' && data.decision === 'TAKE_BACK' && !data.takenBackAt)) && (
-              <div className="rounded-2xl border border-[#FEDF89] bg-[#FFFAEB] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-[#B54708] text-white rounded">
-                      CHỜ KHÁCH ĐẾN NHẬN LẠI
-                    </span>
-                    <h3 className="text-sm font-bold text-[#B54708]">Khách đã chọn nhận lại cuối kỳ (miễn phí)</h3>
-                  </div>
-                  <p className="text-xs text-[#7A2E0E]">
-                    Khách đã chọn nhận lại hàng{data.takeBackDate ? ` ${date(data.takeBackDate)}` : ''}
-                    {(data.takeBackDeadline || data.pickupDeadline)
-                      ? ` · Hạn lấy: ${formatDeadlineWithCountdown(data.takeBackDeadline || data.pickupDeadline)}`
-                      : data.daysToTakeBack != null
-                        ? ` — còn ${data.daysToTakeBack} ngày đến quầy lấy`
-                        : ''}. Vui lòng đối chiếu danh tính và bàn giao tại Quầy tiếp nhận.
-                  </p>
-                </div>
-                <Link
-                  to={
-                    (data.member?.memberCode || data.memberCode)
-                      ? `/moderator/counter?memberCode=${encodeURIComponent(data.member?.memberCode || data.memberCode)}&refId=${encodeURIComponent(data.id || data.sku || sku || '')}`
-                      : '/moderator/counter'
-                  }
-                >
-                  <Button variant="outline" className="text-xs border-[#B54708] text-[#B54708] font-bold">
-                    Quầy tiếp nhận →
-                  </Button>
-                </Link>
-              </div>
-            )}
 
             {/* Bổ sung ảnh (nếu được hỗ trợ) */}
             {data.allowedActions?.includes('ADD_PHOTOS') && (
