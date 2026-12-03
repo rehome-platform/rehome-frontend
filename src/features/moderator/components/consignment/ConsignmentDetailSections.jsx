@@ -1,32 +1,95 @@
 import { ConsignmentInspectionForm } from './ConsignmentInspectionForm.jsx';
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 
 import Button from "../../../../components/common/Button.jsx";
 import ImageLightbox from "../../../../components/common/ImageLightbox.jsx";
 import { ConfirmDialog } from "../../../../components/common/index.js";
 import { consignmentService, queueService } from "../../services/warehouseApi.js";
 
-import { Field, money, formatDateOnly } from "../WarehouseUi.jsx";
+import { Field, money, formatDateOnly, formatDateTimeNoSeconds } from "../WarehouseUi.jsx";
 
 import { CHECKLIST_ITEMS, SAMPLE_REASONS } from "../../pages/ConsignmentDetailPage.config.js";
 import { formatConditionLabel, normalizeConsignmentForm } from "../../models/consignmentModel.js";
 import { notifyWarehouseChanged } from "../../hooks/warehouseHooks.jsx";
 
-export function ConsignmentReturnPanel({ resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, onClose, cache }) {
+export function ConsignmentRejectedResultPanel({ form, counterBackUrl = '/moderator/counter', fromCounter = false }) {
+  if (!form) return null;
+  const stage = String(form.rejectStage || '').trim().toUpperCase();
+  const isCounterReturn = stage === 'COUNTER' || form.status === 'RETURNED_ONSITE';
+  const rawTime = form.rejectedAt ? formatDateTimeNoSeconds(form.rejectedAt) : '';
+  const timeText = rawTime && rawTime !== '—' ? rawTime : '';
+  const handlerName =
+    form.rejectedByName ||
+    form.rejectedBy?.fullName ||
+    form.moderator?.fullName ||
+    form.moderatorName ||
+    '';
+
+  const baseTitle = isCounterReturn ? 'Đã trả lại món tại quầy' : 'Đã từ chối form';
+  const titleWithTime = timeText ? `${baseTitle} lúc ${timeText}` : baseTitle;
+  const headline = handlerName ? `${titleWithTime} · ${handlerName}` : titleWithTime;
+
+  return (
+    <div
+      data-testid="consignment-rejected-result"
+      role="status"
+      className="rounded-2xl border border-[#FECDCA] bg-[#FEF3F2] p-5 shadow-sm space-y-3"
+    >
+      <div className="space-y-1">
+        <p className="text-sm font-bold text-[#B42318]">{headline}</p>
+        {form.rejectReason && (
+          <p className="text-xs text-[#7A271A] leading-relaxed">
+            <span className="font-semibold">Lý do:</span> {form.rejectReason}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        {isCounterReturn ? (
+          <>
+            <Link to={counterBackUrl}>
+              <Button variant="primary" className="text-xs font-bold">
+                Về Quầy tiếp nhận
+              </Button>
+            </Link>
+            <Link to="/moderator/consignments?status=REJECTED">
+              <Button variant="outline" className="text-xs font-semibold">
+                Về danh sách form
+              </Button>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link to="/moderator/consignments?status=REJECTED">
+              <Button variant="primary" className="text-xs font-bold">
+                Về danh sách form
+              </Button>
+            </Link>
+            {fromCounter && (
+              <Link to={counterBackUrl}>
+                <Button variant="outline" className="text-xs font-semibold">
+                  Về Quầy tiếp nhận
+                </Button>
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function ConsignmentReturnPanel({ resource, formId, proof, returnReason, returnNote, setFeedback, setReturnReason, returnReasons, setReturnNote, errors, onClose, cache, currentUser }) {
   return (
     <div className="rounded-2xl border border-[#BA1A1A] bg-white p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold text-[#BA1A1A] uppercase tracking-wide">
           Trả đồ tại chỗ cho khách
         </h3>
-        {onClose && (
-          <button type="button" onClick={onClose} className="text-xs text-[#5f5f5f] hover:underline">
-            Đóng
-          </button>
-        )}
       </div>
       <p className="text-[11px] text-[#5f5f5f] leading-relaxed">
-        Hàng được trả lại ngay, <strong>không nhập kho</strong>. Ca kiểm định này đóng, không tính vào lịch sử ký gửi của khách.
+        Hàng được trả lại ngay, <strong>không nhập điểm ký gửi</strong>. Khách nhận thông báo kèm lý do.
       </p>
       <form
         className="space-y-3"
@@ -42,12 +105,31 @@ export function ConsignmentReturnPanel({ resource, formId, proof, returnReason, 
             {
               skipRefresh: true,
               onSuccess: (returned) => {
+                const trimmedNote = returnNote.trim();
+                const reasonText = trimmedNote
+                  ? (returnReason ? `${returnReason}: ${trimmedNote}` : trimmedNote)
+                  : (returnReason || 'Không đạt kiểm định tại quầy');
+                const currentModeratorId = currentUser?.accountId || currentUser?.id || null;
+                const currentModeratorName = currentUser?.fullName || currentUser?.name || null;
+                const returnedObj = returned && typeof returned === 'object' ? returned : {};
                 resource.setData?.((prev) =>
                   normalizeConsignmentForm({
                     ...(prev || {}),
-                    ...(returned && typeof returned === 'object' ? returned : {}),
-                    status: returned?.status && returned.status !== 'INSPECTING' ? returned.status : 'RETURNED_ONSITE',
-                    resumeStep: 'COMPLETED',
+                    ...returnedObj,
+                    status:
+                      returnedObj.status && !['INSPECTING', 'APPROVED'].includes(returnedObj.status)
+                        ? returnedObj.status
+                        : 'REJECTED',
+                    rejectStage: returnedObj.rejectStage || 'COUNTER',
+                    rejectedAt: returnedObj.rejectedAt || new Date().toISOString(),
+                    rejectReason: returnedObj.rejectReason || reasonText,
+                    moderator:
+                      returnedObj.moderator ||
+                      prev?.moderator ||
+                      (currentModeratorId || currentModeratorName
+                        ? { id: currentModeratorId, fullName: currentModeratorName }
+                        : null),
+                    resumeStep: 'NONE',
                     allowedActions: [],
                   }),
                 );
@@ -255,7 +337,7 @@ export function ConsignmentStartPanel({ resource, formId, queueId, currentUser, 
   );
 }
 
-export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache }) {
+export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason, rejectReason, errors, resource, formId, setFeedback, cache, currentUser }) {
   const [confirmDecision, setConfirmDecision] = useState(null);
 
   const executeApprove = () =>
@@ -311,6 +393,8 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
         skipRefresh: true,
         onSuccess: (rejected) => {
           const reasonText = rejectReason.trim();
+          const currentModeratorId = currentUser?.accountId || currentUser?.id || null;
+          const currentModeratorName = currentUser?.fullName || currentUser?.name || null;
           resource.setData?.((prev) => {
             const base = prev || {};
             const rejectedObj = rejected && typeof rejected === 'object' ? rejected : {};
@@ -321,8 +405,16 @@ export function ConsignmentReviewPanel({ decision, setDecision, setRejectReason,
                 rejectedObj.status && rejectedObj.status !== 'PENDING'
                   ? rejectedObj.status
                   : 'REJECTED',
+              rejectStage: rejectedObj.rejectStage || 'REVIEW',
+              rejectedAt: rejectedObj.rejectedAt || new Date().toISOString(),
               rejectReason: rejectedObj.rejectReason || reasonText,
-              resumeStep: 'COMPLETED',
+              moderator:
+                rejectedObj.moderator ||
+                base.moderator ||
+                (currentModeratorId || currentModeratorName
+                  ? { id: currentModeratorId, fullName: currentModeratorName }
+                  : null),
+              resumeStep: 'NONE',
               allowedActions: [],
             });
           });
