@@ -6,13 +6,53 @@ import { canPack, canShip, canHandoverToGhn, hasPackingPhotos } from "../../mode
 import { operationReady } from "../../config/packingContract.js";
 import { formatDeadlineWithCountdown } from "../WarehouseUi.jsx";
 
+function formatPackingMoney(value) {
+  if (value == null || value === '') return '—';
+  const num = Number(value);
+  return Number.isFinite(num) ? `${num.toLocaleString('vi-VN')} đ` : '—';
+}
+
+function formatPackingDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type) => parts.find((p) => p.type === type)?.value || '';
+  return `${get('hour')}:${get('minute')} ${get('day')}/${get('month')}/${get('year')}`;
+}
+
+function resolvePackingItemPhoto(item) {
+  if (!item) return null;
+  const firstPhoto = Array.isArray(item.photos) ? item.photos[0] : null;
+  const firstPhotoUrl =
+    typeof firstPhoto === 'string'
+      ? firstPhoto
+      : firstPhoto?.url || firstPhoto?.imageUrl || null;
+  return safeDocumentUrl(
+    item.photoUrl ||
+      item.thumbnailUrl ||
+      item.imageUrl ||
+      item.productImageUrl ||
+      item.productThumbnailUrl ||
+      firstPhotoUrl,
+  );
+}
+
 export function PackingRecipientPanel({ order, scanLogs }) {
   const recipientName = order.shippingRecipientName || order.recipientName || '—';
   const recipientPhone = order.shippingPhone || order.recipientPhone || '—';
   const shippingAddress = order.shippingAddress || '—';
-  const subtotalStr = order.subtotal != null ? `${Number(order.subtotal).toLocaleString('vi-VN')}đ` : '—';
-  const shippingFeeStr = order.shippingFee != null ? `${Number(order.shippingFee).toLocaleString('vi-VN')}đ` : '—';
-  const totalAmountStr = order.totalAmount != null ? `${Number(order.totalAmount).toLocaleString('vi-VN')}đ` : '—';
+  const subtotalStr = formatPackingMoney(order.subtotal);
+  const shippingFeeStr = formatPackingMoney(order.shippingFee);
+  const totalAmountStr = formatPackingMoney(order.totalAmount);
   const PAYMENT_METHOD_LABELS = {
     WALLET: 'Ví ReHome',
     VNPAY: 'VNPay',
@@ -23,7 +63,7 @@ export function PackingRecipientPanel({ order, scanLogs }) {
     ? PAYMENT_METHOD_LABELS[String(order.paymentMethod).toUpperCase()] || order.paymentMethod
     : null;
   const paymentMethodStr = paymentMethodLabel ? `Đã thu qua ${paymentMethodLabel}` : 'Đã thanh toán';
-  const paidTimeStr = order.paidAt ? warehouseDateTime(order.paidAt) : "";
+  const paidTimeStr = order.paidAt ? formatPackingDateTime(order.paidAt) : "";
 
   return (
     <div className="space-y-5">
@@ -588,7 +628,7 @@ export function PackingScanPanel({
               id="sku-input"
               value={sku}
               onChange={(e) => setSku(e.target.value)}
-              placeholder="Nhập Mã hàng hóa trên tem sản phẩm (vd: RH-A7F31K)..."
+              placeholder="VD: HCM-AT-000103"
               className="w-full rounded-xl border-2 border-[#2b2b2b] px-3.5 py-2 text-sm font-mono font-bold focus:border-[#006B2C] focus:outline-none"
               autoComplete="off"
             />
@@ -638,15 +678,11 @@ export function PackingScanPanel({
         >
           {skuReady ? `✓ Đủ Mã hàng hóa (${scannedCount}/${effectiveTotal})` : `Quét Mã hàng hóa (${scannedCount}/${effectiveTotal})`}
         </span>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold border ${
-            hasPhotos
-              ? 'bg-[#ECFDF3] text-[#006B2C] border-[#ABEFC6]'
-              : 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
-          }`}
-        >
-          {hasPhotos ? `✓ Đã có ${photoCount} ảnh đóng gói` : 'Chưa có ảnh đóng gói'}
-        </span>
+        {hasPhotos && (
+          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold border bg-[#ECFDF3] text-[#006B2C] border-[#ABEFC6]">
+            {`✓ Đã có ${photoCount} ảnh đóng gói`}
+          </span>
+        )}
       </div>
 
       {!hasPhotos && (
@@ -730,6 +766,8 @@ export function PackingItemTable({ items, pickedItems, scannedProductIds, toggle
             {items.map((item) => {
               const isPicked = !!pickedItems[item.productId];
               const isScanned = Boolean(item.scanned) || scannedProductIds.includes(item.productId);
+              const itemPhotoUrl = resolvePackingItemPhoto(item);
+              const itemBrand = item.brand || item.brandName || '';
               return (
                 <tr key={item.productId} className={`hover:bg-[#fcfdfc] ${isScanned ? 'bg-[#F0F5EE]' : ''}`}>
                   <td className="py-3 px-3 text-center">
@@ -743,13 +781,13 @@ export function PackingItemTable({ items, pickedItems, scannedProductIds, toggle
                     />
                   </td>
                   <td className="py-3 px-3">
-                    {safeDocumentUrl(item.photoUrl) ? (
+                    {itemPhotoUrl ? (
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setLightboxState({
-                            images: [safeDocumentUrl(item.photoUrl)],
+                            images: [itemPhotoUrl],
                             title: item.name || item.productId,
                           });
                         }}
@@ -757,14 +795,19 @@ export function PackingItemTable({ items, pickedItems, scannedProductIds, toggle
                         title="Phóng to ảnh sản phẩm"
                       >
                         <img
-                          src={safeDocumentUrl(item.photoUrl)}
+                          src={itemPhotoUrl}
                           alt={item.name || item.productId}
                           className="w-full h-full object-cover"
                         />
                       </button>
                     ) : (
-                      <div className="w-10 h-12 rounded border border-[#c4c4c4] bg-[#f4f4f4] flex items-center justify-center text-[10px] text-[#717971]">
-                        Món
+                      <div
+                        aria-hidden="true"
+                        className="w-10 h-12 rounded border border-[#DDE5D9] bg-[#FAFBF9] flex items-center justify-center text-[#9AA69A]"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 19.5h16.5A1.5 1.5 0 0 0 21.75 18V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Z" />
+                        </svg>
                       </div>
                     )}
                   </td>
@@ -773,8 +816,8 @@ export function PackingItemTable({ items, pickedItems, scannedProductIds, toggle
                   </td>
                   <td className="py-3 px-3">
                     <p className="font-semibold text-[#191C19]">{item.name || item.productId}</p>
-                    {(item.brand || item.condition) && (
-                      <p className="text-[11px] text-[#717971]">{[item.brand, item.condition].filter(Boolean).join(' · ')}</p>
+                    {(itemBrand || item.condition) && (
+                      <p className="text-[11px] text-[#717971]">{[itemBrand, item.condition].filter(Boolean).join(' · ')}</p>
                     )}
                   </td>
                   <td className="py-3 px-3 font-medium text-[#414942]">

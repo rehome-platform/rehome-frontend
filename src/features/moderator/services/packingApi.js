@@ -72,7 +72,28 @@ async function resolveOrderUuidByOrderNo(orderNo, { signal } = {}) {
 function normalizeOrderResult(result, orderId, scope) {
   if (!result) return result;
   const id = result.orderId || result.id || orderId;
-  const items = Array.isArray(result.items) ? result.items : (Array.isArray(result.orderItems) ? result.orderItems : []);
+  const rawItems = Array.isArray(result.items) ? result.items : (Array.isArray(result.orderItems) ? result.orderItems : []);
+  const items = rawItems.map((item) => {
+    const firstPhoto = Array.isArray(item?.photos) ? item.photos[0] : null;
+    const firstPhotoUrl =
+      typeof firstPhoto === 'string'
+        ? firstPhoto
+        : firstPhoto?.url || firstPhoto?.imageUrl || null;
+    const resolvedPhoto =
+      item?.photoUrl ||
+      item?.thumbnailUrl ||
+      item?.imageUrl ||
+      item?.productImageUrl ||
+      item?.productThumbnailUrl ||
+      firstPhotoUrl ||
+      null;
+    return {
+      ...item,
+      photoUrl: resolvedPhoto,
+      thumbnailUrl: item?.thumbnailUrl || resolvedPhoto,
+      brand: item?.brand || item?.brandName || '',
+    };
+  });
   const scannedProductIds = Array.isArray(result.scannedProductIds) ? result.scannedProductIds : [];
   const allowedActions = Array.isArray(result.allowedActions)
     ? result.allowedActions

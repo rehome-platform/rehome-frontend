@@ -220,7 +220,7 @@ describe('L-04 Phase 4: Mock API Integration Suite (APIs 68-72)', () => {
     );
 
     // Nạp chi tiết đơn đóng gói
-    await screen.findByText(/Phiếu lấy hàng — 2 món/);
+    await screen.findByText(/Phiếu lấy hàng · DH-00244/);
     expect(screen.getByText('Áo sơ mi linen')).toBeInTheDocument();
     expect(screen.getByText('Quần jeans ống đứng')).toBeInTheDocument();
 

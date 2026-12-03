@@ -102,7 +102,9 @@ export function PackingDetail({ orderId, onChanged }) {
             <div className="rounded-2xl border border-[#8a8a8a] bg-white p-5 shadow-sm space-y-2">
               <div className="flex justify-between items-baseline">
                 <h2 className="text-lg font-bold text-[#191C19]">
-                  Phiếu lấy hàng — {model.totalCount} món
+                  {model.order.orderNo
+                    ? `Phiếu lấy hàng · ${model.order.orderNo}`
+                    : `Phiếu lấy hàng · ${model.totalCount} món`}
                 </h2>
                 <span className="text-xs font-bold text-[#006B2C]">
                   {formatOrderStatus(model.order.status)}
@@ -125,13 +127,13 @@ export function PackingDetail({ orderId, onChanged }) {
             {/* Bảng món hàng (DG-02) */}
             <PackingItemTable {...model.sections.PackingItemTable} />
 
-            {/* ẢNH ĐÓNG GÓI ĐƠN HÀNG (ORDER_PACKING) */}
-            <PackingPhotosPanel {...model.sections.PackingPhotosPanel} />
-
             {/* KHUNG QUÉT ĐỐI CHIẾU MÃ SKU (DG-03) */}
             {!model.order.ghnTrackingCode && (
               <PackingScanPanel {...model.sections.PackingScanPanel} />
             )}
+
+            {/* ẢNH ĐÓNG GÓI ĐƠN HÀNG (ORDER_PACKING) */}
+            <PackingPhotosPanel {...model.sections.PackingPhotosPanel} />
 
             {/* VẬN ĐƠN ĐÃ TẠO (DG-04) */}
             {model.order.ghnTrackingCode && (

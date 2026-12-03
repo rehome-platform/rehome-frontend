@@ -396,4 +396,130 @@ describe('ConsignmentDetailPage Counter Inspection UX', () => {
       `/moderator/consignments/${prevUuid}`,
     );
   });
+
+  it('U60: REJECTED form never enters receiptStep, shows REVIEW result screen with rejectedAt/handler/reason and "(Đã từ chối)" back link', async () => {
+    const formUuid = '33333333-4444-4555-8666-777777777777';
+    vi.spyOn(consignmentService, 'read').mockResolvedValue({
+      id: formUuid,
+      formId: formUuid,
+      formNo: 'KG-000310',
+      productName: 'Váy hoa bị từ chối',
+      name: 'Váy hoa bị từ chối',
+      status: 'REJECTED',
+      rejectStage: 'REVIEW',
+      rejectedAt: '2026-12-02T11:47:00Z',
+      rejectReason: 'Ảnh chụp mờ, thiếu tem thương hiệu',
+      resumeStep: 'COMPLETED',
+      allowedActions: [],
+      moderator: { id: 'mod-a', fullName: 'Phạm Thị Thu Hà' },
+      photos: [{ url: 'https://cdn.test/f1.jpg' }],
+    });
+
+    renderWithRoutes([`/moderator/consignments/${formUuid}`]);
+
+    const resultCard = await screen.findByTestId('consignment-rejected-result');
+    expect(resultCard).toHaveTextContent(/Đã từ chối form lúc \d{2}:\d{2} 02\/12\/2026 · Phạm Thị Thu Hà/);
+    expect(resultCard).toHaveTextContent('Lý do: Ảnh chụp mờ, thiếu tem thương hiệu');
+    expect(within(resultCard).getByRole('link', { name: /Về danh sách form/i })).toHaveAttribute(
+      'href',
+      '/moderator/consignments?status=REJECTED',
+    );
+    expect(screen.queryByText(/Chưa có mã biên nhận để tiếp tục/i)).not.toBeInTheDocument();
+
+    const backLink = screen.getByRole('link', { name: /Quay lại danh sách form \(Đã từ chối\)/i });
+    expect(backLink).toHaveAttribute('href', '/moderator/consignments?status=REJECTED');
+  });
+
+  it('U60 & U62: Counter return modal uses "điểm ký gửi" wording without "Đóng" text button and transitions to COUNTER result screen without receiptStep error', async () => {
+    const formUuid = '44444444-5555-4666-8777-888888888888';
+    const member = {
+      memberId: 'mem-1',
+      accountId: 'mem-1',
+      memberCode: 'MB000001',
+      fullName: 'Nguyễn Văn An',
+      phone: '0900000011',
+    };
+
+    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
+    vi.spyOn(counterService, 'lookup').mockResolvedValue([member]);
+    vi.spyOn(counterService, 'tasks').mockResolvedValue({
+      identityConfirmed: true,
+      identityExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      pendingForms: [
+        {
+          id: formUuid,
+          formNo: 'KG-000410',
+          productName: 'Áo khoác có vết ố',
+          desiredPrice: 350000,
+          status: 'INSPECTING',
+          resumeStep: 'INSPECTION',
+        },
+      ],
+      pendingWithdrawals: [],
+      pendingEndOfTerm: [],
+    });
+    vi.spyOn(consignmentService, 'read').mockResolvedValue({
+      id: formUuid,
+      formId: formUuid,
+      formNo: 'KG-000410',
+      name: 'Áo khoác có vết ố',
+      productName: 'Áo khoác có vết ố',
+      status: 'INSPECTING',
+      resumeStep: 'INSPECTION',
+      allowedActions: ['COMPLETE_INSPECTION', 'RETURN_ONSITE'],
+      claimedBy: 'mod-a',
+      moderator: { id: 'mod-a', fullName: 'Phạm Thị Thu Hà' },
+      member: {
+        id: 'mem-1',
+        fullName: 'Nguyễn Văn An',
+        memberCode: 'MB000001',
+        phone: '0900000011',
+      },
+      photos: [{ url: 'https://cdn.test/stain.jpg' }],
+    });
+    vi.spyOn(consignmentService, 'returnOnsite').mockResolvedValue({
+      id: formUuid,
+      status: 'REJECTED',
+      rejectStage: 'COUNTER',
+      rejectedAt: '2026-12-02T11:47:00Z',
+      rejectReason: 'Hàng có vết bẩn / rách không đạt chuẩn: Vết ố cổ áo',
+    });
+
+    renderWithRoutes(['/moderator/counter?memberCode=MB000001']);
+
+    const continueBtn = await screen.findByRole('button', { name: /Tiếp tục kiểm định/i });
+    fireEvent.click(continueBtn);
+
+    const openReturnBtn = await screen.findByRole('button', { name: 'Trả đồ tại chỗ' });
+    fireEvent.click(openReturnBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    // U62: chuẩn "điểm ký gửi", bỏ câu cũ và bỏ nút chữ "Đóng" bên trong panel
+    expect(dialog).toHaveTextContent(
+      'Hàng được trả lại ngay, không nhập điểm ký gửi. Khách nhận thông báo kèm lý do.',
+    );
+    expect(dialog.textContent).not.toContain('không nhập kho');
+    expect(within(dialog).queryByText(/^Đóng$/)).not.toBeInTheDocument();
+
+    const reasonSelect = within(dialog).getByLabelText(/Lý do không nhận \/ trả đồ/i);
+    fireEvent.change(reasonSelect, { target: { value: reasonSelect.options[1].value } });
+    fireEvent.change(within(dialog).getByLabelText(/Ghi chú thêm/i), {
+      target: { value: 'Vết ố cổ áo' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Xác nhận trả đồ tại chỗ/i }));
+
+    // U60: hiện màn kết quả COUNTER, không vào receiptStep báo thiếu mã biên nhận
+    const resultCard = await screen.findByTestId('consignment-rejected-result');
+    expect(resultCard).toHaveTextContent(/Đã trả lại món tại quầy lúc \d{2}:\d{2} 02\/12\/2026 · Phạm Thị Thu Hà/);
+    expect(resultCard).toHaveTextContent('Lý do: Hàng có vết bẩn / rách không đạt chuẩn: Vết ố cổ áo');
+    expect(within(resultCard).getByRole('link', { name: /Về Quầy tiếp nhận/i })).toHaveAttribute(
+      'href',
+      '/moderator/counter?memberCode=MB000001',
+    );
+    expect(within(resultCard).getByRole('link', { name: /Về danh sách form/i })).toHaveAttribute(
+      'href',
+      '/moderator/consignments?status=REJECTED',
+    );
+    expect(screen.queryByText(/Chưa có mã biên nhận để tiếp tục/i)).not.toBeInTheDocument();
+  });
 });
