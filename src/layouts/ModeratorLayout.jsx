@@ -164,7 +164,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
         { to: '/moderator/counter', label: 'Quầy tiếp nhận', icon: 'storefront', active: onPath('/moderator/counter') },
         {
           to: '/moderator/consignments',
-          label: 'Kiểm định & nhập kho',
+          label: 'Kiểm định & nhập điểm ký gửi',
           icon: 'fact_check',
           active: location.pathname === '/moderator/consignments' || (location.pathname.startsWith('/moderator/consignments/') && !location.pathname.includes('print-queue')),
         },
@@ -271,10 +271,10 @@ export default function ModeratorLayout({ children, apiColors = true }) {
                   title={item.label}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`relative group flex items-center min-h-[38px] ${isSidebarCollapsed
-                      ? 'lg:justify-center lg:px-0 px-3.5 py-2 text-xs'
-                      : item.subItem
-                        ? 'pl-7 pr-3 py-1.5 text-[11px]'
-                        : 'px-3.5 py-2 text-xs'
+                    ? 'lg:justify-center lg:px-0 px-3.5 py-2 text-xs'
+                    : item.subItem
+                      ? 'pl-7 pr-3 py-1.5 text-[11px]'
+                      : 'px-3.5 py-2 text-xs'
                     } rounded-xl font-semibold transition-all duration-150 ${item.active
                       ? 'bg-[#006B2C] text-white shadow-sm'
                       : 'text-text hover:bg-[#F6F9F4] hover:text-[#006B2C]'
@@ -283,10 +283,10 @@ export default function ModeratorLayout({ children, apiColors = true }) {
                   <span
                     aria-hidden="true"
                     className={`material-symbols-outlined shrink-0 ${isSidebarCollapsed
-                        ? 'text-[20px] mr-3 lg:mr-0'
-                        : item.subItem
-                          ? 'text-[17px] mr-2.5'
-                          : 'text-[19px] mr-3'
+                      ? 'text-[20px] mr-3 lg:mr-0'
+                      : item.subItem
+                        ? 'text-[17px] mr-2.5'
+                        : 'text-[19px] mr-3'
                       } ${item.active ? 'text-white' : 'text-textSecondary group-hover:text-[#006B2C]'}`}
                   >
                     {item.icon}
@@ -301,8 +301,8 @@ export default function ModeratorLayout({ children, apiColors = true }) {
                     <span
                       data-testid={`sidebar-badge-${item.to}`}
                       className={`${isSidebarCollapsed
-                          ? 'ml-auto lg:ml-0 lg:absolute lg:top-1 lg:right-1.5'
-                          : 'ml-auto'
+                        ? 'ml-auto lg:ml-0 lg:absolute lg:top-1 lg:right-1.5'
+                        : 'ml-auto'
                         } inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full text-[10px] font-bold leading-none shrink-0 ${item.active
                           ? 'bg-white/20 text-white'
                           : 'bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89]'
@@ -320,8 +320,8 @@ export default function ModeratorLayout({ children, apiColors = true }) {
         {/* Chân sidebar: Cài đặt & Đăng xuất tách biệt */}
         <div
           className={`px-3 py-3 border-t border-neutral bg-[#F6F9F4] flex items-center ${isSidebarCollapsed
-              ? 'lg:flex-col lg:gap-3 lg:px-2 justify-between gap-2'
-              : 'justify-between gap-2'
+            ? 'lg:flex-col lg:gap-3 lg:px-2 justify-between gap-2'
+            : 'justify-between gap-2'
             } text-xs text-textSecondary shrink-0`}
         >
           <Link
