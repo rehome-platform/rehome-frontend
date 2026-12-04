@@ -750,9 +750,32 @@ export function useReturnProcessing() {
     }
   };
 
+  // Sau khi giả lập GHN: tải lại yêu cầu đang mở; hàng đang về / đã về điểm ký gửi thì sang màn kiểm tra
+  // (giống cách mở từ hàng đợi), còn lại giữ màn duyệt
+  const reloadSelectedReturn = async () => {
+    const id = selectedItem?.id;
+    if (!id) return;
+    notifyWarehouseChanged(['returns:', 'queue:']);
+    await refreshAfterMutation();
+    let detail = null;
+    try {
+      detail = await returnService.detail(id);
+    } catch {
+      return;
+    }
+    if (!detail) return;
+    const wantsInspect = detail.status === 'RECEIVED_INSPECT' || detail.status === 'RETURNING';
+    if (wantsInspect && viewMode !== 'INSPECT') {
+      await handleOpenInspect(detail);
+    } else {
+      setSelectedItem(detail);
+    }
+  };
+
   return {
     ...evidenceProps,
     evidenceReady,
+    reloadSelectedReturn,
     viewMode,
     activeSection,
     setActiveSection,
