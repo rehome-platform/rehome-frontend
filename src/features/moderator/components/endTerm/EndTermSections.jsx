@@ -63,9 +63,9 @@ export function EndTermConfirmDialog({ confirm, resource, setConfirm, sku, price
 export function EndTermReconsignPanel({ sku, price, setPrice, resource, term, setTerm, enums, setConfirm }) {
   return (
     <div className="space-y-3 rounded-xl border border-neutral p-4 bg-background">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-text">Tái ký gửi lại cuối kỳ</h3>
-        <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-[#006B2C] text-white rounded">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-text">Tái ký gửi lại cuối kỳ</h3>
+        <span className="text-[11px] font-semibold tracking-wider px-2 py-0.5 bg-[#006B2C] text-white rounded-md">
           HẾT KỲ 3
         </span>
       </div>
@@ -74,7 +74,7 @@ export function EndTermReconsignPanel({ sku, price, setPrice, resource, term, se
       </p>
       <div className="pt-1">
         <Link to={`/moderator/inventory/${encodeURIComponent(sku)}/re-consign`}>
-          <Button variant="primary" className="text-xs py-2 px-4 font-bold bg-[#006B2C] hover:bg-[#005523]">
+          <Button variant="primary" size="sm">
             Mở màn hình đàm phán giá mới →
           </Button>
         </Link>
@@ -107,7 +107,7 @@ export function EndTermTransferPanel({
 
   return (
     <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
-      <h3 className="font-semibold text-amber-900">Chuyển giao cho tổ chức từ thiện</h3>
+      <h3 className="text-sm font-semibold text-amber-900">Chuyển giao cho tổ chức từ thiện</h3>
       <p className="text-xs text-textSecondary">
         Sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Chọn một tổ chức từ thiện đã xác minh để chuyển trạng thái sang{' '}
         <span className="font-semibold text-text">Đã quyên góp</span>.
@@ -132,7 +132,7 @@ export function EndTermTransferPanel({
           value={selectedOrgId}
           disabled={verifiedOrgsResource?.loading && options.length === 0}
           onChange={(event) => onSelectOrganization(event.target.value)}
-          className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
+          className="text-sm font-medium text-text"
         >
           <option value="">
             {verifiedOrgsResource?.loading
@@ -177,31 +177,33 @@ export function EndTermTransferPanel({
 
 export function EndTermProductSummary({ data }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-background p-4 rounded-xl border border-neutral">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-background p-4 rounded-xl border border-neutral">
       <div>
-        <p className="text-xs text-textSecondary uppercase font-medium">Tên sản phẩm</p>
-        <p className="font-semibold text-text">{data.name}</p>
+        <p className="text-xs text-textSecondary font-medium">Tên sản phẩm</p>
+        <p className="mt-1 text-sm font-semibold text-text">{data.name}</p>
       </div>
       <div>
-        <p className="text-xs text-textSecondary uppercase font-medium">Trạng thái điểm ký gửi</p>
+        <p className="text-xs text-textSecondary font-medium">Trạng thái điểm ký gửi</p>
         <div className="mt-1">
           <Status>{data.status}</Status>
         </div>
       </div>
       <div>
-        <p className="text-xs text-textSecondary uppercase font-medium">Giá thỏa thuận / Niêm yết</p>
-        <p className="font-semibold text-text">{money(data.agreedPrice || data.currentPrice)}</p>
+        <p className="text-xs text-textSecondary font-medium">Giá thỏa thuận / Niêm yết</p>
+        <p className="mt-1 text-sm font-semibold text-text tabular-nums">
+          {money(data.agreedPrice || data.currentPrice)}
+        </p>
       </div>
       {data.deadline && (
         <div>
-          <p className="text-xs text-textSecondary uppercase font-medium">Hạn xử lý</p>
-          <p className="text-sm text-text">{date(data.deadline)}</p>
+          <p className="text-xs text-textSecondary font-medium">Hạn xử lý</p>
+          <p className="mt-1 text-sm font-medium text-text">{date(data.deadline)}</p>
         </div>
       )}
       {data.decision && (
         <div>
-          <p className="text-xs text-textSecondary uppercase font-medium">Quyết định ban đầu</p>
-          <p className="text-sm text-text">
+          <p className="text-xs text-textSecondary font-medium">Quyết định ban đầu</p>
+          <p className="mt-1 text-sm font-medium text-text">
             {END_OF_TERM_DECISION_LABELS[String(data.decision).trim().toUpperCase()] || data.decision}
           </p>
         </div>

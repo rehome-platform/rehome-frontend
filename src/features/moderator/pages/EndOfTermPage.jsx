@@ -9,7 +9,7 @@ import {
 } from '../components/endTerm/EndTermSections.jsx';
 import React, { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import Button from '../../../components/common/Button.jsx';
+import Button, { getButtonClasses } from '../../../components/common/Button.jsx';
 
 import { endTermService } from '../services/warehouseApi.js';
 
@@ -37,11 +37,11 @@ function EndTermDetail({ sku, onClose, onChanged }) {
   return (
     <Card>
       <div className="flex flex-wrap justify-between items-center gap-2 border-b border-neutral pb-3">
-        <h2 className="text-lg font-bold text-text">
+        <h2 className="text-base sm:text-lg font-semibold text-text tracking-tight">
           Xử lý chi tiết: <span className="font-mono text-primary">{sku}</span>
         </h2>
         {onClose && (
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={onClose}>
             Đóng chi tiết
           </Button>
         )}
@@ -98,7 +98,7 @@ function EndTermDetail({ sku, onClose, onChanged }) {
           {/* Bàn giao nhận lại cuối kỳ */}
           {model.data.allowedActions?.includes('HANDOVER') && !model.isDonated && (
             <div className="space-y-3 rounded-xl border border-neutral p-4 bg-background">
-              <h3 className="font-semibold text-text">Bàn giao nhận lại cuối kỳ tại quầy</h3>
+              <h3 className="text-sm font-semibold text-text">Bàn giao nhận lại cuối kỳ tại quầy</h3>
               {!model.identified && (
                 <div className="text-sm">
                   <p className="text-textSecondary">
@@ -217,33 +217,18 @@ export default function EndOfTermPage() {
         </div>
       }
     >
-      {/* Banner hướng dẫn nghiệp vụ */}
-      <div className="rounded-2xl border border-neutral bg-surface p-4 space-y-2 shadow-sm">
-        <h3 className="font-semibold text-text text-sm flex items-center gap-2">
-          Hướng dẫn quy trình xử lý cuối kỳ & vô thừa nhận
-        </h3>
-        <ul className="text-xs text-textSecondary space-y-1 list-disc list-inside">
-          <li>
-            <span className="font-medium">Chuyển giao từ thiện:</span> Dành cho sản phẩm đã ở trạng thái vô thừa nhận sau khi quá hạn xử lý. Moderator chọn tổ chức từ thiện đã xác minh để đổi trạng thái sang <span className="font-semibold">Đã quyên góp</span>.
-          </li>
-          <li>
-            <span className="font-medium">Khách đến quầy nhận lại hàng cuối kỳ:</span> Khách hàng cần đối chiếu danh tính trực tiếp tại <Link to="/moderator/counter" className="underline font-semibold text-primary">Quầy tiếp nhận</Link> trước khi Moderator thực hiện bàn giao.
-          </li>
-        </ul>
-      </div>
-
       {/* Thanh tìm kiếm và bộ lọc */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-neutral">
-        <div className="flex-1 min-w-[280px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral/80 bg-white px-5 py-3.5 shadow-card">
+        <div className="flex-1 min-w-[260px]">
           <input
             type="search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Tìm theo Mã hàng hóa hoặc tên sản phẩm..."
-            className="w-full rounded-xl border border-neutral px-3.5 py-2 text-sm focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border border-neutral bg-white px-3.5 py-2 text-sm text-text placeholder:text-textSecondary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
-        <div className="text-xs text-textSecondary">
+        <div className="text-sm text-textSecondary whitespace-nowrap">
           Tổng số: <span className="font-semibold text-text">{filteredItems.length}</span> món chờ xử lý
         </div>
       </div>
@@ -260,18 +245,18 @@ export default function EndOfTermPage() {
             </span>
           }
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto rounded-xl border border-neutral/80">
+            <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-neutral bg-background text-textSecondary font-semibold whitespace-nowrap">
-                  <th className="py-2.5 px-3">Sản phẩm</th>
-                  <th className="py-2.5 px-3 text-right">Giá hiện tại / Đề xuất</th>
-                  <th className="py-2.5 px-3">Trạng thái</th>
-                  <th className="py-2.5 px-3">Cập nhật / Hạn phản hồi</th>
-                  <th className="py-2.5 px-3 text-right">Thao tác</th>
+                <tr className="border-b border-neutral bg-background text-xs font-semibold text-textSecondary whitespace-nowrap">
+                  <th className="py-2.5 px-4">Sản phẩm</th>
+                  <th className="py-2.5 px-4 text-right">Giá hiện tại / Đề xuất</th>
+                  <th className="py-2.5 px-4">Trạng thái</th>
+                  <th className="py-2.5 px-4">Cập nhật / Hạn phản hồi</th>
+                  <th className="py-2.5 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral">
+              <tbody className="divide-y divide-neutral/80 bg-white">
                 {sortedPendingPricing.map((row) => {
                   const status = normalizeReConsignStatus(row.reConsignStatus, { hasDecision: Boolean(row.decisionId) });
                   const meta = RECONSIGN_STATUS_META[status] || RECONSIGN_STATUS_META.AWAITING_PRICE;
@@ -281,32 +266,38 @@ export default function EndOfTermPage() {
                   return (
                     <tr
                       key={row.decisionId || row.productId}
-                      className={overdue ? 'border-l-4 border-l-[#B42318] bg-[#FEF3F2]/60' : 'hover:bg-[#F6F9F4]/60'}
+                      className={
+                        overdue
+                          ? 'border-l-4 border-l-[#B42318] bg-[#FEF3F2]/60'
+                          : 'hover:bg-[#F6F9F4]/60 transition-colors'
+                      }
                     >
-                      <td className="py-3 px-3">
-                        <p className="font-bold text-text">{row.productName || '—'}</p>
-                        <p className="font-mono text-[11px] text-textSecondary">{row.productId}</p>
+                      <td className="py-3 px-4">
+                        <p className="text-sm font-semibold text-text leading-snug">{row.productName || '—'}</p>
+                        <p className="mt-0.5 font-mono text-xs text-textSecondary">{row.productId}</p>
                       </td>
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <p className="font-bold text-text">{row.currentPrice != null ? money(row.currentPrice) : '—'}</p>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <p className="text-sm font-semibold text-text tabular-nums">
+                          {row.currentPrice != null ? money(row.currentPrice) : '—'}
+                        </p>
                         {row.previousAgreedPrice != null && (
-                          <p className="text-[11px] text-textSecondary">
+                          <p className="mt-0.5 text-xs text-textSecondary tabular-nums">
                             {isCounterRow ? 'ReHome đề xuất' : 'Giá cũ'}: {money(row.previousAgreedPrice)}
                           </p>
                         )}
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
+                      <td className="py-3 px-4 whitespace-nowrap">
                         <div className="flex flex-col items-start gap-1">
-                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${meta.badgeClass}`}>
+                          <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badgeClass}`}>
                             {meta.label}
                           </span>
                           {isCounterRow && row.memberCounterPrice != null && (
-                            <span className="text-[11px] font-semibold text-[#B42318]">
+                            <span className="text-xs font-semibold text-[#B42318] tabular-nums">
                               Member trả: {money(row.memberCounterPrice)}
                             </span>
                           )}
                           {overdue && (
-                            <span className="text-[11px] font-bold text-[#B42318]">
+                            <span className="text-xs font-semibold text-[#B42318]">
                               Quá hạn phản hồi
                             </span>
                           )}
@@ -315,7 +306,7 @@ export default function EndOfTermPage() {
                               ownsClaim(row, currentUserId) || ownsClaim(row, session?.user?.email);
                             return (
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold border ${
                                   isMine
                                     ? 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]'
                                     : 'bg-[#F2F4F7] text-[#344054] border-[#D0D5DD]'
@@ -331,22 +322,26 @@ export default function EndOfTermPage() {
                           })()}
                         </div>
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap text-textSecondary">
+                      <td className="py-3 px-4 whitespace-nowrap text-xs text-textSecondary">
                         {isCounterRow && row.moderatorResponseDeadline ? (
                           <div className="space-y-0.5">
-                            <p className={`text-[11px] font-semibold ${overdue ? 'text-[#B42318]' : 'text-text'}`}>
+                            <p className={`text-xs font-semibold ${overdue ? 'text-[#B42318]' : 'text-text'}`}>
                               Hạn phản hồi: {formatDeadlineWithCountdown(row.moderatorResponseDeadline)}
                             </p>
-                            {ts && <p className="text-[11px] text-textSecondary">Gửi lúc: {date(ts)}</p>}
+                            {ts && <p className="text-xs text-textSecondary">Gửi lúc: {date(ts)}</p>}
                           </div>
                         ) : (
                           ts ? date(ts) : '—'
                         )}
                       </td>
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
                         <Link
                           to={`/moderator/inventory/${encodeURIComponent(row.productId)}/re-consign`}
-                          className="inline-flex items-center justify-center rounded-xl bg-[#006B2C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#005523]"
+                          className={getButtonClasses({
+                            variant: 'primary',
+                            size: 'sm',
+                            className: 'whitespace-nowrap',
+                          })}
                         >
                           {status === RECONSIGN_STATUS.COUNTER_OFFERED
                             ? 'Phản hồi trả giá →'
@@ -366,11 +361,26 @@ export default function EndOfTermPage() {
 
       {/* Danh sách sản phẩm */}
       {filteredItems.length > 0 && (
-        <Card>
-          <div className="divide-y divide-neutral">
-            {filteredItems.map((item) => (
-              <EndTermInventoryRow key={item.sku} item={item} sku={sku} change={change} />
-            ))}
+        <Card
+          title="Danh sách sản phẩm cuối kỳ & vô thừa nhận"
+          actions={
+            <span className="text-xs font-semibold text-textSecondary">
+              {filteredItems.length} sản phẩm
+            </span>
+          }
+        >
+          <div className="rounded-xl border border-neutral/80 overflow-hidden bg-white">
+            <div className="hidden md:grid md:grid-cols-[minmax(0,1.7fr)_minmax(185px,1fr)_minmax(0,1.4fr)_minmax(156px,auto)] md:items-center md:gap-4 border-b border-neutral bg-background px-4 py-2.5 text-xs font-semibold text-textSecondary">
+              <span>Sản phẩm</span>
+              <span>Trạng thái</span>
+              <span>Ghi chú / Thời hạn</span>
+              <span className="text-right">Thao tác</span>
+            </div>
+            <div className="divide-y divide-neutral/80">
+              {filteredItems.map((item) => (
+                <EndTermInventoryRow key={item.sku} item={item} sku={sku} change={change} />
+              ))}
+            </div>
           </div>
         </Card>
       )}

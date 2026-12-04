@@ -1100,9 +1100,9 @@ describe('ConsignmentDetailPage component behaviors', () => {
       const user = userEvent.setup();
       render(<EndOfTermPage />, { wrapper: Wrapper });
 
-      // Check header and guidance notice
+      // Check header and ensure redundant guidance block is removed
       expect(screen.getByRole('heading', { name: /Xử lý hàng cuối kỳ & Vô thừa nhận/ })).toBeInTheDocument();
-      expect(screen.getByText(/Hướng dẫn quy trình xử lý cuối kỳ & vô thừa nhận/)).toBeInTheDocument();
+      expect(screen.queryByText(/Hướng dẫn quy trình xử lý cuối kỳ & vô thừa nhận/)).not.toBeInTheDocument();
 
       // Check product list
       expect(await screen.findByText('Q7-AT-009')).toBeInTheDocument();

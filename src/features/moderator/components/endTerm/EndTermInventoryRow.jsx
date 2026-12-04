@@ -17,68 +17,85 @@ export function EndTermInventoryRow({ item, sku, change }) {
         (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false)),
   );
   const takeBackDeadline = item.takeBackDeadline || item.pickupDeadline || null;
+  const isSelected = sku === item.sku;
+  const warehouseNote =
+    item.status === 'WAREHOUSE'
+      ? isCountered
+        ? counterOverdue
+          ? 'Member trả giá (Quá hạn phản hồi)'
+          : 'Member trả giá'
+        : isProposed
+          ? 'Chờ Member xác nhận biên nhận'
+          : item.pricingEligible
+            ? 'Chờ thương lượng giá'
+            : 'Chờ Member chọn phương án'
+      : null;
+  const hasSecondaryInfo = Boolean(
+    warehouseNote || (isPendingTakeBack && takeBackDeadline) || item.deadline || item.status === 'UNCLAIMED',
+  );
+
   return (
     <div
-      key={item.sku}
-      className={`flex flex-wrap justify-between items-center gap-3 py-3.5 transition-colors ${
-        counterOverdue ? 'border-l-4 border-l-[#B42318] bg-[#FEF3F2]/50 px-3 rounded-xl' : sku === item.sku ? 'bg-primary/5 rounded-xl px-3' : ''
+      className={`grid grid-cols-1 gap-2.5 px-4 py-3 transition-colors md:grid-cols-[minmax(0,1.7fr)_minmax(185px,1fr)_minmax(0,1.4fr)_minmax(156px,auto)] md:items-center md:gap-4 ${
+        counterOverdue
+          ? 'border-l-4 border-l-[#B42318] bg-[#FEF3F2]/60'
+          : isSelected
+            ? 'bg-primary/5'
+            : 'hover:bg-[#F6F9F4]/60'
       }`}
     >
-      <div className="space-y-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-mono font-bold text-text">{item.sku}</span>
-          <span className="text-textSecondary">·</span>
-          <span className="font-semibold text-text">{item.name}</span>
-          <Status label={resolveProductStatusLabel(item)}>{productStatusKey(item)}</Status>
-          {item.status === 'WAREHOUSE' && (
-            <span className={`text-xs ${counterOverdue ? 'font-bold text-[#B42318]' : ''}`}>
-              {isCountered
-                ? counterOverdue
-                  ? 'Member trả giá (Quá hạn phản hồi)'
-                  : 'Member trả giá'
-                : isProposed
-                  ? 'Chờ Member xác nhận biên nhận'
-                  : item.pricingEligible
-                    ? 'Chờ thương lượng giá'
-                    : 'Chờ Member chọn phương án'}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-3 text-xs text-textSecondary flex-wrap">
-          {isPendingTakeBack && takeBackDeadline && (
-            <span className="text-[#B54708] font-semibold">
-              Hạn lấy: {formatDeadlineWithCountdown(takeBackDeadline)}
-            </span>
-          )}
-          {item.deadline && (
-            <span>
-              Hạn: <span className="font-medium text-text">{date(item.deadline)}</span>
-            </span>
-          )}
-          {item.status === 'UNCLAIMED' && (
-            <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-              Đã quá hạn xử lý
-            </span>
-          )}
-        </div>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-text leading-snug break-words">{item.name}</p>
+        <p className="mt-0.5 font-mono text-xs text-textSecondary">{item.sku}</p>
       </div>
-      {item.pricingEligible || isProposed || isCountered ? (
-        <Link
-          className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'whitespace-nowrap' })}
-          to={`/moderator/inventory/${encodeURIComponent(item.sku)}/re-consign`}
-        >
-          {isCountered ? 'Phản hồi trả giá →' : isProposed ? 'Theo dõi xác nhận →' : 'Đàm phán giá →'}
-        </Link>
-      ) : (
-        <Button
-          size="sm"
-          variant={sku === item.sku ? 'primary' : 'outline'}
-          className="whitespace-nowrap"
-          onClick={() => change('sku', item.sku)}
-        >
-          {sku === item.sku ? 'Đang mở' : 'Mở xử lý'}
-        </Button>
-      )}
+
+      <div className="flex items-center">
+        <Status label={resolveProductStatusLabel(item)}>{productStatusKey(item)}</Status>
+      </div>
+
+      <div className="flex flex-col items-start gap-1 text-xs text-textSecondary min-w-0">
+        {warehouseNote && (
+          <span className={counterOverdue ? 'font-semibold text-[#B42318]' : 'text-textSecondary'}>
+            {warehouseNote}
+          </span>
+        )}
+        {isPendingTakeBack && takeBackDeadline && (
+          <span className="font-semibold text-[#B54708]">
+            Hạn lấy: {formatDeadlineWithCountdown(takeBackDeadline)}
+          </span>
+        )}
+        {item.deadline && (
+          <span>
+            Hạn: <span className="font-medium text-text">{date(item.deadline)}</span>
+          </span>
+        )}
+        {item.status === 'UNCLAIMED' && (
+          <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+            Đã quá hạn xử lý
+          </span>
+        )}
+        {!hasSecondaryInfo && <span className="hidden md:inline text-textSecondary">—</span>}
+      </div>
+
+      <div className="flex items-center md:justify-end">
+        {item.pricingEligible || isProposed || isCountered ? (
+          <Link
+            className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'whitespace-nowrap' })}
+            to={`/moderator/inventory/${encodeURIComponent(item.sku)}/re-consign`}
+          >
+            {isCountered ? 'Phản hồi trả giá →' : isProposed ? 'Theo dõi xác nhận →' : 'Đàm phán giá →'}
+          </Link>
+        ) : (
+          <Button
+            size="sm"
+            variant={isSelected ? 'primary' : 'outline'}
+            className="whitespace-nowrap"
+            onClick={() => change('sku', item.sku)}
+          >
+            {isSelected ? 'Đang mở' : 'Mở xử lý'}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
