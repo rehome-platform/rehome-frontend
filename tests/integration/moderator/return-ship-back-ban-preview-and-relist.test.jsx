@@ -404,4 +404,57 @@ describe('W36: outcome dialog only offers RELIST', () => {
     expect(resRelist.itemAction).toBe('RELIST');
     expect(payloads).toEqual([{ action: 'RELIST' }]);
   });
+
+  it('U67: resolveValid(degraded) and applyItemAction(DEGRADED) send exact B49 payloads', async () => {
+    const resolvePayloads = [];
+    const itemActionPayloads = [];
+    server.use(
+      http.post(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.RESOLVE_RETURN('ret-u67-1')}`, async ({ request }) => {
+        const body = await request.json();
+        resolvePayloads.push(body);
+        return HttpResponse.json({
+          isSuccess: true,
+          statusCode: 200,
+          result: { id: 'ret-u67-1', status: 'VALID', degraded: true },
+        });
+      }),
+      http.post(`${API_BASE_URL}${API_ENDPOINTS.MODERATOR.RETURN_ITEM_ACTION('ret-u67-2')}`, async ({ request }) => {
+        const body = await request.json();
+        itemActionPayloads.push(body);
+        return HttpResponse.json({
+          isSuccess: true,
+          statusCode: 200,
+          result: { id: 'ret-u67-2', status: 'VALID', itemAction: 'DEGRADED', degraded: true },
+        });
+      }),
+    );
+
+    const photos = ['https://cdn.rehome.vn/dmg1.jpg', 'https://cdn.rehome.vn/dmg2.jpg'];
+    await returnService.resolveValid('ret-u67-1', undefined, {
+      degraded: true,
+      evidenceImageUrls: photos,
+      conditionNote: 'Rách bao bì và gãy khóa',
+    });
+    expect(resolvePayloads).toEqual([
+      {
+        resolution: 'VALID',
+        degraded: true,
+        evidenceImageUrls: photos,
+        conditionNote: 'Rách bao bì và gãy khóa',
+        resolutionNote: 'Rách bao bì và gãy khóa',
+      },
+    ]);
+
+    await returnService.applyItemAction('ret-u67-2', 'DEGRADED', {
+      evidenceImageUrls: photos,
+      conditionNote: 'Phát hiện lỗi sờn rách sau hoàn',
+    });
+    expect(itemActionPayloads).toEqual([
+      {
+        action: 'DEGRADED',
+        evidenceImageUrls: photos,
+        conditionNote: 'Phát hiện lỗi sờn rách sau hoàn',
+      },
+    ]);
+  });
 });

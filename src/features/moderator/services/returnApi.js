@@ -131,6 +131,10 @@ export function needsItemAction(item) {
 export function pendingReturnFromInventory(item) {
   const id = item?.pendingReturnRequestId;
   if (!id) return null;
+  const price = item.currentPrice ?? item.agreedPrice ?? null;
+  const stockInPhotos = Array.isArray(item.photos)
+    ? item.photos.map((p) => (typeof p === 'string' ? p : p?.url || p?.imageUrl)).filter(Boolean)
+    : [];
   return {
     id,
     code: item.orderNo || item.sku || null,
@@ -139,11 +143,24 @@ export function pendingReturnFromInventory(item) {
     status: 'RESOLVED',
     itemAction: null,
     degraded: false,
+    termExpired: Boolean(item.termExpired),
     sku: item.sku || item.id || null,
     productId: item.productId || item.id || item.sku || null,
     itemName: item.name || item.itemName || 'Sản phẩm ký gửi',
     brand: item.brandName || item.brand || null,
     size: item.size || null,
+    currentTerm: item.currentTerm ?? null,
+    daysIntoTerm: item.daysIntoTerm ?? null,
+    termLengthDays: item.termLengthDays ?? null,
+    consignPrice: price,
+    amount: price ?? 0,
+    commissionRate: item.commissionRate ?? null,
+    degradedCompensationRate: item.degradedCompensationRate ?? null,
+    compensationAmount: item.compensationAmount ?? null,
+    halfCompensationAmount: item.halfCompensationAmount ?? null,
+    consignorCode: item.memberCode || item.member?.memberCode || item.consignorCode || null,
+    stockInPhotos,
+    productImage: item.thumbnailUrl || item.photoUrl || stockInPhotos[0] || null,
   };
 }
 
@@ -243,6 +260,7 @@ export function mapReturnItem(raw) {
     currentTerm: raw.currentTerm ?? raw.term ?? null,
     daysIntoTerm: raw.daysIntoTerm ?? raw.daysInTerm ?? null,
     termLengthDays: raw.termLengthDays ?? null,
+    termExpired: Boolean(raw.termExpired),
     commissionRate: raw.commissionRate ?? null,
     degradedCompensationRate: raw.degradedCompensationRate ?? null,
     prevReturns: prevHistory.length > 0 ? `${prevHistory.length} lần` : 'Chưa có vi phạm',
@@ -629,20 +647,32 @@ export const returnService = {
   },
 
   /**
-   * API 88 / F-133: Chốt xử lý hợp lệ (Bước 1: Hoàn tiền người mua; hoặc 1 bước nếu truyền outcome)
+   * API 88 / F-133: Chốt xử lý hợp lệ (Bước 1: Hoàn tiền người mua; hoặc 1 lần kèm degraded + ảnh + mô tả khi hỏng lúc trả về)
    */
   resolveValid: async (retId, outcome, options = {}) => {
-    const fallback = () => returnMockApi.resolveValid(retId, outcome);
+    const fallback = () => returnMockApi.resolveValid(retId, outcome, options);
     if (isFixtureMode) return fallback();
 
+    const isDegraded = options?.degraded === true;
     const payload = {
       resolution: 'VALID',
       resolutionNote:
         options?.resolutionNote ||
-        (outcome === 'DISCARD' ? (options?.discardReason || 'Tiêu huỷ hàng hỏng/giả') : 'Hàng đúng tình trạng, duyệt hoàn tiền'),
+        (isDegraded
+          ? (options?.conditionNote || 'Hàng hỏng khi vận chuyển trả về')
+          : 'Hàng đúng tình trạng, duyệt hoàn tiền'),
     };
     if (outcome) {
       payload.action = outcome;
+    }
+    if (isDegraded) {
+      payload.degraded = true;
+      if (Array.isArray(options?.evidenceImageUrls)) {
+        payload.evidenceImageUrls = options.evidenceImageUrls;
+      }
+      if (options?.conditionNote != null) {
+        payload.conditionNote = options.conditionNote;
+      }
     }
 
     const res = await callBackend(
@@ -657,19 +687,29 @@ export const returnService = {
   },
 
   /**
-   * Bước 2 (TH-04): Chọn phương án xử lý món hàng sau khi đã hoàn tiền cho người mua
+   * Bước 2 (TH-04): Chọn phương án xử lý món hàng sau khi đã hoàn tiền cho người mua (RELIST | DEGRADED)
    */
   applyItemAction: async (retId, outcome, options = {}) => {
-    const fallback = () => returnMockApi.resolveValid(retId, outcome);
+    const fallback = () => returnMockApi.resolveValid(retId, outcome, options);
     if (isFixtureMode) return fallback();
+
+    const data = {
+      action: outcome,
+    };
+    if (outcome === 'DEGRADED') {
+      if (Array.isArray(options?.evidenceImageUrls)) {
+        data.evidenceImageUrls = options.evidenceImageUrls;
+      }
+      if (options?.conditionNote != null) {
+        data.conditionNote = options.conditionNote;
+      }
+    }
 
     const res = await callBackend(
       {
         method: 'post',
         url: API_ENDPOINTS.MODERATOR.RETURN_ITEM_ACTION(retId),
-        data: {
-          action: outcome,
-        },
+        data,
       },
       { signal: options?.signal }
     );
