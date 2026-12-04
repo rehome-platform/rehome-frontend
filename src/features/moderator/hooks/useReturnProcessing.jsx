@@ -21,6 +21,14 @@ export function useReturnProcessing() {
   const cache = useModeratorCache();
   const session = usePhase2();
   const currentUserId = session?.scope?.userId || session?.user?.accountId || session?.user?.id || null;
+  const isItemOwnedByMe = (item) =>
+    Boolean(
+      item?.claimedBy &&
+        (ownsClaim(item, currentUserId) ||
+          ownsClaim(item, session?.user?.accountId) ||
+          ownsClaim(item, session?.user?.id) ||
+          ownsClaim(item, session?.user?.email)),
+    );
   const notify = (type, msg) => {
     if (type === 'success') toast.success(msg);
     else if (type === 'error') toast.error(msg);
@@ -189,7 +197,22 @@ export function useReturnProcessing() {
     await fetchReturns({ force: true, background: true });
   };
 
-  const handleAlreadyClaimedConflict = async (targetId) => {
+  const handleAlreadyClaimedConflict = async (targetId, { fromClaim = false } = {}) => {
+    let latest = null;
+    if (targetId) {
+      try {
+        latest = await returnService.detail(targetId);
+        if (latest) setSelectedItem(latest);
+      } catch {
+        // Keep refreshed list state if detail fetch fails
+      }
+    }
+    if (fromClaim && isItemOwnedByMe(latest)) {
+      notify('info', 'Bạn đã nhận xử lý yêu cầu trả hàng này.');
+      notifyWarehouseChanged(['returns:', 'queue:']);
+      await refreshAfterMutation();
+      return;
+    }
     notify('error', QUEUE_ALREADY_CLAIMED_MESSAGE);
     setIsRejectModalOpen(false);
     setIsOutcomeModalOpen(false);
@@ -197,14 +220,6 @@ export function useReturnProcessing() {
     setMarkLostTarget(null);
     notifyWarehouseChanged(['returns:', 'queue:']);
     await refreshAfterMutation();
-    if (targetId) {
-      try {
-        const latest = await returnService.detail(targetId);
-        if (latest) setSelectedItem(latest);
-      } catch {
-        // Keep refreshed list state if detail fetch fails
-      }
-    }
   };
 
   useEffect(() => {
@@ -684,10 +699,7 @@ export function useReturnProcessing() {
     }
   };
 
-  const isReturnOwnedByMe = Boolean(
-    selectedItem?.claimedBy &&
-    (ownsClaim(selectedItem, currentUserId) || ownsClaim(selectedItem, session?.user?.email)),
-  );
+  const isReturnOwnedByMe = isItemOwnedByMe(selectedItem);
   const isClaimedByOther = Boolean(
     selectedItem?.claimedBy && !isReturnOwnedByMe && !isResolvedStatus(selectedItem?.status),
   );
@@ -696,15 +708,23 @@ export function useReturnProcessing() {
     if (!selectedItem?.queueItemId || claimingReturn || resolvingRef.current) return;
     setClaimingReturn(true);
     try {
-      await queueService.claim(selectedItem.queueItemId);
+      const claimed = await queueService.claim(selectedItem.queueItemId);
       const detail = await returnService.detail(selectedItem.id);
-      setSelectedItem(detail);
+      const nextItem = detail
+        ? {
+            ...detail,
+            queueItemId: detail.queueItemId || selectedItem.queueItemId || claimed?.id || null,
+            claimedBy: detail.claimedBy || claimed?.claimedBy || currentUserId || null,
+            claimedAt: detail.claimedAt || claimed?.claimedAt || null,
+          }
+        : detail;
+      setSelectedItem(nextItem);
       notifyWarehouseChanged(['returns:', 'queue:']);
       notify('success', 'Đã nhận xử lý yêu cầu trả hàng này.');
       await refreshAfterMutation();
     } catch (err) {
       if (isQueueAlreadyClaimedError(err)) {
-        await handleAlreadyClaimedConflict(selectedItem?.id);
+        await handleAlreadyClaimedConflict(selectedItem?.id, { fromClaim: true });
       } else {
         notify('error', err?.message || 'Không thể nhận việc. Vui lòng thử lại.');
       }

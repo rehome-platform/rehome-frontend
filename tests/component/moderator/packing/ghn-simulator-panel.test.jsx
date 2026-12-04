@@ -15,6 +15,7 @@ describe('Khung giả lập GHN (thay Postman khi demo)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     ghnSimulatorService.resetCache();
+    window.sessionStorage.clear();
   });
 
   it('ẩn khi BE chưa bật APP_DEMO_GHN_SIMULATOR', async () => {
@@ -61,7 +62,39 @@ describe('Khung giả lập GHN (thay Postman khi demo)', () => {
     expect(screen.getByRole('status').textContent).toContain('Giao thành công');
   });
 
-  it('vẫn giữ thông báo kết quả sau khi đơn chuyển sang DELIVERED', async () => {
+  it('bấm một bước thì bước đó và các bước trước mờ đi, bước sau vẫn bấm được', async () => {
+    vi.spyOn(ghnSimulatorService, 'isEnabled').mockResolvedValue(true);
+    const simulate = vi.spyOn(ghnSimulatorService, 'simulate')
+      .mockResolvedValue({ ghnStatus: 'delivering', ghnStatusLabel: 'Đang giao đến bạn' });
+
+    render(<GhnSimulatorPanel order={shippingOrder} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Đang giao' }));
+    await screen.findByRole('status');
+
+    expect(screen.getByRole('button', { name: '✓ GHN đã lấy hàng' }).disabled).toBe(true);
+    const delivering = screen.getByRole('button', { name: '✓ Đang giao' });
+    expect(delivering.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Đã giao' }).disabled).toBe(false);
+
+    fireEvent.click(delivering);
+    expect(simulate).toHaveBeenCalledTimes(1);
+  });
+
+  it('tải lại trang vẫn nhớ bước đã bấm của đơn đó', async () => {
+    vi.spyOn(ghnSimulatorService, 'isEnabled').mockResolvedValue(true);
+    vi.spyOn(ghnSimulatorService, 'simulate').mockResolvedValue({ ghnStatus: 'picked', ghnStatusLabel: 'GHN đã lấy hàng' });
+
+    const { unmount } = render(<GhnSimulatorPanel order={shippingOrder} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'GHN đã lấy hàng' }));
+    await screen.findByRole('status');
+    unmount();
+
+    render(<GhnSimulatorPanel order={shippingOrder} />);
+    expect((await screen.findByRole('button', { name: '✓ GHN đã lấy hàng' })).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Đang giao' }).disabled).toBe(false);
+  });
+
+  it('sau khi "Đã giao", đơn chuyển DELIVERED: cả 3 nút vẫn hiện nhưng mờ hết', async () => {
     vi.spyOn(ghnSimulatorService, 'isEnabled').mockResolvedValue(true);
     vi.spyOn(ghnSimulatorService, 'simulate').mockResolvedValue({ ghnStatus: 'delivered', ghnStatusLabel: 'Giao thành công' });
 
@@ -71,7 +104,20 @@ describe('Khung giả lập GHN (thay Postman khi demo)', () => {
 
     rerender(<GhnSimulatorPanel order={{ ...shippingOrder, status: 'DELIVERED' }} />);
     expect(screen.getByRole('status').textContent).toContain('Giao thành công');
-    expect(screen.queryByRole('button', { name: 'Đã giao' })).toBeNull();
+    for (const name of ['✓ GHN đã lấy hàng', '✓ Đang giao', '✓ Đã giao']) {
+      expect(screen.getByRole('button', { name }).disabled).toBe(true);
+    }
+  });
+
+  it('lỗi thì không khoá nút, bấm lại được', async () => {
+    vi.spyOn(ghnSimulatorService, 'isEnabled').mockResolvedValue(true);
+    vi.spyOn(ghnSimulatorService, 'simulate').mockRejectedValue(new Error('Mất kết nối'));
+
+    render(<GhnSimulatorPanel order={shippingOrder} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Đã giao' }));
+    await screen.findByRole('alert');
+
+    expect(screen.getByRole('button', { name: 'Đã giao' }).disabled).toBe(false);
   });
 
   it('hiện lỗi BE trả về', async () => {
