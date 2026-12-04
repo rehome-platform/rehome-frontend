@@ -30,11 +30,57 @@ export function canTransferUnclaimed(product) {
   return Boolean(statusMatch && actionAllowed);
 }
 
+export const UNCLAIMED_REASON = {
+  END_OF_TERM: 'END_OF_TERM',
+  DEGRADED_NO_DECISION: 'DEGRADED_NO_DECISION',
+  INVALID_RETURN_NOT_COLLECTED: 'INVALID_RETURN_NOT_COLLECTED',
+};
+
+const UNCLAIMED_REASON_SET = new Set(Object.values(UNCLAIMED_REASON));
+
+export function normalizeUnclaimedReason(value) {
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().toUpperCase();
+  return UNCLAIMED_REASON_SET.has(normalized) ? normalized : null;
+}
+
+export function normalizeUnclaimedOrderNo(value) {
+  if (value == null) return null;
+  const trimmed = String(value).trim();
+  return trimmed || null;
+}
+
+export function isInvalidReturnUnclaimed(item) {
+  if (!item) return false;
+  return normalizeUnclaimedReason(item.unclaimedReason) === UNCLAIMED_REASON.INVALID_RETURN_NOT_COLLECTED;
+}
+
+export function formatUnclaimedSourceLabel(item) {
+  if (!item || item.status !== 'UNCLAIMED') return null;
+  const reason = normalizeUnclaimedReason(item.unclaimedReason);
+  if (!reason) return null;
+  if (reason === UNCLAIMED_REASON.END_OF_TERM) {
+    return 'Hết kỳ ký gửi, người ký gửi không nhận lại';
+  }
+  if (reason === UNCLAIMED_REASON.DEGRADED_NO_DECISION) {
+    return 'Hàng xuống cấp, người ký gửi không chọn phương án';
+  }
+  if (reason === UNCLAIMED_REASON.INVALID_RETURN_NOT_COLLECTED) {
+    const orderNo = normalizeUnclaimedOrderNo(item.unclaimedOrderNo);
+    return orderNo
+      ? `Hàng trả không hợp lệ, người mua không nhận lại · Đơn ${orderNo}`
+      : 'Hàng trả không hợp lệ, người mua không nhận lại';
+  }
+  return null;
+}
+
 export function normalizeUnclaimedItem(item) {
   if (!item) return null;
   const sku = item.id || item.sku || '';
   const status = item.status || 'UNCLAIMED';
   const { shelfLocation: _sl, shelf: _s, ...rest } = item;
+  const unclaimedReason = normalizeUnclaimedReason(item.unclaimedReason);
+  const unclaimedOrderNo = normalizeUnclaimedOrderNo(item.unclaimedOrderNo);
   return {
     ...rest,
     id: sku,
@@ -43,6 +89,8 @@ export function normalizeUnclaimedItem(item) {
     status,
     decision: item.decision || (status === 'UNCLAIMED' ? 'UNCLAIMED' : null),
     deadline: item.deadline || null,
+    unclaimedReason,
+    unclaimedOrderNo,
     allowedActions: item.allowedActions || (status === 'UNCLAIMED' ? ['TRANSFER'] : []),
   };
 }
@@ -53,7 +101,8 @@ export function filterUnclaimedItems(items = [], keyword = '') {
   return items.filter((it) => {
     const sku = String(it.sku || it.id || '').toLowerCase();
     const name = String(it.name || '').toLowerCase();
-    return sku.includes(term) || name.includes(term);
+    const orderNo = String(it.unclaimedOrderNo || '').toLowerCase();
+    return sku.includes(term) || name.includes(term) || (orderNo && orderNo.includes(term));
   });
 }
 

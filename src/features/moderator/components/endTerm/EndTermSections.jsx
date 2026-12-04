@@ -4,7 +4,11 @@ import { Link } from "react-router-dom";
 import Button from "../../../../components/common/Button.jsx";
 import Modal from "../../../../components/common/Modal.jsx";
 
-import { validMoney } from "../../models/warehouseModel.js";
+import {
+  formatUnclaimedSourceLabel,
+  isInvalidReturnUnclaimed,
+  validMoney,
+} from "../../models/warehouseModel.js";
 import { Field, Status, ResourceState, date, money } from "../WarehouseUi.jsx";
 
 const END_OF_TERM_DECISION_LABELS = {
@@ -176,6 +180,9 @@ export function EndTermTransferPanel({
 }
 
 export function EndTermProductSummary({ data }) {
+  const unclaimedSourceLabel = formatUnclaimedSourceLabel(data);
+  const hideInitialDecision = isInvalidReturnUnclaimed(data);
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-background p-4 rounded-xl border border-neutral">
       <div>
@@ -200,12 +207,18 @@ export function EndTermProductSummary({ data }) {
           <p className="mt-1 text-sm font-medium text-text">{date(data.deadline)}</p>
         </div>
       )}
-      {data.decision && (
+      {data.decision && !hideInitialDecision && (
         <div>
           <p className="text-xs text-textSecondary font-medium">Quyết định ban đầu</p>
           <p className="mt-1 text-sm font-medium text-text">
             {END_OF_TERM_DECISION_LABELS[String(data.decision).trim().toUpperCase()] || data.decision}
           </p>
+        </div>
+      )}
+      {unclaimedSourceLabel && (
+        <div className="md:col-span-2" data-testid="endterm-unclaimed-source">
+          <p className="text-xs text-textSecondary font-medium">Nguồn vô thừa nhận</p>
+          <p className="mt-1 text-sm font-medium text-text">{unclaimedSourceLabel}</p>
         </div>
       )}
     </div>

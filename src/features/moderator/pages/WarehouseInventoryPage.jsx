@@ -14,7 +14,11 @@ import { returnService, pendingReturnFromInventory } from '../services/returnApi
 import { enrichListRows } from '../services/listDetailEnrichment.js';
 import { phase2Contract, isFixtureMode } from '../config/warehouseContract.js';
 import { STATIC_STALE_TIME_MS, useModeratorCache, useResource } from '../hooks/warehouseHooks.jsx';
-import { listItems } from '../models/warehouseModel.js';
+import {
+  formatUnclaimedSourceLabel,
+  isInvalidReturnUnclaimed,
+  listItems,
+} from '../models/warehouseModel.js';
 import { Page, Status, Pager, ResourceState, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
 import { ReturnOutcomeDialog } from '../components/returns/ReturnSections.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -483,6 +487,7 @@ export default function WarehouseInventoryPage() {
                             (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false)),
                       );
                       const takeBackDeadline = item.takeBackDeadline || item.pickupDeadline || null;
+                      const unclaimedSourceLabel = formatUnclaimedSourceLabel(item);
                       const isActionNeeded =
                         item.status === 'WAITING_END_OF_TERM' ||
                         item.status === 'UNCLAIMED' ||
@@ -544,6 +549,16 @@ export default function WarehouseInventoryPage() {
                                 {takeBackDeadline
                                   ? `Hạn lấy: ${formatDeadlineWithCountdown(takeBackDeadline)}`
                                   : 'Khách yêu cầu nhận lại'}
+                              </span>
+                            )}
+                            {unclaimedSourceLabel && (
+                              <span
+                                data-testid="inventory-unclaimed-source-label"
+                                className={`block text-[10px] font-semibold mt-0.5 whitespace-normal max-w-[260px] ${
+                                  isInvalidReturnUnclaimed(item) ? 'text-[#B42318]' : 'text-[#B54708]'
+                                }`}
+                              >
+                                {unclaimedSourceLabel}
                               </span>
                             )}
                           </td>

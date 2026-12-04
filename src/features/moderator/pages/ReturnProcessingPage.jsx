@@ -23,11 +23,11 @@ import { Button, ConfirmDialog, Tooltip } from '../../../components/common/index
 import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
 
 /**
- * Trang Xử Lý Yêu Cầu Trả Hàng & Kiểm Tra Hàng Về Kho
+ * Trang Xử Lý Yêu Cầu Trả Hàng & Kiểm Tra Hàng Về Điểm Ký Gửi
  * Chuẩn hóa 100% theo các wireframe:
  * - TH-01: Hàng đợi yêu cầu trả hàng
  * - TH-02: Chi tiết yêu cầu trả & duyệt form
- * - TH-03: Kiểm tra hàng trả về kho (checklist đối chiếu SKU & ảnh nhập kho)
+ * - TH-03: Kiểm tra hàng trả về điểm ký gửi (checklist đối chiếu SKU & ảnh nhập điểm ký gửi)
  * - TH-04: Xử lý món hàng (Đăng bán lại / Trả người ký gửi / Hàng xuống cấp)
  * - TH-08: Hàng thất lạc & hoàn tiền ví người mua
  * - F-134, F-135: Quy trình hội chẩn 2 Moderator khi nghi hàng giả
@@ -56,6 +56,7 @@ export default function ReturnProcessingPage() {
   const renderReturnClaimBanner = () => {
     if (!model.isSelectedOpen) return null;
     if (!model.selectedItem?.claimedBy && !model.selectedItem?.queueItemId) return null;
+    const canRelease = Boolean(model.isReturnOwnedByMe && model.selectedItem?.queueItemId);
     return (
       <div
         role={model.isClaimedByOther ? 'note' : 'status'}
@@ -72,7 +73,9 @@ export default function ReturnProcessingPage() {
           {model.isClaimedByOther
             ? 'Moderator khác đang phụ trách yêu cầu trả hàng này. Bạn chỉ có thể xem.'
             : model.isReturnOwnedByMe
-              ? 'Bạn đang phụ trách yêu cầu trả hàng này. Nếu bận có thể nhả việc (hệ thống tự nhả sau 48 giờ).'
+              ? (canRelease
+                ? 'Bạn đang phụ trách yêu cầu trả hàng này. Nếu bận có thể nhả việc (hệ thống tự nhả sau 48 giờ).'
+                : 'Bạn đang phụ trách yêu cầu trả hàng này.')
               : 'Chưa có ai nhận xử lý yêu cầu trả hàng này.'}
         </span>
         <div className="flex items-center gap-2">
@@ -86,7 +89,7 @@ export default function ReturnProcessingPage() {
               Nhận việc
             </Button>
           )}
-          {model.isReturnOwnedByMe && (
+          {canRelease && (
             <Button
               type="button"
               size="sm"
@@ -257,7 +260,7 @@ export default function ReturnProcessingPage() {
           </div>
         )}
 
-        {/* VIEW 3: KIỂM TRA HÀNG VỀ KHO (TH-03) */}
+        {/* VIEW 3: KIỂM TRA HÀNG VỀ ĐIỂM KÝ GỬI (TH-03) */}
         {model.viewMode === 'INSPECT' && model.selectedItem && (
           <div className="space-y-4">
             {/* Header TH-03 */}

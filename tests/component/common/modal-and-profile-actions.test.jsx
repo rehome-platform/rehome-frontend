@@ -9,6 +9,7 @@ import { PackingShipmentPanel, PackingScanPanel } from '../../../src/features/mo
 import { PackingWrongItemModal } from '../../../src/features/moderator/components/packing/PackingWrongItemModal.jsx';
 import { ReturnInspectionVerdict } from '../../../src/features/moderator/components/returns/ReturnSections.jsx';
 import { returnService } from '../../../src/features/moderator/services/returnApi.js';
+import { queueService } from '../../../src/features/moderator/services/warehouseApi.js';
 import { VerificationLegalChanges } from '../../../src/features/moderator/components/verification/VerificationSections.jsx';
 import orgVerificationService from '../../../src/features/moderator/services/orgVerificationApi.js';
 
@@ -70,12 +71,12 @@ describe('Track 2: Dead buttons, mock data removal, and modals', () => {
     expect(screen.getAllByText('SKU-WRONG-1').length).toBeGreaterThan(0);
   });
 
-  it('BUG-M2-003 / BUG-M5-007: ReturnInspectionVerdict calls handleReleaseReturn and returnService.release posts to /return-requests/{id}/release', async () => {
+  it('U65: ReturnInspectionVerdict calls handleReleaseReturn only when queueItemId is present and queueService.release posts to /queues/{queueItemId}/release', async () => {
     const handleReleaseReturn = vi.fn();
-    render(
+    const { rerender } = render(
       <ToastProvider>
         <ReturnInspectionVerdict
-          selectedItem={{ id: 'ret-99', isInspectorSelf: true, stockInDate: '01/11/2026' }}
+          selectedItem={{ id: 'ret-99', queueItemId: 'q-ret-99', isInspectorSelf: true, stockInDate: '01/11/2026' }}
           inspectionVerdict=""
           setInspectionVerdict={() => {}}
           invalidReason=""
@@ -91,12 +92,29 @@ describe('Track 2: Dead buttons, mock data removal, and modals', () => {
     fireEvent.click(releaseBtn);
     expect(handleReleaseReturn).toHaveBeenCalledTimes(1);
 
+    rerender(
+      <ToastProvider>
+        <ReturnInspectionVerdict
+          selectedItem={{ id: 'ret-99', queueItemId: null, isInspectorSelf: true, stockInDate: '01/11/2026' }}
+          inspectionVerdict=""
+          setInspectionVerdict={() => {}}
+          invalidReason=""
+          setInvalidReason={() => {}}
+          handleSaveInspection={() => {}}
+          handleReleaseReturn={handleReleaseReturn}
+          releasingReturn={false}
+        />
+      </ToastProvider>
+    );
+    expect(screen.queryByRole('button', { name: /Chuyển cho/i })).not.toBeInTheDocument();
+
+    expect(returnService.release).toBeUndefined();
     const reqSpy = vi.spyOn(baseApi, 'request').mockResolvedValue({ data: { released: true } });
-    await returnService.release('ret-99');
+    await queueService.release('q-ret-99');
     expect(reqSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'post',
-        url: '/return-requests/ret-99/release',
+        url: '/queues/q-ret-99/release',
       })
     );
   });

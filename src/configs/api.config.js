@@ -129,6 +129,9 @@ export const API_ENDPOINTS = {
     UPDATE_PACKING_PHOTOS: (orderId) => `/orders/${moderatorId(orderId)}/pack/photos`,
     CREATE_GHN_SHIPMENT: (orderId) => `/orders/${moderatorId(orderId)}/shipment`,
     HANDOVER_ORDER: (orderId) => `/orders/${moderatorId(orderId)}/handover`,
+    // Giả lập webhook GHN khi demo — BE chỉ mở khi bật APP_DEMO_GHN_SIMULATOR=true (tắt → 404)
+    GHN_SIMULATOR: "/demo/ghn-simulator",
+    GHN_SIMULATOR_ORDER: (orderId) => `/demo/ghn-simulator/orders/${moderatorId(orderId)}`,
 
     // Xử lý hàng trả
     RETURNS: "/return-requests/queue",

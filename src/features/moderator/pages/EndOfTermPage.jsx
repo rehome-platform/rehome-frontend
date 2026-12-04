@@ -19,6 +19,7 @@ import {
   normalizeUnclaimedItem,
   filterUnclaimedItems,
   hasNoEndTermActions,
+  isInvalidReturnUnclaimed,
   ownsClaim,
 } from "../models/warehouseModel.js";
 import { Page, Card, ResourceState, MemberSummary, Pager, date, formatDeadlineWithCountdown, money } from "../components/WarehouseUi.jsx";
@@ -32,8 +33,8 @@ import {
   sortPendingPricingRows,
 } from '../models/reConsignModel.js';
 
-function EndTermDetail({ sku, onClose, onChanged }) {
-  const model = useEndTermDetail({ sku, onClose, onChanged });
+function EndTermDetail({ sku, listItem, onClose, onChanged }) {
+  const model = useEndTermDetail({ sku, listItem, onClose, onChanged });
   return (
     <Card>
       <div className="flex flex-wrap justify-between items-center gap-2 border-b border-neutral pb-3">
@@ -66,14 +67,17 @@ function EndTermDetail({ sku, onClose, onChanged }) {
       )}
 
       {model.data && (() => {
-        const resolvedMember = model.data.member || (
-          (model.data.memberFullName || model.data.memberName || model.data.memberCode)
-            ? {
-                fullName: model.data.memberFullName || model.data.memberName || null,
-                memberCode: model.data.memberCode || null,
-              }
-            : null
-        );
+        const hideConsignorAsOwner = isInvalidReturnUnclaimed(model.data);
+        const resolvedMember = hideConsignorAsOwner
+          ? null
+          : model.data.member || (
+              (model.data.memberFullName || model.data.memberName || model.data.memberCode)
+                ? {
+                    fullName: model.data.memberFullName || model.data.memberName || null,
+                    memberCode: model.data.memberCode || null,
+                  }
+                : null
+            );
         return (
         <div className="space-y-4">
           {resolvedMember && <MemberSummary member={resolvedMember} />}
@@ -180,6 +184,10 @@ export default function EndOfTermPage() {
   const filteredItems = useMemo(
     () => filterUnclaimedItems(normalizedItems, keyword),
     [normalizedItems, keyword],
+  );
+  const selectedListItem = useMemo(
+    () => (sku ? normalizedItems.find((item) => item.sku === sku) || null : null),
+    [normalizedItems, sku],
   );
 
   const change = (key, value) =>
@@ -400,6 +408,7 @@ export default function EndOfTermPage() {
           <EndTermDetail
             key={sku}
             sku={sku}
+            listItem={selectedListItem}
             onClose={() => change('sku', null)}
             onChanged={list.refresh}
           />
