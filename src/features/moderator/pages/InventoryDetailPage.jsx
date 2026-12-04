@@ -97,16 +97,28 @@ export default function InventoryDetailPage() {
   }, []);
 
   const data = product.data;
+  const shouldLookupDecidedDegradedCase = Boolean(
+    data?.id &&
+    data?.status === 'WITHDRAWN' &&
+    data?.pendingTakeBack !== true &&
+    data?.decision !== 'TAKE_BACK' &&
+    !data?.activeWithdrawalStatus
+  );
   const existingCase = useResource(async options => {
     if (data.degradedCaseId) return returnService.getDegradedCase(data.degradedCaseId, options);
-    if (data.degradedCaseId === null) return null;
-    const cases = await inventoryService.degradedCases({}, options);
+    if (data.degradedCaseId === null && !shouldLookupDecidedDegradedCase) return null;
+    const cases = await inventoryService.degradedCases({}, options).catch(() => []);
     return latestDegradedCase(cases, data.id);
-  }, [data?.id, data?.status, data?.degradedCaseId], { enabled: Boolean(data?.id && data.status !== 'ON_SALE') });
-  const activeCase = data?.status === 'ON_SALE' || data?.degradedCaseId === null ? null
+  }, [data?.id, data?.status, data?.degradedCaseId, shouldLookupDecidedDegradedCase], {
+    enabled: Boolean(data?.id && data.status !== 'ON_SALE'),
+  });
+  const activeCase = data?.status === 'ON_SALE'
+    ? null
     : data?.degradedCaseId
       ? [existingCase.data, submittedCase].find(item => item?.id === data.degradedCaseId)
-      : existingCase.data || submittedCase;
+      : (data?.degradedCaseId === null && !shouldLookupDecidedDegradedCase)
+        ? null
+        : existingCase.data || submittedCase;
   const pricing = useResource(options => endTermService.pendingPricing(options), [sku], {
     enabled: Boolean(data && !data.activeWithdrawalStatus && ['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(data.status)),
   });
@@ -189,7 +201,13 @@ export default function InventoryDetailPage() {
             <span aria-hidden="true">←</span>
             <span>Quay lại Quản lý sản phẩm</span>
           </Button>
-          <Button variant="outline" onClick={() => product.refresh()}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              product.refresh();
+              existingCase.refresh?.();
+            }}
+          >
             Tải lại
           </Button>
         </div>
@@ -221,13 +239,19 @@ export default function InventoryDetailPage() {
       {!isForbidden && !isNotFound && <ResourceState resource={product} />}
 
       {data && (() => {
+        const isPendingDegradedPickup = Boolean(
+          data.status === 'WITHDRAWN' &&
+          (data.pendingDegradedPickup === true ||
+            (activeCase && activeCase.decision === 'PARTIAL_WITH_ITEM_BACK' && !activeCase.pickedUpAt))
+        );
         const statusItem = {
           ...data,
+          pendingDegradedPickup: isPendingDegradedPickup,
           warehouseReason:
             data.warehouseReason ||
             (data.activeWithdrawalStatus === 'PENDING_APPROVAL' ? WAREHOUSE_REASON.WITHDRAWAL_PENDING_APPROVAL : undefined) ||
             (data.activeWithdrawalStatus === 'PENDING_PICKUP' ? WAREHOUSE_REASON.WITHDRAWAL_PENDING_PICKUP : undefined) ||
-            (activeCase && !activeCase.choice ? WAREHOUSE_REASON.DEGRADED : undefined) ||
+            (activeCase && !activeCase.choice && !activeCase.decision ? WAREHOUSE_REASON.DEGRADED : undefined) ||
             (canNegotiate ? WAREHOUSE_REASON.NEGOTIATING : undefined) ||
             warehouseReasonOf(data),
         };
@@ -287,6 +311,39 @@ export default function InventoryDetailPage() {
                 to={
                   (data.member?.memberCode || data.memberCode)
                     ? `/moderator/counter?memberCode=${encodeURIComponent(data.member?.memberCode || data.memberCode)}&refId=${encodeURIComponent(data.id || data.sku || sku || '')}`
+                    : '/moderator/counter'
+                }
+              >
+                <Button variant="primary" className="text-xs font-bold py-2 px-4 shadow-sm">
+                  Quầy tiếp nhận →
+                </Button>
+              </Link>
+            </div>
+          )}
+
+          {isPendingDegradedPickup && (
+            <div
+              data-testid="inventory-pending-degraded-pickup-banner"
+              className="rounded-2xl border border-[#FEDF89] bg-[#FFFAEB] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-[#B54708] text-white rounded">
+                    CHỜ KHÁCH ĐẾN NHẬN LẠI
+                  </span>
+                  <h3 className="text-sm font-bold text-[#B54708]">Khách đã chọn nhận lại hàng xuống cấp (đền một phần)</h3>
+                </div>
+                <p className="text-xs text-[#7A2E0E]">
+                  Tiền đền bù một phần đã được cộng vào ví Member, hiện vật chưa bàn giao tại quầy
+                  {(activeCase?.pickupDeadline || data.pickupDeadline)
+                    ? ` · Hạn lấy: ${formatDeadlineWithCountdown(activeCase?.pickupDeadline || data.pickupDeadline)}`
+                    : ''}. Trạng thái chỉ chuyển sang &ldquo;Đã hoàn trả người bán&rdquo; sau khi xác nhận bàn giao tại Quầy tiếp nhận.
+                </p>
+              </div>
+              <Link
+                to={
+                  (data.member?.memberCode || data.memberCode)
+                    ? `/moderator/counter?memberCode=${encodeURIComponent(data.member?.memberCode || data.memberCode)}&refId=${encodeURIComponent(activeCase?.id || data.id || data.sku || sku || '')}`
                     : '/moderator/counter'
                 }
               >

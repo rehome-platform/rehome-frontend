@@ -103,6 +103,13 @@ export const inventoryService = {
         });
         normalized = { ...normalized, items, content: items };
       }
+      if (normalized.items.some(item => item.status === 'WITHDRAWN' && !item.pendingTakeBack && !item.activeWithdrawalStatus)) {
+        const degradedPickupBySku = await pendingDegradedPickupMap(options);
+        if (degradedPickupBySku.size > 0) {
+          const items = normalized.items.map(item => attachPendingDegradedPickup(item, degradedPickupBySku));
+          normalized = { ...normalized, items, content: items };
+        }
+      }
       return enrichInventoryResult(normalized, options);
     } catch (err) {
       if (isFixtureMode && fallback) return fallback();
@@ -335,23 +342,67 @@ function paginateClient(rows, params, normalize = true) {
   return { items, content: items, totalElements: filtered.length, totalPages: Math.ceil(filtered.length / size) };
 }
 
+async function pendingDegradedPickupMap(options) {
+  try {
+    const cases = await inventoryService.degradedCases({ status: 'DECIDED' }, options);
+    const map = new Map();
+    for (const c of Array.isArray(cases) ? cases : []) {
+      if (
+        c?.productId &&
+        String(c.decision || '').trim().toUpperCase() === 'PARTIAL_WITH_ITEM_BACK' &&
+        !c.pickedUpAt &&
+        !c.itemDonated
+      ) {
+        const key = String(c.productId).trim().toUpperCase();
+        if (!map.has(key)) map.set(key, c);
+      }
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
+function attachPendingDegradedPickup(item, degradedPickupBySku) {
+  if (!item || item.status !== 'WITHDRAWN' || item.pendingTakeBack || item.activeWithdrawalStatus) {
+    return item;
+  }
+  const key = String(item.sku || item.id || '').trim().toUpperCase();
+  const degCase = key ? degradedPickupBySku.get(key) : null;
+  if (!degCase) return item;
+  return {
+    ...item,
+    pendingDegradedPickup: true,
+    degradedCaseId: item.degradedCaseId || degCase.id,
+    degradedDecision: 'PARTIAL_WITH_ITEM_BACK',
+    pickedUpAt: null,
+    ...(degCase.pickupDeadline ? { pickupDeadline: degCase.pickupDeadline } : {}),
+  };
+}
+
 function isAwaitingCustomerPickup(item) {
   if (!item) return false;
   if (item.activeWithdrawalStatus === 'PENDING_PICKUP') return true;
   if (item.status === 'WITHDRAWN') {
-    return item.pendingTakeBack === true || (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false);
+    return (
+      item.pendingTakeBack === true ||
+      item.pendingDegradedPickup === true ||
+      (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false)
+    );
   }
   return false;
 }
 
 async function pendingTakeBackRows(options) {
-  const [withdrawn, warehouse] = await Promise.all([
+  const [withdrawn, warehouse, degradedPickupBySku] = await Promise.all([
     allInventory('WITHDRAWN', options),
     allInventory('WAREHOUSE', options),
+    pendingDegradedPickupMap(options),
   ]);
   const seen = new Set();
   const rows = [];
-  for (const item of [...withdrawn, ...warehouse]) {
+  for (const rawItem of [...withdrawn, ...warehouse]) {
+    const item = attachPendingDegradedPickup(rawItem, degradedPickupBySku);
     if (!isAwaitingCustomerPickup(item)) continue;
     const sku = item.id || item.sku;
     if (sku && seen.has(sku)) continue;

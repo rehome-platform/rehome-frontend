@@ -524,6 +524,7 @@ export default function WarehouseInventoryPage() {
                       const isPendingTakeBack = Boolean(
                         item.status === 'WITHDRAWN' &&
                           (item.pendingTakeBack === true ||
+                            item.pendingDegradedPickup === true ||
                             (item.decision === 'TAKE_BACK' && !item.takenBackAt && item.pendingTakeBack !== false)),
                       );
                       const takeBackDeadline = item.takeBackDeadline || item.pickupDeadline || null;
@@ -595,7 +596,9 @@ export default function WarehouseInventoryPage() {
                               <span className="block text-[10px] text-[#B54708] font-semibold mt-0.5">
                                 {takeBackDeadline
                                   ? `Hạn lấy: ${formatDeadlineWithCountdown(takeBackDeadline)}`
-                                  : 'Khách yêu cầu nhận lại'}
+                                  : item.pendingDegradedPickup
+                                    ? 'Khách chọn nhận lại hàng xuống cấp'
+                                    : 'Khách yêu cầu nhận lại'}
                               </span>
                             )}
                             {unclaimedSourceLabel && (

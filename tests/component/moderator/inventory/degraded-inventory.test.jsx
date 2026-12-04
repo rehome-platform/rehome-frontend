@@ -95,3 +95,66 @@ it.each([403, 404, 409])('keeps the proposal open on create error %s', async sta
   expect(await screen.findByRole('alert')).toHaveTextContent(`Create error ${status}`);
   expect(screen.getByRole('button', { name: /Gửi đề xuất cho/ })).toBeInTheDocument();
 });
+
+it('Flow 12: shows "Chờ khách đến nhận lại" (NOT "Đã hoàn trả người bán") for WITHDRAWN degraded PARTIAL_WITH_ITEM_BACK before counter handover, and switches to "Đã hoàn trả người bán" once pickedUpAt is set', async () => {
+  const withdrawnDegradedProduct = {
+    id: 'HCM-AK-000062',
+    sku: 'HCM-AK-000062',
+    name: 'Áo khoác gió Nike xanh đen',
+    status: 'WITHDRAWN',
+    degradedCaseId: null,
+    pendingTakeBack: false,
+    memberCode: 'MB000003',
+    memberFullName: 'Lê Hoàng Cường',
+    currentPrice: 420000,
+    currentTerm: 1,
+    daysIntoTerm: 11,
+    termLengthDays: 30,
+    photos: [],
+    allowedActions: [],
+  };
+  const pendingPickupCase = {
+    id: 'deg-case-62',
+    productId: 'HCM-AK-000062',
+    productName: 'Áo khoác gió Nike xanh đen',
+    status: 'DECIDED',
+    decision: 'PARTIAL_WITH_ITEM_BACK',
+    paidAmount: 189000,
+    compensationAmount: 378000,
+    degradedCompensationRate: 0.5,
+    pickupDeadline: '2026-12-20T10:00:00Z',
+    pickedUpAt: null,
+    photos: [],
+    moderatorNote: 'Hỏng khi vận chuyển trả về',
+  };
+
+  inventoryService.read.mockResolvedValue(withdrawnDegradedProduct);
+  inventoryService.degradedCases.mockResolvedValue([pendingPickupCase]);
+
+  render(
+    <MemoryRouter initialEntries={['/moderator/inventory/HCM-AK-000062']}>
+      <Phase2Provider>
+        <Routes>
+          <Route path="/moderator/inventory/:sku" element={<InventoryDetailPage />} />
+        </Routes>
+      </Phase2Provider>
+    </MemoryRouter>,
+  );
+
+  await screen.findByText('Áo khoác gió Nike xanh đen');
+  expect(await screen.findByTestId('inventory-pending-degraded-pickup-banner')).toBeInTheDocument();
+  expect(screen.getByText('Chờ khách đến nhận lại')).toBeInTheDocument();
+  expect(screen.queryByText(/^Đã hoàn trả người bán$/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Kỳ 1 · ngày 11 \/ 30/)).toBeInTheDocument();
+
+  // After counter handover completes: pickedUpAt is set -> transitions to "Đã hoàn trả người bán"
+  inventoryService.degradedCases.mockResolvedValue([
+    { ...pendingPickupCase, pickedUpAt: '2026-12-04T18:35:00Z' },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
+
+  await waitFor(() => {
+    expect(screen.getByText('Đã hoàn trả người bán')).toBeInTheDocument();
+  });
+  expect(screen.queryByTestId('inventory-pending-degraded-pickup-banner')).not.toBeInTheDocument();
+});
