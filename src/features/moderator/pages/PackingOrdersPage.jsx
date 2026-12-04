@@ -14,6 +14,7 @@ import { usePackingDetail } from '../hooks/usePackingDetail.jsx';
 import { PackingQueueItem } from '../components/packing/PackingQueueItem.jsx';
 import { PackingWrongItemModal } from '../components/packing/PackingWrongItemModal.jsx';
 import { WaybillPrintModal } from '../components/packing/WaybillPrintModal.jsx';
+import { GhnSimulatorPanel } from '../components/packing/GhnSimulatorPanel.jsx';
 import {
   PackingRecipientPanel,
   PackingShipmentPanel,
@@ -144,6 +145,16 @@ export function PackingDetail({ orderId, onChanged }) {
                 handoverLoading={model.handoverLoading}
               />
             )}
+
+            {/* GIẢ LẬP GHN KHI DEMO (chỉ hiện khi BE bật APP_DEMO_GHN_SIMULATOR) */}
+            <GhnSimulatorPanel
+              order={model.order}
+              onSimulated={() => {
+                model.resource.refresh();
+                window.dispatchEvent(new Event('warehouse:changed'));
+              }}
+            />
+
           </div>
 
           {/* CỘT PHẢI: NGƯỜI NHẬN, THANH TOÁN, NHẬT KÝ (DG-02, DG-03) */}
