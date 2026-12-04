@@ -4,6 +4,27 @@ import { GHN_SIMULATOR_STEPS, ghnSimulatorService } from "../../services/ghnSimu
 
 const IN_TRANSIT = ['PACKED', 'SHIPPING'];
 
+// Nhớ bước đã bấm theo từng đơn trong phiên trình duyệt, để tải lại trang vẫn không bấm lại được
+const storageKey = (orderId) => `ghn-simulator:done:${orderId}`;
+
+function readDoneIndex(orderId) {
+  try {
+    const raw = window.sessionStorage.getItem(storageKey(orderId));
+    const value = raw == null ? -1 : Number(raw);
+    return Number.isInteger(value) ? value : -1;
+  } catch {
+    return -1;
+  }
+}
+
+function saveDoneIndex(orderId, index) {
+  try {
+    window.sessionStorage.setItem(storageKey(orderId), String(index));
+  } catch {
+    // sessionStorage bị chặn → chỉ nhớ trong lúc trang còn mở
+  }
+}
+
 /**
  * Khung "Giả lập GHN" cho buổi demo: mỗi nút gửi về BE đúng dữ liệu GHN sẽ gửi qua webhook,
  * nên đơn đổi trạng thái, người mua nhận thông báo và thấy hành trình trên app như khi giao thật.
@@ -15,6 +36,9 @@ export function GhnSimulatorPanel({ order, onSimulated }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const alive = useRef(true);
+  const orderId = order?.id || order?.orderId;
+  // Chỉ số bước cuối cùng đã gửi thành công; bước đó và các bước trước nó bị khoá
+  const [doneIndex, setDoneIndex] = useState(() => (orderId ? readDoneIndex(orderId) : -1));
 
   useEffect(() => {
     alive.current = true;
@@ -24,17 +48,23 @@ export function GhnSimulatorPanel({ order, onSimulated }) {
     return () => { alive.current = false; };
   }, []);
 
-  const orderId = order?.id || order?.orderId;
-  const inTransit = IN_TRANSIT.includes(order?.status);
-  if (!enabled || !orderId || !order?.ghnTrackingCode || (!inTransit && !result)) return null;
+  useEffect(() => {
+    if (orderId) setDoneIndex(readDoneIndex(orderId));
+  }, [orderId]);
 
-  const simulate = async (status) => {
-    if (running) return;
+  const inTransit = IN_TRANSIT.includes(order?.status);
+  const simulatedBefore = doneIndex >= 0 || Boolean(result);
+  if (!enabled || !orderId || !order?.ghnTrackingCode || (!inTransit && !simulatedBefore)) return null;
+
+  const simulate = async (status, index) => {
+    if (running || index <= doneIndex || !inTransit) return;
     setRunning(status);
     setError('');
     try {
       const response = await ghnSimulatorService.simulate(orderId, status);
+      saveDoneIndex(orderId, index);
       if (!alive.current) return;
+      setDoneIndex(index);
       setResult(response);
       onSimulated?.(response);
     } catch (err) {
@@ -60,23 +90,27 @@ export function GhnSimulatorPanel({ order, onSimulated }) {
         <strong className="font-mono">{order.ghnTrackingCode}</strong> giống như GHN gọi về hệ thống.
       </p>
 
-      {inTransit && (
-        <div className="flex flex-wrap gap-2">
-          {GHN_SIMULATOR_STEPS.map((step) => (
+      <div className="flex flex-wrap gap-2">
+        {GHN_SIMULATOR_STEPS.map((step, index) => {
+          // Đơn đã qua bước vận chuyển (vd đã giao) → khoá hết, BE cũng sẽ từ chối
+          const done = index <= doneIndex || !inTransit;
+          return (
             <Button
               key={step.status}
               type="button"
               variant={step.status === 'delivered' ? 'primary' : 'outline'}
               loading={running === step.status}
-              disabled={Boolean(running)}
-              onClick={() => simulate(step.status)}
-              className="text-xs font-bold"
+              disabled={done || Boolean(running)}
+              aria-pressed={done}
+              title={done ? 'Đã gửi trạng thái này' : undefined}
+              onClick={() => simulate(step.status, index)}
+              className={`text-xs font-bold ${done ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              {step.label}
+              {done ? `✓ ${step.label}` : step.label}
             </Button>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
 
       {result && !error && (
         <p role="status" className="text-xs font-semibold text-[#067647] bg-[#ECFDF3] border border-[#ABEFC6] rounded-xl px-3 py-2">
