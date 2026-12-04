@@ -9,6 +9,7 @@ import ReturnProcessingPage from '../../../../src/features/moderator/pages/Retur
 import ViolationReportsPage from '../../../../src/features/moderator/pages/ViolationReportsPage.jsx';
 import { orgVerificationService } from '../../../../src/features/moderator/services/orgVerificationApi.js';
 import { returnService } from '../../../../src/features/moderator/services/returnApi.js';
+import { queueService } from '../../../../src/features/moderator/services/warehouseApi.js';
 import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
 import { violationReportService } from '../../../../src/features/moderator/services/violationReportApi.js';
 
@@ -214,7 +215,7 @@ describe('P0.2a: Moderator approval shortcuts & unsaved Escape guards', () => {
         status: 'APPROVED',
         ghnReturnTrackingCode: 'GHN-123',
       });
-      const releaseSpy = vi.spyOn(returnService, 'release').mockResolvedValue({ ok: true });
+      const releaseSpy = vi.spyOn(queueService, 'release').mockResolvedValue({ ok: true });
       const inspectSpy = vi.spyOn(returnService, 'inspect').mockResolvedValue({ ok: true });
       const resolveValidSpy = vi.spyOn(returnService, 'resolveValid').mockResolvedValue({
         id: 'ret-2',
@@ -289,7 +290,7 @@ describe('P0.2a: Moderator approval shortcuts & unsaved Escape guards', () => {
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Nhả việc' }));
       await waitFor(() => {
-        expect(releaseSpy).toHaveBeenCalledWith('ret-1');
+        expect(releaseSpy).toHaveBeenCalledWith('q-ret-1');
       });
     });
 
@@ -313,6 +314,9 @@ describe('P0.2a: Moderator approval shortcuts & unsaved Escape guards', () => {
 
       // Select INVALID first to verify danger description
       fireEvent.click(screen.getByLabelText(/Không hợp lệ/i));
+      fireEvent.change(screen.getByPlaceholderText(/Rách tem mác/i), {
+        target: { value: 'Rách tem mác và có vết xước mới' },
+      });
       fireEvent.click(screen.getByRole('button', { name: 'Lưu kết luận' }));
 
       let dialog = await screen.findByRole('dialog');

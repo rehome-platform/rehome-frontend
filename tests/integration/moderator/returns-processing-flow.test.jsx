@@ -318,7 +318,7 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/kiểm tra hàng về điểm ký gửi/i)).toBeInTheDocument();
-      expect(screen.getByText(/Đối chiếu hàng về với ảnh nhập kho/i)).toBeInTheDocument();
+      expect(screen.getByText(/Đối chiếu hàng về với ảnh nhập điểm ký gửi/i)).toBeInTheDocument();
     });
 
     // Upload evidence photos (2 to 5 photos required)
@@ -333,7 +333,7 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
 
     // Verify checklist guidance items are rendered (without checkboxes)
     expect(screen.getByText(/Còn nguyên tem Mã hàng hóa trên sản phẩm/i)).toBeInTheDocument();
-    expect(screen.getByText(/Không có hư hỏng mới so với ảnh nhập kho/i)).toBeInTheDocument();
+    expect(screen.getByText(/Không có hư hỏng mới so với ảnh nhập điểm ký gửi/i)).toBeInTheDocument();
     expect(screen.getByText(/Không có dấu vết đã qua sử dụng thêm/i)).toBeInTheDocument();
     expect(screen.getByText(/Đủ phụ kiện đi kèm nếu có/i)).toBeInTheDocument();
 
@@ -638,7 +638,7 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
     const reviewBtn = await screen.findByRole('button', { name: /Duyệt yêu cầu/i });
     fireEvent.click(reviewBtn);
 
-    expect(await screen.findByText(/So với ảnh đóng gói lúc xuất kho/i)).toBeInTheDocument();
+    expect(await screen.findByText(/So với ảnh đóng gói lúc xuất điểm ký gửi/i)).toBeInTheDocument();
     const packingThumb = screen.getByAltText('Ảnh đóng gói 1');
     expect(packingThumb).toHaveAttribute('src', packingUrl);
 
@@ -659,7 +659,7 @@ describe('L-05 Returns Flow (API & UI integration)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Kiểm tra hàng/i }));
 
     expect(await screen.findByText(/Chưa có ảnh đóng gói/i)).toBeInTheDocument();
-    expect(screen.getByAltText('Ảnh nhập kho 1')).toHaveAttribute('src', stockUrl);
+    expect(screen.getByAltText('Ảnh nhập điểm ký gửi 1')).toHaveAttribute('src', stockUrl);
   });
 
   it('BUG-E2E-010: handles GHN sandbox fallback on approve with LOCAL-RT code, handoverDeadline, and fallback badge', async () => {

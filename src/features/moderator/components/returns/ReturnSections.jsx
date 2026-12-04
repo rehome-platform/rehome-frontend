@@ -796,14 +796,16 @@ export function ReturnInspectionVerdict({
               Người mua đang nói tình trạng tệ hơn kết luận bạn viết. Bạn vẫn kết luận được, nhưng nên để người khác xem cho khách quan.
             </div>
           </div>
-          <button
-            type="button"
-            disabled={releasingReturn || !selectedItem?.id}
-            onClick={() => handleReleaseReturn?.()}
-            className="shrink-0 text-xs font-semibold px-3 py-1.5 border border-neutral rounded-xl bg-background hover:bg-neutral/20 text-text transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {releasingReturn ? 'Đang chuyển...' : <>Chuyển cho<br />người khác</>}
-          </button>
+          {Boolean(selectedItem?.queueItemId) && !isClaimedByOther && (
+            <button
+              type="button"
+              disabled={releasingReturn}
+              onClick={() => handleReleaseReturn?.()}
+              className="shrink-0 text-xs font-semibold px-3 py-1.5 border border-neutral rounded-xl bg-background hover:bg-neutral/20 text-text transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {releasingReturn ? 'Đang chuyển...' : <>Chuyển cho<br />người khác</>}
+            </button>
+          )}
         </div>
       )}
 

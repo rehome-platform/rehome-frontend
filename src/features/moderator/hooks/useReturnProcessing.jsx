@@ -699,6 +699,7 @@ export function useReturnProcessing() {
       await queueService.claim(selectedItem.queueItemId);
       const detail = await returnService.detail(selectedItem.id);
       setSelectedItem(detail);
+      notifyWarehouseChanged(['returns:', 'queue:']);
       notify('success', 'Đã nhận xử lý yêu cầu trả hàng này.');
       await refreshAfterMutation();
     } catch (err) {
@@ -713,16 +714,17 @@ export function useReturnProcessing() {
   };
 
   const handleReleaseReturn = async () => {
-    if (!selectedItem?.id || releasingReturn || resolvingRef.current) return;
+    if (!selectedItem?.queueItemId || releasingReturn || resolvingRef.current) return;
     setReleasingReturn(true);
     try {
-      await returnService.release(selectedItem.id);
+      await queueService.release(selectedItem.queueItemId);
+      notifyWarehouseChanged(['returns:', 'queue:']);
       notify('success', 'Đã nhả yêu cầu trả hàng về hàng đợi cho Moderator khác.');
       setViewMode('QUEUE');
       setSelectedItem(null);
       await refreshAfterMutation();
     } catch (err) {
-      notify('error', err?.message || 'Không thể chuyển ca kiểm tra. Vui lòng thử lại.');
+      notify('error', err?.message || 'Không thể nhả yêu cầu trả hàng. Vui lòng thử lại.');
     } finally {
       setReleasingReturn(false);
     }

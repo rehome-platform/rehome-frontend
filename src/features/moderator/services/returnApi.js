@@ -1,7 +1,7 @@
 /**
  * ReHome - Return Processing Domain API Service
  * Wireframe: TH-01, TH-02, TH-03, TH-04, TH-07, TH-08
- * Specialization: Yêu cầu trả hàng & Kiểm tra hàng về kho
+ * Specialization: Yêu cầu trả hàng & Kiểm tra hàng về điểm ký gửi
  */
 import { API_ENDPOINTS } from '../../../configs/api.config.js';
 import { isFixtureMode } from '../config/warehouseContract.js';
@@ -137,6 +137,11 @@ export function mapReturnItem(raw) {
   const isOverdue = typeof raw.isOverdue === 'boolean'
     ? raw.isOverdue
     : Boolean(status === 'PENDING_APPROVAL' && elapsedMinutes != null && elapsedMinutes >= 24 * 60);
+  const rawQueueItemId = raw.queueItemId ?? raw.queueId ?? null;
+  const queueItemId =
+    typeof rawQueueItemId === 'string'
+      ? (rawQueueItemId.trim() || null)
+      : (rawQueueItemId || null);
 
   return {
     id,
@@ -270,8 +275,9 @@ export function mapReturnItem(raw) {
     outcome: raw.itemAction || raw.outcome || null,
     rejectReason: raw.rejectReason || null,
     firstModNote: raw.firstModNote || raw.conditionNote || '',
-    queueItemId: raw.queueItemId || null,
+    queueItemId,
     claimedBy: raw.claimedBy || null,
+    claimedByName: raw.claimedByName || null,
     claimedAt: raw.claimedAt || null,
   };
 }
@@ -514,7 +520,7 @@ export const returnService = {
   },
 
   /**
-   * API 85 / F-132: Kiểm tra hàng về kho (Đối chiếu SKU, tình trạng hàng)
+   * API 85 / F-132: Kiểm tra hàng về điểm ký gửi (Đối chiếu SKU, tình trạng hàng)
    */
   inspect: async (retId, inspectionData = {}, options = {}) => {
     const evidenceImageUrls = inspectionData.evidenceImageUrls;
@@ -591,7 +597,7 @@ export const returnService = {
   },
 
   /**
-   * API 88 / F-133: Chốt xử lý không hợp lệ (Lưu kho 7 ngày chờ khách nhận lại)
+   * API 88 / F-133: Chốt xử lý không hợp lệ (Lưu tại điểm ký gửi 7 ngày chờ khách nhận lại)
    */
   resolveInvalid: async (retId, reason, options = {}) => {
     const fallback = () => returnMockApi.resolveInvalid(retId, reason);
@@ -711,7 +717,7 @@ export const returnService = {
     }
   },
   /**
-   * Lấy link in nhãn GHN chiều người mua -> kho (ghnReturnTrackingCode)
+   * Lấy link in nhãn GHN chiều người mua -> điểm ký gửi (ghnReturnTrackingCode)
    * GET /return-requests/{id}/shipment-label?size=A5|80x80|52x70
    */
   shipmentLabel: async (retId, size = 'A5', options = {}) => {
@@ -741,7 +747,7 @@ export const returnService = {
   },
 
   /**
-   * Lấy link in nhãn GHN cho vận đơn gửi lại hàng trả không hợp lệ (kho -> người mua)
+   * Lấy link in nhãn GHN cho vận đơn gửi lại hàng trả không hợp lệ (điểm ký gửi -> người mua)
    * GET /return-requests/{id}/reshipment-label?size=A5|80x80|52x70
    */
   shipBackLabel: async (retId, size = 'A5', options = {}) => {
@@ -768,23 +774,6 @@ export const returnService = {
       }
       throw err;
     }
-  },
-
-  /**
-   * Nhả / chuyển ca kiểm tra yêu cầu trả hàng cho Moderator khác
-   * POST /return-requests/{id}/release
-   */
-  release: async (retId, options = {}) => {
-    if (isFixtureMode) return { id: retId, released: true };
-
-    const res = await callBackend(
-      {
-        method: 'post',
-        url: `/return-requests/${encodeURIComponent(retId)}/release`,
-      },
-      { signal: options?.signal }
-    );
-    return res?.data || res;
   },
 };
 
