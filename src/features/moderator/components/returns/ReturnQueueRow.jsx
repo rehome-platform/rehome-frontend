@@ -53,6 +53,11 @@ export function ReturnQueueRow({
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89]">
                   Chờ chọn phương án xử lý
                 </span>
+                {r.termExpired && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF0C7] text-[#B54708] border border-[#FEDF89]">
+                    Đã hết kỳ
+                  </span>
+                )}
               </div>
             ) : (() => {
               const meta = resolveReturnResultMeta(r);
@@ -148,7 +153,7 @@ export function ReturnQueueRow({
                   Chọn xử lý món
                 </Button>
               )}
-              {(r.degraded || r.degradedCase) && (
+              {(r.degraded || r.degradedCase || String(r.itemAction || '').trim().toUpperCase() === 'DEGRADED') && (
                 <Button
                   size="sm"
                   variant="outline"

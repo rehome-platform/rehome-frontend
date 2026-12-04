@@ -53,19 +53,35 @@ it.each(['VALID', 'INVALID', 'DEGRADED'])('requires uploaded evidence and preser
   await waitFor(() => expect(result.current.loading).toBe(false));
   await act(async () => { await result.current.handleOpenInspect(item); });
   expect(returnService.detail).toHaveBeenCalledWith(item.id);
-  await act(async () => { result.current.setInspectionVerdict(path === 'INVALID' ? 'INVALID' : 'VALID'); result.current.setInvalidReason('Wrong item'); });
+  await act(async () => {
+    result.current.setInspectionVerdict(path === 'INVALID' ? 'INVALID' : path === 'DEGRADED' ? 'VALID_DEGRADED' : 'VALID');
+    result.current.setInvalidReason('Wrong item');
+    result.current.setDegradedNotes('Damaged');
+  });
   await act(async () => { await result.current.handleSaveInspection(); });
   expect(returnService.inspect).not.toHaveBeenCalled();
+  expect(returnService.resolveValid).not.toHaveBeenCalled();
   await act(async () => { await result.current.uploadEvidence([new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })]); });
   expect(result.current.evidenceError).toMatch(/Upload failed/);
   await act(async () => { await result.current.handleSaveInspection(); });
   expect(returnService.inspect).not.toHaveBeenCalled();
+  expect(returnService.resolveValid).not.toHaveBeenCalled();
   await act(async () => { await result.current.retryEvidence(); });
-  await act(async () => {
-    if (path === 'DEGRADED') await result.current.handleCreateDegradedCase({ notes: 'Damaged' });
-    else await result.current.handleSaveInspection();
-  });
-  expect(returnService.inspect).toHaveBeenCalledWith(item.id, expect.objectContaining({ evidenceImageUrls: ['https://photos.test/a', 'https://photos.test/b'] }));
+  await act(async () => { await result.current.handleSaveInspection(); });
+  if (path === 'DEGRADED') {
+    expect(returnService.inspect).not.toHaveBeenCalled();
+    expect(returnService.resolveValid).toHaveBeenCalledWith(
+      item.id,
+      undefined,
+      expect.objectContaining({
+        degraded: true,
+        conditionNote: 'Damaged',
+        evidenceImageUrls: ['https://photos.test/a', 'https://photos.test/b'],
+      }),
+    );
+  } else {
+    expect(returnService.inspect).toHaveBeenCalledWith(item.id, expect.objectContaining({ evidenceImageUrls: ['https://photos.test/a', 'https://photos.test/b'] }));
+  }
 });
 
 it('opens degradation modal with no fabricated evidence and blocks submission', () => {

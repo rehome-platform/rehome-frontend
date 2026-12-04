@@ -9,6 +9,7 @@ import { Button, ConfirmDialog, Modal, Tooltip, ImageLightbox, ZoomableImage } f
 import { formatCurrencyVND } from "../../../../utils/formatters.js";
 import { date, formatDeadlineWithCountdown, money } from "../WarehouseUi.jsx";
 import returnService from "../../services/returnApi.js";
+import { inventoryService } from "../../services/inventoryApi.js";
 import { ReturnEvidence, ReturnPhotoComparison } from './ReturnEvidence.jsx';
 import { useToast } from "../../../../context/ToastContext.jsx";
 import { TABLE_COLUMN_LABELS } from "../../../../constants/tableColumns.js";
@@ -49,20 +50,43 @@ export function ReturnOutcomeDialog({
   handleConfirmOutcome,
   selectedItem,
   submitting = false,
+  initialOutcome = null,
 }) {
   const [selectedOutcome, setSelectedOutcome] = React.useState(null);
+  const [degradedNote, setDegradedNote] = React.useState('');
+  const [degradedPhotos, setDegradedPhotos] = React.useState([]);
+  const [uploadingPhotos, setUploadingPhotos] = React.useState(false);
+  const [uploadError, setUploadError] = React.useState('');
+  const fileInputRef = React.useRef(null);
+  const uploadLockRef = React.useRef(false);
 
   React.useEffect(() => {
     if (isOutcomeModalOpen) {
-      setSelectedOutcome(null);
+      setSelectedOutcome(initialOutcome || null);
+      setDegradedNote('');
+      setDegradedPhotos([]);
+      setUploadingPhotos(false);
+      setUploadError('');
+      uploadLockRef.current = false;
     }
-  }, [isOutcomeModalOpen]);
+  }, [isOutcomeModalOpen, initialOutcome]);
 
+  const isTermExpired = Boolean(selectedItem?.termExpired);
   const price = selectedItem?.consignPrice ?? selectedItem?.amount ?? selectedItem?.itemPrice ?? null;
   const rawCommission = selectedItem?.commissionRate;
   const commissionRate = rawCommission != null
     ? (Number(rawCommission) <= 1 ? Number((Number(rawCommission) * 100).toPrecision(15)) : Number(rawCommission))
     : null;
+  const rawDegradedRate = selectedItem?.degradedCompensationRate;
+  const degradedRatePercent = rawDegradedRate != null && Number.isFinite(Number(rawDegradedRate))
+    ? (Number(rawDegradedRate) <= 1 ? Number((Number(rawDegradedRate) * 100).toPrecision(15)) : Number(rawDegradedRate))
+    : null;
+  const fullCompensation = selectedItem?.compensationAmount ?? null;
+  const halfCompensation = selectedItem?.halfCompensationAmount ?? (
+    fullCompensation != null && rawDegradedRate != null
+      ? Number(fullCompensation) * Number(rawDegradedRate)
+      : null
+  );
   const currentTerm = selectedItem?.currentTerm ?? selectedItem?.term ?? null;
   const daysInTerm = selectedItem?.daysIntoTerm ?? selectedItem?.daysInTerm ?? null;
   const totalDaysInTerm = selectedItem?.termLengthDays ?? null;
@@ -87,15 +111,80 @@ export function ReturnOutcomeDialog({
 
   const alreadyProcessed = Boolean(selectedItem?.rawStatus === 'VALID' && !needsItemAction(selectedItem));
 
-  const onConfirm = () => {
-    if (!selectedOutcome || submitting || alreadyProcessed) return;
-    handleConfirmOutcome(selectedOutcome);
+  const handleUploadDegradedPhotos = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length || uploadLockRef.current) return;
+    if (degradedPhotos.length + files.length > 5) {
+      setUploadError('Chỉ được tải tối đa 5 ảnh bằng chứng.');
+      return;
+    }
+    uploadLockRef.current = true;
+    setUploadingPhotos(true);
+    setUploadError('');
+    let errMsg = '';
+    try {
+      for (const file of files) {
+        if (!file.type?.startsWith('image/')) {
+          errMsg = 'Vui lòng chọn tệp ảnh.';
+          continue;
+        }
+        try {
+          const result = await inventoryService.upload(file, { folder: 'RETURN_REQUESTS' });
+          if (!result?.url || !/^https?:\/\//i.test(result.url)) {
+            throw new Error('Máy chủ chưa trả về địa chỉ ảnh đã tải lên.');
+          }
+          setDegradedPhotos((prev) => [...prev, result.url]);
+        } catch (err) {
+          errMsg = err?.message || 'Không thể tải ảnh lên.';
+        }
+      }
+      setUploadError(errMsg);
+    } finally {
+      uploadLockRef.current = false;
+      setUploadingPhotos(false);
+    }
   };
+
+  const handleRemoveDegradedPhoto = (idx) => {
+    if (uploadingPhotos || submitting) return;
+    setDegradedPhotos((prev) => prev.filter((_, i) => i !== idx));
+    setUploadError('');
+  };
+
+  const isDegradedValid =
+    !uploadingPhotos &&
+    !uploadError &&
+    degradedPhotos.length >= 2 &&
+    degradedPhotos.length <= 5 &&
+    Boolean(degradedNote.trim());
+
+  const canConfirm =
+    !submitting &&
+    !alreadyProcessed &&
+    (selectedOutcome === 'RELIST' || (selectedOutcome === 'DEGRADED' && isDegradedValid));
+
+  const onConfirm = () => {
+    if (!canConfirm) return;
+    if (selectedOutcome === 'DEGRADED') {
+      handleConfirmOutcome('DEGRADED', {
+        evidenceImageUrls: degradedPhotos,
+        conditionNote: degradedNote.trim(),
+      });
+      return;
+    }
+    handleConfirmOutcome('RELIST');
+  };
+
+  const relistTitle = isTermExpired ? 'Chuyển xử lý cuối kỳ' : 'Đăng bán lại (Đăng bán liền)';
+  const relistDesc = isTermExpired
+    ? 'Món hàng đã hết hạn ký gửi, không thể đăng bán lại trên sàn. Hệ thống sẽ chuyển sang quy trình xử lý cuối kỳ để người ký gửi chọn nhận lại hoặc ký gửi lại.'
+    : 'Món còn tốt, đủ điều kiện lên sàn. Đưa sản phẩm quay lại trạng thái đang bán ngay trên sàn.';
 
   return (
     <Modal
       isOpen={isOutcomeModalOpen}
-      onClose={() => { if (!submitting) setIsOutcomeModalOpen(false); }}
+      onClose={() => { if (!submitting && !uploadingPhotos) setIsOutcomeModalOpen(false); }}
       title="Chọn phương án xử lý món hàng"
       size="xl"
     >
@@ -103,8 +192,15 @@ export function ReturnOutcomeDialog({
         {/* Top Header Badge */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral pb-3">
           <div>
-            <div className="text-sm font-bold text-[#191C19]">
-              {getReturnPrimaryLabel(selectedItem)} · Quyết định xử lý món hàng
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="text-sm font-bold text-[#191C19]">
+                {getReturnPrimaryLabel(selectedItem)} · Quyết định xử lý món hàng
+              </div>
+              {isTermExpired && (
+                <span className="text-[10px] font-extrabold px-2.5 py-0.5 bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89] rounded-full uppercase">
+                  Đã hết kỳ
+                </span>
+              )}
             </div>
             <p className="text-[11px] text-textSecondary mt-0.5">
               Người mua đã được hoàn tiền. Xác nhận phương án xử lý món hàng bên dưới.
@@ -117,7 +213,7 @@ export function ReturnOutcomeDialog({
 
         {/* 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Cột trái (7 cols): phương án xử lý món hàng trả hợp lệ (chỉ Đăng bán lại) */}
+          {/* Cột trái (7 cols): phương án xử lý món hàng trả hợp lệ (chỉ Đăng bán lại / Chuyển xử lý cuối kỳ và Hàng xuống cấp) */}
           <div className="lg:col-span-7 space-y-3">
             <div className="font-bold text-sm text-[#191C19] flex items-center justify-between">
               <span>Món hàng này xử lý thế nào</span>
@@ -127,12 +223,23 @@ export function ReturnOutcomeDialog({
             {[
               {
                 key: 'RELIST',
-                title: 'Đăng bán lại (Đăng bán liền)',
-                desc: 'Món còn tốt, đủ điều kiện lên sàn. Đưa sản phẩm quay lại trạng thái đang bán ngay trên sàn.',
-                activeBox: 'border-[#006B2C] bg-[#F6F9F4] shadow-sm',
-                activeBorder: 'border-[#006B2C]',
-                activeDot: 'bg-[#006B2C]',
-                titleClass: 'text-primary',
+                title: relistTitle,
+                desc: relistDesc,
+                activeBox: isTermExpired
+                  ? 'border-[#B54708] bg-[#FFFAEB] shadow-sm'
+                  : 'border-[#006B2C] bg-[#F6F9F4] shadow-sm',
+                activeBorder: isTermExpired ? 'border-[#B54708]' : 'border-[#006B2C]',
+                activeDot: isTermExpired ? 'bg-[#B54708]' : 'bg-[#006B2C]',
+                titleClass: isTermExpired ? 'text-[#B54708]' : 'text-primary',
+              },
+              {
+                key: 'DEGRADED',
+                title: 'Hàng xuống cấp',
+                desc: 'Phát hiện hư hỏng, không đủ điều kiện bán lại. Tải 2–5 ảnh hiện trạng và mô tả hư hỏng để mở ca đền bù cho người ký gửi.',
+                activeBox: 'border-[#B42318] bg-[#FEF3F2]/60 shadow-sm',
+                activeBorder: 'border-[#B42318]',
+                activeDot: 'bg-[#B42318]',
+                titleClass: 'text-[#B42318]',
               },
             ].map((opt) => {
               const isSelected = selectedOutcome === opt.key;
@@ -158,11 +265,98 @@ export function ReturnOutcomeDialog({
                         {isSelected && <span className={`w-2 h-2 rounded-full ${opt.activeDot}`} />}
                       </span>
                       <div className="flex-1">
-                        <div className={`font-bold text-sm ${opt.titleClass}`}>{opt.title}</div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`font-bold text-sm ${opt.titleClass}`}>{opt.title}</span>
+                          {opt.key === 'RELIST' && isTermExpired && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF0C7] text-[#B54708] border border-[#FEDF89]">
+                              Hết hạn ký gửi
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-textSecondary mt-0.5 leading-relaxed">{opt.desc}</p>
                       </div>
                     </div>
                   </button>
+
+                  {opt.key === 'DEGRADED' && isSelected && (
+                    <div className="mt-3 pt-3 border-t border-[#FECDCA] space-y-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-[#B42318]">
+                            Ảnh hiện trạng hư hỏng (2 đến 5 ảnh) *
+                          </span>
+                          <span className="text-[11px] font-bold text-[#B42318]">
+                            {degradedPhotos.length} / 5 ảnh
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {degradedPhotos.map((url, idx) => (
+                            <div key={`${url}-${idx}`} className="relative w-16 h-16 rounded-lg overflow-hidden border border-red-300 bg-white">
+                              <img src={url} alt={`Ảnh hàng xuống cấp ${idx + 1}`} className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                aria-label={`Xóa ảnh xuống cấp ${idx + 1}`}
+                                disabled={submitting || uploadingPhotos}
+                                onClick={() => handleRemoveDegradedPhoto(idx)}
+                                className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-[10px] font-bold flex items-center justify-center hover:bg-[#D92D20]"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                        {degradedPhotos.length === 1 && (
+                          <p className="text-[10px] text-[#B42318] font-medium">
+                            Cần tải thêm ít nhất 1 ảnh nữa (tối thiểu 2 ảnh, tối đa 5 ảnh).
+                          </p>
+                        )}
+                        {degradedPhotos.length < 5 && (
+                          <div>
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              aria-label="Tải ảnh hàng xuống cấp"
+                              disabled={uploadingPhotos || submitting}
+                              onChange={handleUploadDegradedPhotos}
+                              className="hidden"
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={uploadingPhotos || submitting}
+                              onClick={() => fileInputRef.current?.click()}
+                              className="text-[11px] border-[#FECDCA] text-[#B42318] hover:bg-white"
+                            >
+                              {uploadingPhotos ? 'Đang tải ảnh...' : 'Chọn ảnh hiện trạng (2–5 ảnh)'}
+                            </Button>
+                          </div>
+                        )}
+                        {uploadError && (
+                          <p role="alert" className="text-[11px] text-[#B42318] font-medium">
+                            {uploadError}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1">
+                        <label htmlFor="outcome-degraded-note" className="block font-bold text-[#191C19]">
+                          Mô tả hiện trạng hư hỏng <span className="text-red-600">*</span>
+                        </label>
+                        <textarea
+                          id="outcome-degraded-note"
+                          rows={3}
+                          value={degradedNote}
+                          disabled={submitting}
+                          onChange={(e) => setDegradedNote(e.target.value)}
+                          placeholder="Ví dụ: Phát hiện vết rách ở đường may, sờn vải hoặc hỏng khóa kéo sau khi kiểm tra lại..."
+                          className="w-full p-2.5 rounded-xl border border-[#FECDCA] bg-white text-xs text-[#191C19] focus:outline-none focus:border-[#B42318]"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -196,18 +390,20 @@ export function ReturnOutcomeDialog({
               <div className="p-3 space-y-1.5 text-[11px]">
                 <div className="flex justify-between">
                   <span className="text-textSecondary">Kết luận kiểm tra:</span>
-                  <span className="font-bold text-primary">Hợp lệ, còn tốt</span>
+                  <span className="font-bold text-primary">Hợp lệ</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-textSecondary">Người ký gửi:</span>
                   <span className="font-semibold text-[#191C19]">{consignorCode}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-textSecondary">Kỳ đang dở:</span>
-                  <span className="font-bold text-[#191C19]">
-                    {currentTerm != null
-                      ? `Kỳ ${currentTerm}${daysInTerm != null ? ` · ngày ${daysInTerm}${totalDaysInTerm != null ? ` / ${totalDaysInTerm}` : ''}` : ''}`
-                      : '—'}
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-textSecondary">Kỳ ký gửi:</span>
+                  <span className="font-bold text-[#191C19] text-right">
+                    {isTermExpired
+                      ? 'Đã hết kỳ'
+                      : currentTerm != null
+                        ? `Kỳ ${currentTerm}${daysInTerm != null ? ` · ngày ${daysInTerm}${totalDaysInTerm != null ? ` / ${totalDaysInTerm}` : ''}` : ''}`
+                        : '—'}
                   </span>
                 </div>
               </div>
@@ -219,7 +415,7 @@ export function ReturnOutcomeDialog({
               </div>
             )}
 
-            {selectedOutcome === 'RELIST' && (
+            {selectedOutcome === 'RELIST' && !isTermExpired && (
               <>
                 <div className="border-2 border-[#006B2C] rounded-xl p-3.5 bg-[#F6F9F4] space-y-2">
                   <div className="text-[10px] uppercase font-bold text-[#006B2C] tracking-wider">
@@ -251,6 +447,44 @@ export function ReturnOutcomeDialog({
               </>
             )}
 
+            {selectedOutcome === 'RELIST' && isTermExpired && (
+              <div className="border-2 border-[#B54708] rounded-xl p-3.5 bg-[#FFFAEB] space-y-2">
+                <div className="text-[10px] uppercase font-bold text-[#B54708] tracking-wider">
+                  NẾU CHUYỂN XỬ LÝ CUỐI KỲ
+                </div>
+                <p className="text-[11px] text-[#7A2E0E] leading-relaxed">
+                  Sản phẩm đã hết hạn ký gửi nên không mở bán lại trên sàn. Hệ thống sẽ chuyển món sang quy trình xử lý cuối kỳ để Member chọn nhận lại hoặc ký gửi lại.
+                </p>
+              </div>
+            )}
+
+            {selectedOutcome === 'DEGRADED' && (
+              <div className="border-2 border-[#B42318] rounded-xl p-3.5 bg-[#FEF3F2]/50 space-y-2.5">
+                <div className="text-[10px] uppercase font-bold text-[#B42318] tracking-wider">
+                  NẾU CHUYỂN HÀNG XUỐNG CẤP
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  <div className="p-2.5 rounded-lg border border-[#006B2C] bg-[#E8F5E9]/70 space-y-0.5">
+                    <span className="text-[10px] uppercase font-bold text-[#006B2C]">Phương án 1 · Đền 100%</span>
+                    <p className="text-sm font-extrabold text-[#006B2C]">
+                      {fullCompensation != null ? formatCurrencyVND(fullCompensation) : 'Tính theo biên nhận'}
+                    </p>
+                    <p className="text-[10px] text-[#5f5f5f]">Không lấy lại đồ. Món thuộc ReHome.</p>
+                  </div>
+                  <div className="p-2.5 rounded-lg border border-[#B54708] bg-[#FFFAEB] space-y-0.5">
+                    <span className="text-[10px] uppercase font-bold text-[#B54708]">
+                      Phương án 2 · Đền một phần{degradedRatePercent != null ? ` (${degradedRatePercent}%)` : ''} + Nhận lại
+                    </span>
+                    <p className="text-sm font-extrabold text-[#B54708]">
+                      {halfCompensation != null ? formatCurrencyVND(halfCompensation) : 'Theo tỷ lệ trên biên nhận'}
+                    </p>
+                    <p className="text-[10px] text-[#5B6776]">Member nhận tiền đền theo biên nhận và đến quầy lấy đồ.</p>
+                  </div>
+                </div>
+                <p className="text-[10px] text-[#5B6776] leading-relaxed">{DEGRADED_DECISION_POLICY}</p>
+              </div>
+            )}
+
           </div>
         </div>
 
@@ -259,7 +493,7 @@ export function ReturnOutcomeDialog({
           <Button
             type="button"
             variant="outline"
-            disabled={submitting}
+            disabled={submitting || uploadingPhotos}
             className="rounded-xl border-neutral text-xs px-4 py-2"
             onClick={() => setIsOutcomeModalOpen(false)}
           >
@@ -269,7 +503,7 @@ export function ReturnOutcomeDialog({
             type="button"
             variant="primary"
             loading={submitting}
-            disabled={!selectedOutcome || submitting || alreadyProcessed}
+            disabled={!canConfirm}
             className="text-xs font-bold px-5 py-2 shadow-sm"
             onClick={onConfirm}
           >
@@ -673,7 +907,32 @@ export function ReturnMarkLostDialog({ markLostTarget, onClose, onConfirm, submi
   );
 }
 
-export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, invalidReason, setInvalidReason, disabled = false }) {
+export function ReturnVerdictForm({
+  selectedItem,
+  inspectionVerdict,
+  setInspectionVerdict,
+  invalidReason,
+  setInvalidReason,
+  degradedNotes = '',
+  setDegradedNotes,
+  disabled = false,
+}) {
+  const fullCompensation = selectedItem?.compensationAmount ?? null;
+  const rawDegradedRate = selectedItem?.degradedCompensationRate;
+  const degradedRatePercent =
+    rawDegradedRate != null && Number.isFinite(Number(rawDegradedRate))
+      ? Number(rawDegradedRate) <= 1
+        ? Number((Number(rawDegradedRate) * 100).toPrecision(15))
+        : Number(rawDegradedRate)
+      : null;
+  const halfCompensation =
+    selectedItem?.halfCompensationAmount ??
+    (fullCompensation != null && rawDegradedRate != null
+      ? Number(fullCompensation) * Number(rawDegradedRate)
+      : null);
+  const showCompAmount = (value) =>
+    value == null ? 'Hệ thống tính theo biên nhận' : formatCurrencyVND(value);
+
   return (
     <div className="border border-neutral rounded-2xl p-4 bg-surface space-y-3 text-xs font-sans shadow-sm">
       <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
@@ -692,6 +951,18 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
           />
           <span>Hợp lệ — hoàn tiền cho người mua</span>
         </label>
+        <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#B54708]">
+          <input
+            type="radio"
+            name="verdict"
+            value="VALID_DEGRADED"
+            checked={inspectionVerdict === 'VALID_DEGRADED'}
+            disabled={disabled}
+            onChange={() => setInspectionVerdict('VALID_DEGRADED')}
+            className="text-[#B54708] focus:ring-[#B54708]"
+          />
+          <span>Hợp lệ — hàng hỏng khi vận chuyển trả về</span>
+        </label>
         <label className="flex items-center gap-2 cursor-pointer font-semibold text-text">
           <input
             type="radio"
@@ -705,6 +976,53 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
           <span>Không hợp lệ — không hoàn tiền</span>
         </label>
       </div>
+
+      {inspectionVerdict === 'VALID_DEGRADED' && (
+        <div className="pt-2 space-y-3 border-t border-neutral">
+          <div className="space-y-1.5">
+            <label htmlFor="return-degraded-note" className="block text-[11px] font-semibold text-[#B54708]">
+              Mô tả hiện trạng hư hỏng khi vận chuyển trả về (Bắt buộc): *
+            </label>
+            <textarea
+              id="return-degraded-note"
+              rows="3"
+              value={degradedNotes}
+              disabled={disabled}
+              onChange={(e) => setDegradedNotes?.(e.target.value)}
+              placeholder="Ví dụ: Thùng móp nặng, khoá kéo gãy và có vết rách ở thân sau phát sinh khi vận chuyển trả về..."
+              className="w-full text-xs p-2.5 border border-[#FEDF89] bg-[#FFFAEB]/50 rounded-xl text-text focus:outline-none focus:ring-1 focus:ring-[#B54708]"
+            />
+          </div>
+
+          <div className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB]/60 p-3 space-y-2">
+            <div className="text-[10px] uppercase font-bold text-[#B54708] tracking-wider">
+              Dự kiến 2 mức đền cho người ký gửi (không phải lỗi người ký gửi)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="p-2.5 rounded-xl border border-[#006B2C] bg-[#E8F5E9]/70 space-y-0.5">
+                <span className="text-[10px] uppercase font-bold text-[#006B2C]">Đền 100%</span>
+                <p className="text-sm font-extrabold text-[#006B2C]">{showCompAmount(fullCompensation)}</p>
+                <p className="text-[10px] text-[#5f5f5f] leading-tight">
+                  Không lấy lại đồ. Món thuộc ReHome.
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl border border-[#B54708] bg-white space-y-0.5">
+                <span className="text-[10px] uppercase font-bold text-[#B54708]">
+                  Đền một phần{degradedRatePercent != null ? ` (${degradedRatePercent}%)` : ''} + Nhận lại
+                </span>
+                <p className="text-sm font-extrabold text-[#B54708]">{showCompAmount(halfCompensation)}</p>
+                <p className="text-[10px] text-[#5B6776] leading-tight">
+                  Theo tỷ lệ trên biên nhận và đến quầy lấy lại đồ.
+                </p>
+              </div>
+            </div>
+            <p className="text-[10px] text-[#5B6776] leading-relaxed">
+              Sử dụng 2–5 ảnh bằng chứng kiểm hàng đã tải ở cột trái. {DEGRADED_DECISION_POLICY}
+            </p>
+          </div>
+        </div>
+      )}
+
       {inspectionVerdict === 'INVALID' && (
         <div className="pt-2 space-y-2">
           <label className="block text-[11px] font-semibold text-error">
@@ -721,7 +1039,7 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
         </div>
       )}
       <p className="text-[10px] text-textSecondary">
-        Bắt buộc tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng tại điểm ký gửi cho mọi kết luận; nếu chọn Không hợp lệ cần nhập thêm lý do đối chất.
+        Bắt buộc tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng tại điểm ký gửi cho mọi kết luận; nếu chọn hàng hỏng khi trả về hoặc Không hợp lệ cần nhập thêm mô tả.
       </p>
     </div>
   );
@@ -751,8 +1069,9 @@ export function ReturnInspectionVerdict({
   setInspectionVerdict,
   invalidReason,
   setInvalidReason,
+  degradedNotes = '',
+  setDegradedNotes,
   handleSaveInspection,
-  handleOpenDegradedCase,
   handleReleaseReturn,
   releasingReturn = false,
   savingInspection = false,
@@ -763,11 +1082,13 @@ export function ReturnInspectionVerdict({
   const estimatedRefund = computeEstimatedRefundAmount(selectedItem);
   const needsEvidence = !evidenceReady;
   const needsInvalidReason = inspectionVerdict === 'INVALID' && !String(invalidReason || '').trim();
+  const needsDegradedNotes = inspectionVerdict === 'VALID_DEGRADED' && !String(degradedNotes || '').trim();
   const canSubmitVerdict =
     !isClaimedByOther &&
     Boolean(inspectionVerdict) &&
     !needsEvidence &&
     !needsInvalidReason &&
+    !needsDegradedNotes &&
     !savingInspection;
   const verdictHint = !inspectionVerdict
     ? 'Chọn kết luận mới lưu được'
@@ -775,7 +1096,9 @@ export function ReturnInspectionVerdict({
       ? 'Cần tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng'
       : needsInvalidReason
         ? 'Nhập lý do không hợp lệ mới lưu được'
-        : '';
+        : needsDegradedNotes
+          ? 'Nhập mô tả hư hỏng mới lưu được'
+          : '';
 
   React.useEffect(() => {
     onConfirmVerdictOpenChange?.(confirmVerdictOpen);
@@ -809,31 +1132,15 @@ export function ReturnInspectionVerdict({
         </div>
       )}
 
-      {/* Trường hợp đặc biệt: Hàng xuống cấp (KG-16) */}
-      <div className="rounded-2xl border border-neutral bg-background p-3.5 space-y-2">
-        <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
-          Quy trình phát hiện bất thường
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {handleOpenDegradedCase && (
-            <button
-              type="button"
-              disabled={isClaimedByOther}
-              onClick={handleOpenDegradedCase}
-              className="px-3.5 py-2 rounded-xl border border-secondary bg-[#FFFDF5] text-[#B45309] text-xs font-bold hover:bg-amber-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Báo hàng xuống cấp
-            </button>
-          )}
-        </div>
-      </div>
-    
       {/* Bước 3: Kết luận */}
       <ReturnVerdictForm
+        selectedItem={selectedItem}
         inspectionVerdict={inspectionVerdict}
         setInspectionVerdict={setInspectionVerdict}
         invalidReason={invalidReason}
         setInvalidReason={setInvalidReason}
+        degradedNotes={degradedNotes}
+        setDegradedNotes={setDegradedNotes}
         disabled={isClaimedByOther}
       />
     
@@ -900,12 +1207,14 @@ export function ReturnInspectionVerdict({
           await handleSaveInspection?.();
           setConfirmVerdictOpen(false);
         }}
-        variant={inspectionVerdict === 'VALID' ? 'primary' : 'danger'}
+        variant={inspectionVerdict === 'INVALID' ? 'danger' : 'primary'}
         title="Xác nhận lưu kết luận kiểm tra?"
         description={
           inspectionVerdict === 'VALID'
             ? 'Xác nhận hàng trả hợp lệ và hoàn tiền về ví người mua.'
-            : 'Xác nhận khiếu nại không hợp lệ và khóa kết quả kiểm tra.'
+            : inspectionVerdict === 'VALID_DEGRADED'
+              ? 'Xác nhận hàng trả hợp lệ, hoàn tiền người mua và lập ca hàng xuống cấp (hỏng khi vận chuyển trả về) để đề xuất đền cho người ký gửi.'
+              : 'Xác nhận khiếu nại không hợp lệ và khóa kết quả kiểm tra.'
         }
         confirmLabel="Lưu kết luận"
         loading={savingInspection}
@@ -1475,7 +1784,15 @@ export function ReturnReviewDecision({
         </div>
       )}
       {needsItemAction(selectedItem) && handleOpenOutcomeModal && (
-        <div className="pt-2">
+        <div className="pt-2 space-y-2">
+          {selectedItem?.termExpired && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#FEDF89] bg-[#FFFAEB] px-3 py-2 text-[11px] text-[#B54708]">
+              <span className="px-2 py-0.5 rounded-full bg-[#FEF0C7] border border-[#FEDF89] font-bold text-[10px] uppercase shrink-0">
+                Đã hết kỳ
+              </span>
+              <span>Món đã hết hạn ký gửi — chuyển xử lý cuối kỳ hoặc báo hàng xuống cấp.</span>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => handleOpenOutcomeModal(selectedItem)}
