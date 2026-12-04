@@ -23,22 +23,46 @@ function openPage() {
 }
 async function fillProposal() {
   fireEvent.click(await screen.findByRole('button', { name: /^Hàng xuống cấp$/ }));
+  expect(
+    screen.getByText('Hàng hỏng trong quá trình bảo quản tại điểm ký gửi — ReHome đền, không phải lỗi người ký gửi'),
+  ).toBeInTheDocument();
+  fireEvent.change(screen.getByPlaceholderText(/VD: Sản phẩm/), { target: { value: '  Actual damage  ' } });
+  const fileInput = document.querySelector('input[type=file][accept="image/*"]');
+  fireEvent.change(fileInput, {
+    target: {
+      files: [
+        new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+        new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+      ],
+    },
+  });
+  await waitFor(() => expect(screen.getByRole('button', { name: /Gửi đề xuất cho/ })).toBeEnabled());
+}
+it('blocks submission with only 1 photo and creates with 2-5 photos, notes, and product ID, then refreshes WAREHOUSE status', async () => {
+  openPage();
+  fireEvent.click(await screen.findByRole('button', { name: /^Hàng xuống cấp$/ }));
   fireEvent.change(screen.getByPlaceholderText(/VD: Sản phẩm/), { target: { value: '  Actual damage  ' } });
   const fileInput = document.querySelector('input[type=file][accept="image/*"]');
   fireEvent.change(fileInput, { target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] } });
+  await screen.findByText(/tối thiểu 2 ảnh/i);
+  expect(screen.getByRole('button', { name: /Gửi đề xuất cho/ })).toBeDisabled();
+
+  fireEvent.change(fileInput, { target: { files: [new File(['b'], 'b.jpg', { type: 'image/jpeg' })] } });
   await waitFor(() => expect(screen.getByRole('button', { name: /Gửi đề xuất cho/ })).toBeEnabled());
-}
-it('creates with product ID, uploaded evidence and notes, then refreshes WAREHOUSE status', async () => {
-  openPage();
-  await fillProposal();
   inventoryService.read.mockResolvedValue({ ...product, status: 'WAREHOUSE' });
   fireEvent.click(screen.getByRole('button', { name: /Gửi đề xuất cho/ }));
-  await waitFor(() => expect(returnService.createDegradedCase).toHaveBeenCalledWith({ productId: product.id, notes: 'Actual damage', photos: ['https://photos.test/damage'] }));
+  await waitFor(() =>
+    expect(returnService.createDegradedCase).toHaveBeenCalledWith({
+      productId: product.id,
+      notes: 'Actual damage',
+      photos: ['https://photos.test/damage', 'https://photos.test/damage'],
+    }),
+  );
   await waitFor(() => expect(screen.getAllByText(/tạm ngừng bán/i).length).toBeGreaterThan(0));
   expect(screen.queryByRole('button', { name: /^Hàng xuống cấp$/ })).not.toBeInTheDocument();
 });
-it.each(['WAREHOUSE', 'SOLD', 'UNCLAIMED', 'PLATFORM_OWNED'])('does not open another case for %s products', async status => {
-  inventoryService.read.mockResolvedValue({ ...product, status });
+it.each(['WAREHOUSE', 'SOLD', 'UNCLAIMED', 'PLATFORM_OWNED', 'RETURNED'])('does not open another case for %s products', async status => {
+  inventoryService.read.mockResolvedValue({ ...product, status, pendingReturnRequestId: status === 'RETURNED' ? 'ret-1' : null });
   openPage();
   await screen.findByText('Actual item');
   expect(screen.queryByRole('button', { name: /^Hàng xuống cấp$/ })).not.toBeInTheDocument();

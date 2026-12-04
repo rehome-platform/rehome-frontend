@@ -94,30 +94,30 @@ describe('Task 5: Returned item ("Chờ phân loại hoàn") management in Wareh
       expect(listSpy).toHaveBeenCalledWith(expect.objectContaining({ status: 'RETURNED' }), expect.anything());
     });
 
-    // Pending row shows Chờ phân loại hoàn + Chờ chọn phương án xử lý + Đăng bán lại + Báo xuống cấp, and NOT Tài sản nền tảng
+    // Pending row shows Chờ phân loại hoàn + Chờ chọn phương án xử lý + Đăng bán lại + Hàng xuống cấp, and NOT Tài sản nền tảng
     const pendingRow = (await screen.findByText('Áo khoác dạ trả về')).closest('tr');
     expect(within(pendingRow).getByText('Chờ phân loại hoàn')).toBeInTheDocument();
     expect(within(pendingRow).getByText('Chờ chọn phương án xử lý')).toBeInTheDocument();
     expect(within(pendingRow).queryByText(/Tài sản nền tảng/i)).not.toBeInTheDocument();
-    expect(within(pendingRow).getByRole('link', { name: 'Báo xuống cấp' })).toBeInTheDocument();
+    expect(within(pendingRow).getByRole('button', { name: 'Hàng xuống cấp' })).toBeInTheDocument();
     const relistBtn = within(pendingRow).getByRole('button', { name: 'Đăng bán lại' });
 
-    // Non-pending RETURNED row (LOST) shows "Thất lạc khi hoàn trả" and hides both Đăng bán lại and Báo xuống cấp
+    // Non-pending RETURNED row (LOST) shows "Thất lạc khi hoàn trả" and hides both Đăng bán lại and Hàng xuống cấp
     const lostRow = screen.getByText('Váy trả thất lạc').closest('tr');
     expect(within(lostRow).getByText('Chờ phân loại hoàn')).toBeInTheDocument();
     expect(within(lostRow).getByText('Thất lạc khi hoàn trả')).toBeInTheDocument();
     expect(within(lostRow).queryByText('Chờ chọn phương án xử lý')).not.toBeInTheDocument();
     expect(within(lostRow).queryByRole('button', { name: 'Đăng bán lại' })).not.toBeInTheDocument();
-    expect(within(lostRow).queryByRole('link', { name: 'Báo xuống cấp' })).not.toBeInTheDocument();
+    expect(within(lostRow).queryByRole('button', { name: 'Hàng xuống cấp' })).not.toBeInTheDocument();
 
-    // Legacy RETURNED row with degradedCaseId shows "Đang xử lý xuống cấp" and hides both Đăng bán lại and Báo xuống cấp
+    // Legacy RETURNED row with degradedCaseId shows "Đang xử lý xuống cấp" and hides both Đăng bán lại and Hàng xuống cấp
     const degradedRow = screen.getByText('Áo sơ mi hoàn xuống cấp').closest('tr');
     expect(within(degradedRow).getByText('Chờ phân loại hoàn')).toBeInTheDocument();
     expect(within(degradedRow).getByText('Đang xử lý xuống cấp')).toBeInTheDocument();
     expect(within(degradedRow).queryByRole('button', { name: 'Đăng bán lại' })).not.toBeInTheDocument();
-    expect(within(degradedRow).queryByRole('link', { name: 'Báo xuống cấp' })).not.toBeInTheDocument();
+    expect(within(degradedRow).queryByRole('button', { name: 'Hàng xuống cấp' })).not.toBeInTheDocument();
 
-    // Open relist modal, verify only RELIST is offered (W36), select RELIST, double-click confirm -> single applyItemAction call
+    // Open relist modal, verify RELIST + DEGRADED are offered (no RETURN_TO_SELLER / DISCARD), select RELIST, double-click confirm -> single applyItemAction call
     fireEvent.click(relistBtn);
     await screen.findByText(/Chọn phương án xử lý món hàng/i);
     expect(screen.queryByText(/Hoàn trả cho người ký gửi/i)).not.toBeInTheDocument();
@@ -134,127 +134,163 @@ describe('Task 5: Returned item ("Chờ phân loại hoàn") management in Wareh
     expect(actionSpy).toHaveBeenCalledWith('ret-uuid-01', 'RELIST');
   });
 
-  it('InventoryDetailPage supports Đăng bán lại on RETURNED items with pending return and preserves ownership distinction', async () => {
+  it('WarehouseInventoryPage handles termExpired RETURNED items ("Đã hết kỳ" + "Chuyển xử lý cuối kỳ" calling RELIST) and DEGRADED applyItemAction with 2-5 photos + note', async () => {
+    const expiredReturned = {
+      id: 'RH-RET-EXP',
+      sku: 'RH-RET-EXP',
+      name: 'Áo dạ hết kỳ',
+      status: 'RETURNED',
+      pendingReturnRequestId: 'ret-exp-01',
+      termExpired: true,
+      currentTerm: 3,
+      daysIntoTerm: 31,
+      termLengthDays: 30,
+      currentPrice: 600000,
+    };
+    vi.spyOn(inventoryService, 'list').mockResolvedValue({
+      content: [expiredReturned],
+      items: [expiredReturned],
+      totalElements: 1,
+      totalPages: 1,
+    });
+    vi.spyOn(inventoryService, 'upload').mockImplementation(async (file) => ({
+      url: `https://photos.test/${file.name}`,
+    }));
+    const actionSpy = vi.spyOn(returnService, 'applyItemAction').mockResolvedValue({
+      id: 'ret-exp-01',
+      status: 'VALID',
+      itemAction: 'RELIST',
+    });
+
+    renderWithAuth(<WarehouseInventoryPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chờ phân loại hoàn' }));
+
+    const row = (await screen.findByText('Áo dạ hết kỳ')).closest('tr');
+    expect(within(row).getByText('Đã hết kỳ')).toBeInTheDocument();
+    const endTermBtn = within(row).getByRole('button', { name: 'Chuyển xử lý cuối kỳ' });
+    expect(within(row).getByRole('button', { name: 'Hàng xuống cấp' })).toBeInTheDocument();
+
+    // Clicking "Chuyển xử lý cuối kỳ" opens dialog with explanation and still calls RELIST
+    fireEvent.click(endTermBtn);
+    await screen.findByText(/Món hàng đã hết hạn ký gửi/i);
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByText('Chuyển xử lý cuối kỳ'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận xử lý' }));
+
+    await waitFor(() => expect(actionSpy).toHaveBeenCalledWith('ret-exp-01', 'RELIST'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Clicking "Hàng xuống cấp" opens DEGRADED branch requiring 2-5 photos + note -> calls applyItemAction('DEGRADED', ...)
+    actionSpy.mockClear();
+    const refreshedRow = (await screen.findByText('Áo dạ hết kỳ')).closest('tr');
+    fireEvent.click(within(refreshedRow).getByRole('button', { name: 'Hàng xuống cấp' }));
+    const degDialog = await screen.findByRole('dialog');
+    expect(within(degDialog).getByRole('button', { name: 'Xác nhận xử lý' })).toBeDisabled();
+    const fileInput = within(degDialog).getByLabelText(/Tải ảnh hàng xuống cấp/i);
+    fireEvent.change(fileInput, {
+      target: {
+        files: [
+          new File(['1'], 'd1.jpg', { type: 'image/jpeg' }),
+          new File(['2'], 'd2.jpg', { type: 'image/jpeg' }),
+        ],
+      },
+    });
+    await within(degDialog).findByText('2 / 5 ảnh');
+    fireEvent.change(within(degDialog).getByLabelText(/Mô tả hiện trạng hư hỏng/i), {
+      target: { value: 'Rách tay áo khi kiểm lại' },
+    });
+    fireEvent.click(within(degDialog).getByRole('button', { name: 'Xác nhận xử lý' }));
+
+    await waitFor(() =>
+      expect(actionSpy).toHaveBeenCalledWith('ret-exp-01', 'DEGRADED', {
+        evidenceImageUrls: ['https://photos.test/d1.jpg', 'https://photos.test/d2.jpg'],
+        conditionNote: 'Rách tay áo khi kiểm lại',
+      }),
+    );
+  });
+
+  it('WarehouseInventoryPage DEGRADED tab shows source badges, pickupDeadline, and overdue auto-100% compensation label', async () => {
+    vi.spyOn(inventoryService, 'degradedCases').mockResolvedValue([
+      {
+        id: 'deg-1',
+        productId: 'SKU-DEG-1',
+        productName: 'Túi hỏng trả về',
+        source: 'RETURN_TRANSIT',
+        moderatorNote: 'Gãy khóa khi vận chuyển trả',
+        receivedAt: '2026-12-01T10:00:00Z',
+        decision: 'PARTIAL_WITH_ITEM_BACK',
+        status: 'DECIDED',
+        pickupDeadline: '2026-12-20T10:00:00Z',
+        pickedUpAt: null,
+        currentTerm: 1,
+        daysIntoTerm: 10,
+      },
+      {
+        id: 'deg-2',
+        productId: 'SKU-DEG-2',
+        productName: 'Áo hỏng bảo quản',
+        source: 'STORAGE',
+        moderatorNote: 'Ẩm mốc trong kho',
+        receivedAt: '2026-11-01T10:00:00Z',
+        decision: 'FULL_COMPENSATION',
+        autoDecided: true,
+        status: 'DECIDED',
+        currentTerm: 2,
+        daysIntoTerm: 5,
+      },
+    ]);
+    vi.spyOn(inventoryService, 'list').mockResolvedValue({ content: [], items: [], totalElements: 0, totalPages: 1 });
+
+    renderWithAuth(<WarehouseInventoryPage />, '/moderator/inventory?status=DEGRADED');
+
+    expect(await screen.findByText('Túi hỏng trả về')).toBeInTheDocument();
+    expect(screen.getByText('Hỏng khi trả về')).toBeInTheDocument();
+    expect(screen.getByText(/Hạn nhận hàng:/)).toBeInTheDocument();
+    expect(screen.getByText('Áo hỏng bảo quản')).toBeInTheDocument();
+    expect(screen.getByText('Hỏng khi bảo quản')).toBeInTheDocument();
+    expect(screen.getByText('Quá hạn — đã đền 100%, món thuộc ReHome')).toBeInTheDocument();
+  });
+
+  it('InventoryDetailPage hides "Hàng xuống cấp" on RETURNED items and shows "Xử lý hàng hoàn" linking to return request', async () => {
     const productReturned = {
       id: 'RH-RET-02',
       sku: 'RH-RET-02',
       name: 'Đầm midi lụa',
       status: 'RETURNED',
       pendingReturnRequestId: 'ret-uuid-02',
+      termExpired: true,
       photos: [],
       allowedActions: [],
       currentPrice: 500000,
     };
-    const pendingReturn = {
-      id: 'ret-uuid-02',
-      code: 'YC-RET02',
-      sku: 'RH-RET-02',
-      productId: 'RH-RET-02',
-      itemName: 'Đầm midi lụa',
-      status: 'RESOLVED',
-      rawStatus: 'VALID',
-      itemAction: null,
-      outcome: null,
-      degraded: false,
-      amount: 500000,
-    };
 
-    const readSpy = vi.spyOn(inventoryService, 'read').mockResolvedValue(productReturned);
+    vi.spyOn(inventoryService, 'read').mockResolvedValue(productReturned);
     vi.spyOn(inventoryService, 'degradedCases').mockResolvedValue([]);
-    const actionSpy = vi.spyOn(returnService, 'applyItemAction').mockResolvedValue({
-      id: 'ret-uuid-02',
-      status: 'VALID',
-      itemAction: 'RELIST',
-    });
 
     renderWithAuth(
       <Routes>
         <Route path="/moderator/inventory/:sku" element={<InventoryDetailPage />} />
+        <Route path="/moderator/returns" element={<div data-testid="returns-page-target">Returns Page</div>} />
       </Routes>,
       '/moderator/inventory/RH-RET-02'
     );
 
     await screen.findByText('Đầm midi lụa');
     expect(screen.getAllByText('Chờ phân loại hoàn').length).toBeGreaterThan(0);
+    expect(screen.getByText('Đã hết kỳ')).toBeInTheDocument();
     expect(screen.getByText(/không thuộc sở hữu nền tảng/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Hàng xuống cấp$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Đăng bán lại$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Xem yêu cầu trả hàng/i })).toHaveAttribute(
       'href',
       '/moderator/returns?id=ret-uuid-02'
     );
 
-    // Relist button triggers ReturnOutcomeDialog -> applyItemAction('ret-uuid-02', 'RELIST') -> refreshes to ON_SALE
-    readSpy.mockResolvedValue({ ...productReturned, status: 'ON_SALE' });
-    fireEvent.click(screen.getByRole('button', { name: /^Đăng bán lại$/i }));
-    await screen.findByText(/Chọn phương án xử lý món hàng/i);
-    fireEvent.click(screen.getByText(/Đăng bán lại \(Đăng bán liền\)/i));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận xử lý' }));
-
-    await waitFor(() => {
-      expect(actionSpy).toHaveBeenCalledWith('ret-uuid-02', 'RELIST');
-    });
-    await screen.findByText('Đang bán');
+    fireEvent.click(screen.getByRole('button', { name: 'Xử lý hàng hoàn' }));
+    expect(await screen.findByTestId('returns-page-target')).toBeInTheDocument();
   });
 
-  it('InventoryDetailPage allows opening Hàng xuống cấp on RETURNED items with pendingReturnRequestId: keeps modal on BE 409 and refreshes to WAREHOUSE on BE 200', async () => {
-    const productReturned = {
-      id: 'RH-RET-03',
-      sku: 'RH-RET-03',
-      name: 'Túi xách da',
-      status: 'RETURNED',
-      pendingReturnRequestId: 'ret-uuid-03',
-      photos: [],
-      allowedActions: [],
-      currentPrice: 700000,
-    };
-
-    const readSpy = vi.spyOn(inventoryService, 'read').mockResolvedValue(productReturned);
-    vi.spyOn(inventoryService, 'degradedCases').mockResolvedValue([]);
-    vi.spyOn(inventoryService, 'upload').mockResolvedValue({ url: 'https://photos.test/deg.jpg' });
-    const degradedSpy = vi
-      .spyOn(returnService, 'createDegradedCase')
-      .mockRejectedValueOnce(
-        Object.assign(new Error('Chỉ mở ca xử lý hàng xuống cấp cho sản phẩm đang bán.'), {
-          status: 409,
-          code: 'DEGRADED_ITEM_CASE_PRODUCT_NOT_ON_SALE',
-        })
-      )
-      .mockResolvedValueOnce({ id: 'case-ret-1', productId: 'RH-RET-03', status: 'PENDING_DECISION' });
-
-    renderWithAuth(
-      <Routes>
-        <Route path="/moderator/inventory/:sku" element={<InventoryDetailPage />} />
-      </Routes>,
-      '/moderator/inventory/RH-RET-03'
-    );
-
-    await screen.findByText('Túi xách da');
-    expect(screen.getByRole('button', { name: /^Đăng bán lại$/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /^Hàng xuống cấp$/i }));
-    fireEvent.change(screen.getByPlaceholderText(/VD: Sản phẩm/i), {
-      target: { value: 'Trầy xước khi hoàn hàng' },
-    });
-    const fileInput = document.querySelector('input[type=file][accept="image/*"]');
-    fireEvent.change(fileInput, { target: { files: [new File(['a'], 'deg.jpg', { type: 'image/jpeg' })] } });
-    await waitFor(() => expect(screen.getByRole('button', { name: /Gửi đề xuất cho/i })).toBeEnabled());
-
-    // Attempt 1: backend returns 409 -> modal stays open, surfaces error, no fake frontend status
-    fireEvent.click(screen.getByRole('button', { name: /Gửi đề xuất cho/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Chỉ mở ca xử lý hàng xuống cấp');
-    expect(screen.getByRole('button', { name: /Gửi đề xuất cho/i })).toBeInTheDocument();
-
-    // Attempt 2: backend Option C deployed -> succeeds and refreshes product status to WAREHOUSE
-    readSpy.mockResolvedValue({ ...productReturned, status: 'WAREHOUSE', pendingReturnRequestId: null });
-    fireEvent.click(screen.getByRole('button', { name: /Gửi đề xuất cho/i }));
-    await waitFor(() => {
-      expect(degradedSpy).toHaveBeenCalledTimes(2);
-    });
-    await waitFor(() => {
-      expect(screen.getAllByText(/lưu tại điểm ký gửi, tạm ngừng bán/i).length).toBeGreaterThan(0);
-    });
-  });
-
-  it('InventoryDetailPage hides Đăng bán lại and Hàng xuống cấp on RETURNED items without pendingReturnRequestId (LOST)', async () => {
+  it('InventoryDetailPage hides Xử lý hàng hoàn and Hàng xuống cấp on RETURNED items without pendingReturnRequestId (LOST)', async () => {
     vi.spyOn(inventoryService, 'read').mockResolvedValue({
       id: 'RH-RET-LOST',
       sku: 'RH-RET-LOST',
@@ -277,6 +313,7 @@ describe('Task 5: Returned item ("Chờ phân loại hoàn") management in Wareh
 
     await screen.findByText('Váy trả thất lạc');
     expect(screen.getByText(/Thất lạc khi hoàn trả/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Xử lý hàng hoàn$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Đăng bán lại$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Hàng xuống cấp$/i })).not.toBeInTheDocument();
   });

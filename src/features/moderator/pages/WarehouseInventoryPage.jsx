@@ -1,6 +1,12 @@
 import { WarehouseHistoryTabs } from '../components/WarehouseHistoryTabs.jsx';
 import DegradedCaseDetails from '../components/DegradedCaseDetails.jsx';
-import { degradedCaseLabel, degradedInventoryItem } from '../models/degradedCaseModel.js';
+import {
+  degradedCaseLabel,
+  degradedInventoryItem,
+  degradedSourceLabel,
+  isOverdueAutoCompensated,
+  normalizeDegradedSource,
+} from '../models/degradedCaseModel.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDebouncedSearch } from '../../../hooks/useDebouncedSearch.js';
@@ -136,6 +142,7 @@ export default function WarehouseInventoryPage() {
   const [scanner, setScanner] = useState(false);
   const [degradedModalItem, setDegradedModalItem] = useState(null);
   const [relistTarget, setRelistTarget] = useState(null);
+  const [relistInitialOutcome, setRelistInitialOutcome] = useState(null);
   const [relistSubmitting, setRelistSubmitting] = useState(false);
   const [lightboxState, setLightboxState] = useState(null);
   const relistLock = useRef(false);
@@ -249,16 +256,27 @@ export default function WarehouseInventoryPage() {
     return map;
   }, [items]);
 
-  const handleConfirmRelist = async (outcome) => {
-    if (outcome !== 'RELIST') return;
+  const handleConfirmRelist = async (outcome, extra = {}) => {
+    if (outcome !== 'RELIST' && outcome !== 'DEGRADED') return;
     if (!relistTarget || relistLock.current) return;
     relistLock.current = true;
     setRelistSubmitting(true);
     try {
-      await returnService.applyItemAction(relistTarget.id, outcome);
+      if (outcome === 'DEGRADED') {
+        await returnService.applyItemAction(relistTarget.id, 'DEGRADED', extra);
+      } else {
+        await returnService.applyItemAction(relistTarget.id, 'RELIST');
+      }
       const itemLabel = relistTarget.sku || relistTarget.itemName || '';
-      toast.success(`Đã đăng bán lại sản phẩm ${itemLabel} lên sàn.`);
+      if (outcome === 'DEGRADED') {
+        toast.success(`Đã chuyển sản phẩm ${itemLabel} sang quy trình hàng xuống cấp.`);
+      } else if (relistTarget.termExpired) {
+        toast.success(`Đã chuyển sản phẩm ${itemLabel} sang xử lý cuối kỳ.`);
+      } else {
+        toast.success(`Đã đăng bán lại sản phẩm ${itemLabel} lên sàn.`);
+      }
       setRelistTarget(null);
+      setRelistInitialOutcome(null);
       cache?.invalidate(['inventory:', 'returns:', 'queue:', 'history:']);
       resource.refresh();
     } catch (err) {
@@ -416,6 +434,9 @@ export default function WarehouseInventoryPage() {
                       const rawBrand = item.brandName || item.brand;
                       const cleanBrand = rawBrand && rawBrand.trim().toLowerCase() !== 'rehome' ? rawBrand.trim() : '';
                       const subMeta = [cleanBrand, item.size ? `Size ${item.size}` : ''].filter(Boolean).join(' · ');
+                      const sourceKind = normalizeDegradedSource(item);
+                      const sourceLabel = item.sourceLabel || degradedSourceLabel(item);
+                      const overdueAuto = isOverdueAutoCompensated(item) || item.decisionStatus === 'AUTO_FULL_COMPENSATION';
                       return (
                       <tr key={item.sku || item.id} className="hover:bg-[#FFFDF5] transition-colors">
                         <td className="py-3.5 px-4 w-16">
@@ -425,7 +446,20 @@ export default function WarehouseInventoryPage() {
                           />
                         </td>
                         <td className="py-3.5 px-4">
-                          <p className="font-semibold text-[#191C19]">{item.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="font-semibold text-[#191C19]">{item.name}</p>
+                            {sourceLabel && (
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-semibold ${
+                                  sourceKind === 'RETURN'
+                                    ? 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
+                                    : 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
+                                }`}
+                              >
+                                {sourceLabel}
+                              </span>
+                            )}
+                          </div>
                           {subMeta && (
                             <p className="text-[11px] text-[#717971]">{subMeta}</p>
                           )}
@@ -441,16 +475,22 @@ export default function WarehouseInventoryPage() {
                           </span>
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${item.decisionStatus === 'FULL_COMPENSATION'
-                              ? 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]'
-                              : (item.decisionStatus === 'PARTIAL_COMPENSATION' || item.decisionStatus === 'PARTIAL_WITH_ITEM_BACK')
-                                ? 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
-                                : item.decisionStatus === 'UNCLAIMED'
-                                  ? 'bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]'
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold ${
+                            overdueAuto
+                              ? 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
+                              : item.decisionStatus === 'FULL_COMPENSATION'
+                                ? 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]'
+                                : (item.decisionStatus === 'PARTIAL_COMPENSATION' || item.decisionStatus === 'PARTIAL_WITH_ITEM_BACK')
+                                  ? 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
                                   : 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
-                            }`}>
+                          }`}>
                             {item.decisionStatusLabel || degradedCaseLabel(item)}
                           </span>
+                          {item.decisionStatus === 'PARTIAL_WITH_ITEM_BACK' && !item.pickedUpAt && item.pickupDeadline && (
+                            <span className="block text-[10px] text-[#B54708] font-semibold mt-1">
+                              Hạn nhận hàng: {formatDeadlineWithCountdown(item.pickupDeadline)}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <TableActionButton
@@ -523,9 +563,16 @@ export default function WarehouseInventoryPage() {
                               {productStatusKey(item)}
                             </Status>
                             {pendingReturn && (
-                              <span className="block text-[10px] text-[#B54708] font-semibold mt-0.5">
-                                Chờ chọn phương án xử lý
-                              </span>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                <span className="text-[10px] text-[#B54708] font-semibold">
+                                  Chờ chọn phương án xử lý
+                                </span>
+                                {item.termExpired && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF0C7] text-[#B54708] border border-[#FEDF89]">
+                                    Đã hết kỳ
+                                  </span>
+                                )}
+                              </div>
                             )}
                             {isReturnedWithoutPending && (
                               <span className="block text-[10px] text-[#5B6776] font-semibold mt-0.5">
@@ -575,9 +622,13 @@ export default function WarehouseInventoryPage() {
                                   size="sm"
                                   variant="primary"
                                   className="whitespace-nowrap"
-                                  onClick={() => setRelistTarget(pendingReturn)}
+                                  title={item.termExpired ? 'Món đã hết hạn ký gửi — chuyển sang xử lý cuối kỳ' : undefined}
+                                  onClick={() => {
+                                    setRelistInitialOutcome(null);
+                                    setRelistTarget(pendingReturn);
+                                  }}
                                 >
-                                  Đăng bán lại
+                                  {item.termExpired ? 'Chuyển xử lý cuối kỳ' : 'Đăng bán lại'}
                                 </Button>
                               ) : null}
                               {(item.pricingEligible || ['PROPOSAL_SENT', 'PROPOSED', 'COUNTER_OFFERED'].includes(item.reConsignStatus)) && ['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(item.status) ? (
@@ -592,12 +643,17 @@ export default function WarehouseInventoryPage() {
                                       : 'Đàm phán giá'}
                                 </Link>
                               ) : item.status === 'RETURNED' && pendingReturn ? (
-                                <Link
-                                  to={`/moderator/inventory/${encodeURIComponent(item.sku)}`}
-                                  className={getButtonClasses({ variant: 'danger-outline', size: 'sm', className: 'whitespace-nowrap' })}
+                                <Button
+                                  size="sm"
+                                  variant="danger-outline"
+                                  className="whitespace-nowrap"
+                                  onClick={() => {
+                                    setRelistInitialOutcome('DEGRADED');
+                                    setRelistTarget(pendingReturn);
+                                  }}
                                 >
-                                  Báo xuống cấp
-                                </Link>
+                                  Hàng xuống cấp
+                                </Button>
                               ) : null}
                               <TableActionButton
                                 action="view"
@@ -651,13 +707,17 @@ export default function WarehouseInventoryPage() {
         </Modal>
       )}
 
-      {/* MODAL CHỌN ĐĂNG BÁN LẠI MÓN HÀNG ĐÃ BÀN GIAO */}
+      {/* MODAL CHỌN PHƯƠNG ÁN XỬ LÝ MÓN HÀNG ĐÃ BÀN GIAO */}
       <ReturnOutcomeDialog
         isOutcomeModalOpen={Boolean(relistTarget)}
         setIsOutcomeModalOpen={(open) => {
-          if (!open && !relistLock.current) setRelistTarget(null);
+          if (!open && !relistLock.current) {
+            setRelistTarget(null);
+            setRelistInitialOutcome(null);
+          }
         }}
         selectedItem={relistTarget}
+        initialOutcome={relistInitialOutcome}
         submitting={relistSubmitting}
         handleConfirmOutcome={handleConfirmRelist}
       />
