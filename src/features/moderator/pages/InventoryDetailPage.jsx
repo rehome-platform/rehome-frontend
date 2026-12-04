@@ -543,8 +543,8 @@ export default function InventoryDetailPage() {
 
               {data.photos && data.photos.length > 0 && (
                 <div className="pt-2">
-                  <p className="text-xs font-bold text-[#191C19] mb-2">Ảnh sản phẩm lưu kho</p>
-                  <Photos photos={data.photos} title="Ảnh sản phẩm lưu kho" />
+                  <p className="text-xs font-bold text-[#191C19] mb-2">Ảnh sản phẩm tại điểm ký gửi</p>
+                  <Photos photos={data.photos} title="Ảnh sản phẩm tại điểm ký gửi" />
                 </div>
               )}
             </div>
@@ -580,7 +580,7 @@ export default function InventoryDetailPage() {
 
             {data.status === 'WAREHOUSE' && !data.activeWithdrawalStatus && !isEndOfTermWarehouse && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
-                Sản phẩm đang lưu kho, tạm ngừng bán trong khi chờ xử lý. {activeCase && DEGRADED_DECISION_POLICY}
+                Sản phẩm đang lưu tại điểm ký gửi, tạm ngừng bán trong khi chờ xử lý. {activeCase && DEGRADED_DECISION_POLICY}
               </div>
             )}
 
@@ -753,7 +753,7 @@ export default function InventoryDetailPage() {
                       setDegradedNotes(e.target.value);
                       if (degradedError) setDegradedError('');
                     }}
-                    placeholder="VD: Sản phẩm bị ẩm mốc góc dưới, xước mặt kính hoặc sờn rách trong quá trình lưu kho..."
+                    placeholder="VD: Sản phẩm bị ẩm mốc góc dưới, xước mặt kính hoặc sờn rách trong quá trình lưu tại điểm ký gửi..."
                     className="w-full rounded-xl border border-[#DDE5D9] p-2.5 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none"
                   />
                 </div>

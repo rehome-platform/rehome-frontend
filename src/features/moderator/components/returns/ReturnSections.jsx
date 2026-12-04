@@ -361,14 +361,14 @@ export function DegradedCaseModal({
           </div>
         </div>
 
-        {/* Đối chiếu ảnh xuất kho vs ảnh hư hỏng */}
+        {/* Đối chiếu ảnh xuất điểm ký gửi vs ảnh hư hỏng */}
         <div className="space-y-2">
           <span className="font-bold uppercase tracking-wider text-[10px] text-[#5f5f5f]">
-            1. Đối chiếu ảnh lúc xuất kho vs ảnh hàng về hư hỏng
+            1. Đối chiếu ảnh lúc xuất điểm ký gửi vs ảnh hàng về hư hỏng
           </span>
           <div className="grid grid-cols-2 gap-3">
             <div className="p-2.5 rounded-xl border border-neutral bg-[#fafafa] space-y-1.5">
-              <span className="text-[10px] font-bold text-[#5f5f5f]">Ảnh lúc xuất kho / ban đầu</span>
+              <span className="text-[10px] font-bold text-[#5f5f5f]">Ảnh lúc xuất điểm ký gửi / ban đầu</span>
               {stockPhotos.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                   {stockPhotos.slice(0, 3).map((url, i) => (
@@ -379,22 +379,22 @@ export function DegradedCaseModal({
                         setLightboxState({
                           images: stockPhotos,
                           index: i,
-                          categoryLabel: 'Ảnh lúc xuất kho / ban đầu',
+                          categoryLabel: 'Ảnh lúc xuất điểm ký gửi / ban đầu',
                         })
                       }
                       className="w-16 h-16 rounded-lg overflow-hidden border border-neutral cursor-zoom-in group hover:ring-2 hover:ring-[#006B2C]/40"
-                      title={`Phóng to ảnh xuất kho ${i + 1}`}
+                      title={`Phóng to ảnh xuất điểm ký gửi ${i + 1}`}
                     >
                       <img
                         src={url}
-                        alt="Ảnh xuất kho"
+                        alt="Ảnh xuất điểm ký gửi"
                         className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                       />
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="text-[11px] text-[#717971] italic">Chưa có ảnh xuất kho lưu trữ</p>
+                <p className="text-[11px] text-[#717971] italic">Chưa có ảnh xuất điểm ký gửi lưu trữ</p>
               )}
             </div>
 
@@ -790,7 +790,7 @@ export function ReturnInspectionVerdict({
           <div className="text-xs">
             <div className="font-bold text-text mb-1 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-              <span>Món này do CHÍNH BẠN kiểm định lúc nhập kho {selectedItem.stockInDate}</span>
+              <span>Món này do CHÍNH BẠN kiểm định lúc nhập điểm ký gửi {selectedItem.stockInDate}</span>
             </div>
             <div className="text-[11px] text-textSecondary leading-relaxed">
               Người mua đang nói tình trạng tệ hơn kết luận bạn viết. Bạn vẫn kết luận được, nhưng nên để người khác xem cho khách quan.
@@ -915,7 +915,7 @@ export function ReturnInspectionVerdict({
 export function ReturnInspectionChecklist() {
   const items = [
     'Còn nguyên tem Mã hàng hóa trên sản phẩm',
-    'Không có hư hỏng mới so với ảnh nhập kho',
+    'Không có hư hỏng mới so với ảnh nhập điểm ký gửi',
     'Không có dấu vết đã qua sử dụng thêm',
     'Đủ phụ kiện đi kèm nếu có',
   ];
@@ -960,13 +960,13 @@ export function ReturnInspectionProduct({
         <div>
           <h2 className="text-base font-bold text-text">
             {hasPackingPhotos
-              ? 'Đối chiếu hàng về với ảnh đóng gói lúc xuất kho'
-              : 'Đối chiếu hàng về với ảnh nhập kho'}
+              ? 'Đối chiếu hàng về với ảnh đóng gói lúc xuất điểm ký gửi'
+              : 'Đối chiếu hàng về với ảnh nhập điểm ký gửi'}
           </h2>
           <p className="text-xs text-textSecondary">
             {hasPackingPhotos
-              ? 'Mốc chuẩn là ảnh đóng gói lúc xuất kho, đối chiếu trực tiếp với ảnh người mua trả về.'
-              : 'Chưa có ảnh đóng gói cho đơn này — đối chiếu bằng ảnh nhập kho ban đầu.'}
+              ? 'Mốc chuẩn là ảnh đóng gói lúc xuất điểm ký gửi, đối chiếu trực tiếp với ảnh người mua trả về.'
+              : 'Chưa có ảnh đóng gói cho đơn này — đối chiếu bằng ảnh nhập điểm ký gửi ban đầu.'}
           </p>
         </div>
         {setIsCompareModalOpen && (
