@@ -475,6 +475,8 @@ export default function WarehouseInventoryPage() {
                     {items.map((item) => {
                       const skuKey = String(item.sku || item.id || '').trim().toUpperCase();
                       const pendingReturn = item.status === 'RETURNED' ? pendingReturnBySku.get(skuKey) || null : null;
+                      const isReturnedWithoutPending = item.status === 'RETURNED' && !pendingReturn;
+                      const isReturnedDegraded = Boolean(isReturnedWithoutPending && (item.degradedCaseId || item.degraded));
                       const isPendingTakeBack = Boolean(
                         item.status === 'WITHDRAWN' &&
                           (item.pendingTakeBack === true ||
@@ -518,6 +520,11 @@ export default function WarehouseInventoryPage() {
                             {pendingReturn && (
                               <span className="block text-[10px] text-[#B54708] font-semibold mt-0.5">
                                 Chờ chọn phương án xử lý
+                              </span>
+                            )}
+                            {isReturnedWithoutPending && (
+                              <span className="block text-[10px] text-[#5B6776] font-semibold mt-0.5">
+                                {isReturnedDegraded ? 'Đang xử lý xuống cấp' : 'Thất lạc khi hoàn trả'}
                               </span>
                             )}
                             {item.pricingEligible && item.status === 'WAREHOUSE' && item.reConsignStatus !== 'COUNTER_OFFERED' && (
@@ -569,7 +576,7 @@ export default function WarehouseInventoryPage() {
                                       ? 'Theo dõi xác nhận'
                                       : 'Đàm phán giá'}
                                 </Link>
-                              ) : item.status === 'RETURNED' ? (
+                              ) : item.status === 'RETURNED' && pendingReturn ? (
                                 <Link
                                   to={`/moderator/inventory/${encodeURIComponent(item.sku)}`}
                                   className={getButtonClasses({ variant: 'danger-outline', size: 'sm', className: 'whitespace-nowrap' })}

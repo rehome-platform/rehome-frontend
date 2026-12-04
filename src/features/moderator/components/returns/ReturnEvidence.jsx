@@ -234,7 +234,7 @@ export function ReturnPhotoComparison({
 
   const hasPackingPhotos = safePacking.length > 0;
   const referencePhotos = hasPackingPhotos ? safePacking : safeStock;
-  const referenceCategoryLabel = hasPackingPhotos ? 'Ảnh đóng gói' : 'Ảnh nhập kho ban đầu';
+  const referenceCategoryLabel = hasPackingPhotos ? 'Ảnh đóng gói' : 'Ảnh nhập điểm ký gửi ban đầu';
   const tileGridClass = compact
     ? 'grid grid-cols-2 gap-2.5'
     : 'grid grid-cols-2 sm:grid-cols-2 gap-3';
@@ -256,8 +256,8 @@ export function ReturnPhotoComparison({
           <div className="p-3.5 space-y-2.5 flex-1">
             <p className="text-[11px] text-textSecondary leading-snug">
               {hasPackingPhotos
-                ? 'So với ảnh đóng gói lúc xuất kho'
-                : `Đơn cũ dùng ảnh nhập kho ban đầu (${stockInDate || 'Điểm ký gửi'})`}
+                ? 'So với ảnh đóng gói lúc xuất điểm ký gửi'
+                : `Đơn cũ dùng ảnh nhập điểm ký gửi ban đầu (${stockInDate || 'Điểm ký gửi'})`}
             </p>
             {referencePhotos.length > 0 ? (
               <div className={tileGridClass}>
@@ -273,11 +273,11 @@ export function ReturnPhotoComparison({
                       })
                     }
                     className="relative aspect-[4/3] w-full rounded-xl overflow-hidden border border-neutral bg-[#F8FAF8] group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#006B2C]/40"
-                    title={`Phóng to ${hasPackingPhotos ? `ảnh đóng gói ${index + 1}` : `ảnh nhập kho ${index + 1}`}`}
+                    title={`Phóng to ${hasPackingPhotos ? `ảnh đóng gói ${index + 1}` : `ảnh nhập điểm ký gửi ${index + 1}`}`}
                   >
                     <img
                       src={src}
-                      alt={hasPackingPhotos ? `Ảnh đóng gói ${index + 1}` : `Ảnh nhập kho ${index + 1}`}
+                      alt={hasPackingPhotos ? `Ảnh đóng gói ${index + 1}` : `Ảnh nhập điểm ký gửi ${index + 1}`}
                       className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                     />
                     <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
@@ -288,7 +288,7 @@ export function ReturnPhotoComparison({
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-neutral bg-[#F8FAF8] p-4 text-center text-xs text-[#717971]">
-                Chưa có ảnh đóng gói / chưa có ảnh nhập kho
+                Chưa có ảnh đóng gói / chưa có ảnh nhập điểm ký gửi
               </div>
             )}
           </div>
@@ -348,7 +348,7 @@ export function ReturnPhotoComparison({
       {hasPackingPhotos && safeStock.length > 0 && (
         <div className="rounded-xl border border-neutral bg-background/60 p-3 space-y-2">
           <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
-            Tham khảo thêm · Ảnh nhập kho ban đầu
+            Tham khảo thêm · Ảnh nhập điểm ký gửi ban đầu
           </div>
           <div className="flex flex-wrap gap-2">
             {safeStock.map((src, index) => (
@@ -359,15 +359,15 @@ export function ReturnPhotoComparison({
                   setLightboxState({
                     images: safeStock,
                     index,
-                    categoryLabel: 'Ảnh nhập kho ban đầu',
+                    categoryLabel: 'Ảnh nhập điểm ký gửi ban đầu',
                   })
                 }
                 className="w-16 h-16 rounded-lg overflow-hidden border border-neutral bg-white cursor-pointer hover:ring-2 hover:ring-[#006B2C]/30"
-                title={`Phóng to ảnh nhập kho ${index + 1}`}
+                title={`Phóng to ảnh nhập điểm ký gửi ${index + 1}`}
               >
                 <img
                   src={src}
-                  alt={`Ảnh nhập kho ${index + 1}`}
+                  alt={`Ảnh nhập điểm ký gửi ${index + 1}`}
                   className="w-full h-full object-cover"
                 />
               </button>

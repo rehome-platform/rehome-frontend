@@ -116,7 +116,11 @@ export default function InventoryDetailPage() {
   );
   const pricingRequest = pricingForProduct(pricing.data || [], data?.id || sku);
   const canNegotiate = Boolean(pricingRequest?.decisionId && ['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(data?.status));
-  const canReportDegraded = Boolean(['ON_SALE', 'RETURNED'].includes(data?.status) && !submittedCase && !activeCase);
+  const canReportDegraded = Boolean(
+    (data?.status === 'ON_SALE' || (data?.status === 'RETURNED' && Boolean(pendingReturnData))) &&
+    !submittedCase &&
+    !activeCase
+  );
 
   const handleCopySku = () => {
     if (!sku) return;
@@ -131,7 +135,7 @@ export default function InventoryDetailPage() {
   const [degradedError, setDegradedError] = useState('');
 
   const handleSendDegradedProposal = async () => {
-    if (degradedLock.current || degradedUploadPending || !['ON_SALE', 'RETURNED'].includes(data?.status) || submittedCase || !data?.id) return;
+    if (degradedLock.current || degradedUploadPending || !canReportDegraded || !data?.id) return;
     setDegradedError('');
     if (!degradedNotes.trim()) {
       const msg = 'Vui lòng nhập mô tả chi tiết hư hỏng hoặc nguyên nhân xuống cấp.';
@@ -539,8 +543,8 @@ export default function InventoryDetailPage() {
 
               {data.photos && data.photos.length > 0 && (
                 <div className="pt-2">
-                  <p className="text-xs font-bold text-[#191C19] mb-2">Ảnh sản phẩm lưu kho</p>
-                  <Photos photos={data.photos} title="Ảnh sản phẩm lưu kho" />
+                  <p className="text-xs font-bold text-[#191C19] mb-2">Ảnh sản phẩm tại điểm ký gửi</p>
+                  <Photos photos={data.photos} title="Ảnh sản phẩm tại điểm ký gửi" />
                 </div>
               )}
             </div>
@@ -549,7 +553,11 @@ export default function InventoryDetailPage() {
               <div className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 text-xs space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-[#B54708]">
-                    Hàng đã bàn giao về điểm ký gửi (chưa mở bán lại · không thuộc sở hữu nền tảng)
+                    {pendingReturn.data
+                      ? 'Hàng đã bàn giao về điểm ký gửi (chưa mở bán lại · không thuộc sở hữu nền tảng)'
+                      : activeCase || data.degradedCaseId
+                        ? 'Đang xử lý xuống cấp tại điểm ký gửi'
+                        : 'Thất lạc khi hoàn trả (đã hoàn tiền cho người mua)'}
                   </span>
                   {pendingReturn.data && (
                     <Link
@@ -563,14 +571,16 @@ export default function InventoryDetailPage() {
                 <p className="text-[#414942] leading-relaxed">
                   {pendingReturn.data
                     ? 'Người mua đã được hoàn tiền · Món hàng đang chờ chọn phương án xử lý (Đăng bán lại) hoặc báo hàng xuống cấp nếu phát hiện hư hỏng.'
-                    : 'Sản phẩm đang ở trạng thái Đã bàn giao tại điểm ký gửi. Nếu phát hiện hư hỏng thực tế, bạn có thể lập biên bản hàng xuống cấp.'}
+                    : activeCase || data.degradedCaseId
+                      ? 'Sản phẩm đã có biên bản hàng xuống cấp đang được xử lý đền bù với người ký gửi.'
+                      : 'Đơn hoàn trả đã được ghi nhận thất lạc và hoàn tiền cho người mua. Không có hiện vật tại điểm ký gửi để đăng bán lại hoặc báo hàng xuống cấp.'}
                 </p>
               </div>
             )}
 
             {data.status === 'WAREHOUSE' && !data.activeWithdrawalStatus && !isEndOfTermWarehouse && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
-                Sản phẩm đang lưu kho, tạm ngừng bán trong khi chờ xử lý. {activeCase && DEGRADED_DECISION_POLICY}
+                Sản phẩm đang lưu tại điểm ký gửi, tạm ngừng bán trong khi chờ xử lý. {activeCase && DEGRADED_DECISION_POLICY}
               </div>
             )}
 
@@ -743,7 +753,7 @@ export default function InventoryDetailPage() {
                       setDegradedNotes(e.target.value);
                       if (degradedError) setDegradedError('');
                     }}
-                    placeholder="VD: Sản phẩm bị ẩm mốc góc dưới, xước mặt kính hoặc sờn rách trong quá trình lưu kho..."
+                    placeholder="VD: Sản phẩm bị ẩm mốc góc dưới, xước mặt kính hoặc sờn rách trong quá trình lưu tại điểm ký gửi..."
                     className="w-full rounded-xl border border-[#DDE5D9] p-2.5 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none"
                   />
                 </div>

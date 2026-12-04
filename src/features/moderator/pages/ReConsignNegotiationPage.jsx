@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, ConfirmDialog, Modal, ImageLightbox } from '../../../components/common/index.js';
+import { getButtonClasses } from '../../../components/common/Button.jsx';
 import ReceiptPanel from '../components/ReceiptPanel.jsx';
 import { inventoryService } from '../services/inventoryApi.js';
 import { endTermService } from '../services/endTermApi.js';
@@ -470,8 +471,14 @@ const send = (event) => {
 
   return (
     <Page title="Ký gửi lại — chốt giá mới" subtitle={`Mã hàng hóa: ${sku}`} actions={
-      <div className="flex gap-3 items-center">
-        <Link className="text-primary hover:underline" to={`/moderator/inventory/${encodeURIComponent(sku)}`}>← Chi tiết sản phẩm</Link>
+      <div className="flex gap-2 items-center">
+        <Link
+          className={getButtonClasses({ variant: 'outline', className: 'gap-1.5 whitespace-nowrap' })}
+          to={`/moderator/inventory/${encodeURIComponent(sku)}`}
+        >
+          <span aria-hidden="true">←</span>
+          <span>Chi tiết sản phẩm</span>
+        </Link>
         <Button variant="outline" onClick={resource.refresh} className="gap-1.5 whitespace-nowrap">
           <span aria-hidden="true" className="material-symbols-outlined text-[16px]">refresh</span>
           <span>Tải lại</span>

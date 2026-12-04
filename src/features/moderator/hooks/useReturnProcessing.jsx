@@ -445,7 +445,7 @@ export function useReturnProcessing() {
         await refreshAfterMutation();
         const pickupNotice = resolved?.pickupDeadline
           ? `Hạn người mua chọn phương thức hoặc đến điểm ký gửi nhận lại: ${formatDeadlineWithCountdown(resolved.pickupDeadline)}.`
-          : 'Hàng được lưu kho theo thời hạn cấu hình để người mua tự đến nhận lại hoặc thanh toán phí ship.';
+          : 'Hàng được lưu tại điểm ký gửi theo thời hạn cấu hình để người mua tự đến nhận lại hoặc thanh toán phí ship.';
         notify('success', `Đã lưu kết luận: TRẢ HÀNG KHÔNG HỢP LỆ. ${pickupNotice}`);
         setViewMode('QUEUE');
         setSelectedItem(null);

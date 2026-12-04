@@ -158,6 +158,7 @@ export function mapReturnItem(raw) {
     condition: raw.condition || null,
     consignPrice: raw.consignPrice ?? raw.originalPrice ?? null,
     amount,
+    orderTotalAmount: raw.orderTotalAmount ?? raw.totalAmount ?? null,
     refundAmount: raw.refundAmount ?? null,
     discountAmount: raw.discountAmount ?? raw.voucherDiscount ?? null,
     shippingFee: raw.shippingFee ?? null,
@@ -459,6 +460,9 @@ export const returnService = {
           }
           if (mapped.shippingFee == null && order.shippingFee != null) {
             mapped.shippingFee = order.shippingFee;
+          }
+          if (mapped.orderTotalAmount == null && order.totalAmount != null) {
+            mapped.orderTotalAmount = order.totalAmount;
           }
           if (mapped.refundAmount == null && order.refundAmount != null) {
             mapped.refundAmount = order.refundAmount;
