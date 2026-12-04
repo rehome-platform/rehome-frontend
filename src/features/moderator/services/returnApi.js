@@ -8,12 +8,76 @@ import { isFixtureMode } from '../config/warehouseContract.js';
 import { callBackend } from './warehouseTransport.js';
 import { returnMockApi } from './moderatorMockData.js';
 import { inventoryService } from './inventoryApi.js';
+import { queueService } from './queueApi.js';
 import { latestDegradedCase } from '../models/degradedCaseModel.js';
 import { Phase2Error } from '../models/warehouseModel.js';
 import { formatDeadlineWithCountdown } from '../components/WarehouseUi.jsx';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SYNTHETIC_YC_RE = /^YC-[0-9A-F]{8}$/i;
+const RESOLVED_RETURN_STATUSES = new Set([
+  'RESOLVED',
+  'VALID',
+  'INVALID',
+  'LOST',
+  'CANCELLED',
+  'REJECTED',
+  'COMPLETED',
+]);
+
+function normalizeQueueIdValue(value) {
+  if (typeof value === 'string') return value.trim() || null;
+  return value || null;
+}
+
+function isReturnOpenForClaim(item) {
+  if (!item) return false;
+  if (item.queueItemId) return true;
+  return !RESOLVED_RETURN_STATUSES.has(String(item.status || '').trim().toUpperCase());
+}
+
+export function findMatchingReturnQueueItem(item, queueRows) {
+  if (!item || !Array.isArray(queueRows) || queueRows.length === 0) return null;
+  const itemQueueId = normalizeQueueIdValue(item.queueItemId);
+  const itemId = item.id != null ? String(item.id).trim() : '';
+  return (
+    queueRows.find((q) => {
+      if (!q) return false;
+      const qId = normalizeQueueIdValue(q.queueId ?? q.id);
+      const qRefId = String(q.returnId ?? q.refId ?? '').trim();
+      return (
+        (itemQueueId && qId && String(qId) === String(itemQueueId)) ||
+        (itemId && qRefId && qRefId === itemId)
+      );
+    }) || null
+  );
+}
+
+export function mergeReturnQueueClaim(item, queueRow) {
+  if (!item || !queueRow) return item;
+  const queueId = normalizeQueueIdValue(queueRow.queueId ?? queueRow.id);
+  return {
+    ...item,
+    queueItemId: item.queueItemId || queueId,
+    claimedBy: item.claimedBy || queueRow.claimedBy || null,
+    claimedByName: item.claimedByName || queueRow.claimedByName || null,
+    claimedAt: item.claimedAt || queueRow.claimedAt || null,
+  };
+}
+
+async function fetchReturnQueueClaims(options = {}) {
+  try {
+    const res = await queueService.list({ type: 'RETURN' }, { signal: options?.signal });
+    if (Array.isArray(res)) return res;
+    if (Array.isArray(res?.items)) return res.items;
+    return [];
+  } catch (err) {
+    if (options?.signal?.aborted || err?.code === 'ERR_CANCELED' || err?.name === 'AbortError') {
+      throw err;
+    }
+    return [];
+  }
+}
 
 export function getReturnPrimaryLabel(item) {
   if (!item) return '—';
@@ -388,9 +452,10 @@ export const returnService = {
       return returnService.list({}, options);
     }
 
-    const [openRows, validRows] = await Promise.all([
+    const [openRows, validRows, returnQueueRows] = await Promise.all([
       returnService.listAllByStatus(undefined, options),
       returnService.listAllByStatus('VALID', options).catch(() => []),
+      fetchReturnQueueClaims(options),
     ]);
 
     const historySettled = await Promise.allSettled(
@@ -407,7 +472,11 @@ export const returnService = {
       const existing = mergedMap.get(key);
       mergedMap.set(key, existing ? { ...existing, ...item } : item);
     }
-    const merged = Array.from(mergedMap.values());
+    const merged = Array.from(mergedMap.values()).map((item) => {
+      if (item.claimedBy || !isReturnOpenForClaim(item)) return item;
+      const queueMatch = findMatchingReturnQueueItem(item, returnQueueRows);
+      return queueMatch ? mergeReturnQueueClaim(item, queueMatch) : item;
+    });
     return { data: merged, total: merged.length, page: 0, totalPages: 1 };
   },
 
@@ -426,59 +495,70 @@ export const returnService = {
       { signal: options?.signal }
     );
     const raw = res?.data || res;
-    const mapped = mapReturnItem(raw);
+    let mapped = mapReturnItem(raw);
 
     const orderIdToFetch = raw?.orderId;
-    if (mapped && orderIdToFetch) {
-      try {
-        const orderRes = await callBackend(
-          {
-            method: 'get',
-            url: `/orders/${encodeURIComponent(orderIdToFetch)}`,
-          },
-          { signal: options?.signal }
-        );
-        const order = orderRes?.data || orderRes;
-        if (order) {
-          const firstItem = Array.isArray(order.items) && order.items.length > 0 ? order.items[0] : null;
-          if (firstItem) {
-            mapped.sku = firstItem.productId || firstItem.sku || mapped.sku;
-            mapped.productId = firstItem.productId || mapped.productId;
-            mapped.itemName = (mapped.itemName === 'Sản phẩm ký gửi' && firstItem.name) ? firstItem.name : mapped.itemName;
-            mapped.brand = firstItem.brandName || mapped.brand;
-            mapped.size = firstItem.size || mapped.size;
-            mapped.condition = firstItem.condition || mapped.condition;
-            mapped.amount = firstItem.priceAtOrder ?? firstItem.price ?? mapped.amount;
-            mapped.itemDetails = [firstItem.brandName, firstItem.size].filter(Boolean).join(' · ');
-          }
-          const fullAddress = [order.shippingAddressDetail, order.shippingWardName, order.shippingProvinceName]
-            .filter(Boolean)
-            .join(', ');
-          if (fullAddress) mapped.buyerAddress = fullAddress;
-          if (order.shippingPhone) mapped.buyerPhone = order.shippingPhone;
-          if (order.shippingRecipientName) mapped.buyerName = order.shippingRecipientName;
-          if (order.returnDeadline) mapped.returnDeadline = order.returnDeadline;
-          if (order.autoCompleteDeadline) mapped.autoCompleteDeadline = order.autoCompleteDeadline;
-          if (order.paymentDeadline) mapped.paymentDeadline = order.paymentDeadline;
-          if (order.deliveredAt) mapped.deliveredAt = order.deliveredAt;
-          if (mapped.discountAmount == null && (order.discountAmount != null || order.voucherDiscount != null)) {
-            mapped.discountAmount = order.discountAmount ?? order.voucherDiscount;
-          }
-          if (mapped.shippingFee == null && order.shippingFee != null) {
-            mapped.shippingFee = order.shippingFee;
-          }
-          if (mapped.orderTotalAmount == null && order.totalAmount != null) {
-            mapped.orderTotalAmount = order.totalAmount;
-          }
-          if (mapped.refundAmount == null && order.refundAmount != null) {
-            mapped.refundAmount = order.refundAmount;
-          }
-          if ((!mapped.packingPhotoUrls || mapped.packingPhotoUrls.length === 0) && Array.isArray(order.packingPhotoUrls) && order.packingPhotoUrls.length > 0) {
-            mapped.packingPhotoUrls = order.packingPhotoUrls;
-          }
+    const shouldSyncQueueClaim = Boolean(mapped && !mapped.claimedBy && isReturnOpenForClaim(mapped));
+
+    const [orderRes, returnQueueRows] = await Promise.all([
+      mapped && orderIdToFetch
+        ? callBackend(
+            {
+              method: 'get',
+              url: `/orders/${encodeURIComponent(orderIdToFetch)}`,
+            },
+            { signal: options?.signal }
+          ).catch(() => null)
+        : Promise.resolve(null),
+      shouldSyncQueueClaim ? fetchReturnQueueClaims(options) : Promise.resolve([]),
+    ]);
+
+    if (mapped && orderRes) {
+      const order = orderRes?.data || orderRes;
+      if (order) {
+        const firstItem = Array.isArray(order.items) && order.items.length > 0 ? order.items[0] : null;
+        if (firstItem) {
+          mapped.sku = firstItem.productId || firstItem.sku || mapped.sku;
+          mapped.productId = firstItem.productId || mapped.productId;
+          mapped.itemName = (mapped.itemName === 'Sản phẩm ký gửi' && firstItem.name) ? firstItem.name : mapped.itemName;
+          mapped.brand = firstItem.brandName || mapped.brand;
+          mapped.size = firstItem.size || mapped.size;
+          mapped.condition = firstItem.condition || mapped.condition;
+          mapped.amount = firstItem.priceAtOrder ?? firstItem.price ?? mapped.amount;
+          mapped.itemDetails = [firstItem.brandName, firstItem.size].filter(Boolean).join(' · ');
         }
-      } catch (err) {
-        // Fallback gracefully without breaking return detail
+        const fullAddress = [order.shippingAddressDetail, order.shippingWardName, order.shippingProvinceName]
+          .filter(Boolean)
+          .join(', ');
+        if (fullAddress) mapped.buyerAddress = fullAddress;
+        if (order.shippingPhone) mapped.buyerPhone = order.shippingPhone;
+        if (order.shippingRecipientName) mapped.buyerName = order.shippingRecipientName;
+        if (order.returnDeadline) mapped.returnDeadline = order.returnDeadline;
+        if (order.autoCompleteDeadline) mapped.autoCompleteDeadline = order.autoCompleteDeadline;
+        if (order.paymentDeadline) mapped.paymentDeadline = order.paymentDeadline;
+        if (order.deliveredAt) mapped.deliveredAt = order.deliveredAt;
+        if (mapped.discountAmount == null && (order.discountAmount != null || order.voucherDiscount != null)) {
+          mapped.discountAmount = order.discountAmount ?? order.voucherDiscount;
+        }
+        if (mapped.shippingFee == null && order.shippingFee != null) {
+          mapped.shippingFee = order.shippingFee;
+        }
+        if (mapped.orderTotalAmount == null && order.totalAmount != null) {
+          mapped.orderTotalAmount = order.totalAmount;
+        }
+        if (mapped.refundAmount == null && order.refundAmount != null) {
+          mapped.refundAmount = order.refundAmount;
+        }
+        if ((!mapped.packingPhotoUrls || mapped.packingPhotoUrls.length === 0) && Array.isArray(order.packingPhotoUrls) && order.packingPhotoUrls.length > 0) {
+          mapped.packingPhotoUrls = order.packingPhotoUrls;
+        }
+      }
+    }
+
+    if (shouldSyncQueueClaim) {
+      const queueMatch = findMatchingReturnQueueItem(mapped, returnQueueRows);
+      if (queueMatch) {
+        mapped = mergeReturnQueueClaim(mapped, queueMatch);
       }
     }
     return mapped;
