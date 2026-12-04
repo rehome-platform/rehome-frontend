@@ -7,8 +7,10 @@ import { returnService, mapReturnItem } from '../../../../src/features/moderator
 import { inventoryService } from '../../../../src/features/moderator/services/inventoryApi.js';
 import {
   ReturnInspectionProduct,
+  ReturnInspectionVerdict,
   ReturnCompareDialog,
   DegradedCaseModal,
+  computeEstimatedRefundAmount,
 } from '../../../../src/features/moderator/components/returns/ReturnSections.jsx';
 import { ReturnEvidence, ReturnPhotoComparison } from '../../../../src/features/moderator/components/returns/ReturnEvidence.jsx';
 import { within } from '@testing-library/react';
@@ -135,4 +137,91 @@ it('renders ReturnPhotoComparison with separated Ảnh đóng gói and Ảnh ng�
   dialog = screen.getByRole('dialog');
   expect(within(dialog).getByText('Ảnh người mua gửi')).toBeInTheDocument();
   expect(within(dialog).getByRole('img')).toHaveAttribute('src', buyerUrl);
+});
+
+it('computes TH-03 estimated refund including shipping fee and voucher discount before resolution', () => {
+  expect(computeEstimatedRefundAmount({ amount: 150000, shippingFee: 20900, discountAmount: 0 })).toBe(170900);
+  expect(computeEstimatedRefundAmount({ amount: 200000, shippingFee: 20900, discountAmount: 30000 })).toBe(190900);
+  expect(computeEstimatedRefundAmount({ amount: 150000, shippingFee: 20900, orderTotalAmount: 170900 })).toBe(170900);
+  expect(computeEstimatedRefundAmount({ amount: 150000, shippingFee: 20900, refundAmount: 165000 })).toBe(165000);
+
+  render(
+    <ReturnInspectionVerdict
+      evidenceReady={false}
+      selectedItem={{ ...item, amount: 150000, shippingFee: 20900, discountAmount: 0, refundAmount: null }}
+      inspectionVerdict="VALID"
+      setInspectionVerdict={() => {}}
+      invalidReason=""
+      setInvalidReason={() => {}}
+      handleSaveInspection={() => {}}
+    />
+  );
+
+  expect(screen.getByText(/170\.900/)).toBeInTheDocument();
+});
+
+it('disables Lưu kết luận until 2-5 evidence photos are uploaded (and reason is filled for INVALID)', () => {
+  const { rerender } = render(
+    <ReturnInspectionVerdict
+      evidenceReady={false}
+      selectedItem={{ ...item, amount: 150000, shippingFee: 20900 }}
+      inspectionVerdict="VALID"
+      setInspectionVerdict={() => {}}
+      invalidReason=""
+      setInvalidReason={() => {}}
+      handleSaveInspection={() => {}}
+    />
+  );
+
+  const saveBtn = screen.getByRole('button', { name: 'Lưu kết luận' });
+  expect(saveBtn).toBeDisabled();
+  expect(screen.getByText(/Cần tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng/i)).toBeInTheDocument();
+  expect(screen.getByText(/Bắt buộc tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng tại điểm ký gửi cho mọi kết luận/i)).toBeInTheDocument();
+
+  // Clicking disabled button must not open confirm dialog
+  fireEvent.click(saveBtn);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  // Evidence ready + VALID -> enabled
+  rerender(
+    <ReturnInspectionVerdict
+      evidenceReady={true}
+      selectedItem={{ ...item, amount: 150000, shippingFee: 20900 }}
+      inspectionVerdict="VALID"
+      setInspectionVerdict={() => {}}
+      invalidReason=""
+      setInvalidReason={() => {}}
+      handleSaveInspection={() => {}}
+    />
+  );
+  expect(screen.getByRole('button', { name: 'Lưu kết luận' })).toBeEnabled();
+
+  // Evidence ready + INVALID without reason -> disabled with hint
+  rerender(
+    <ReturnInspectionVerdict
+      evidenceReady={true}
+      selectedItem={{ ...item, amount: 150000, shippingFee: 20900 }}
+      inspectionVerdict="INVALID"
+      setInspectionVerdict={() => {}}
+      invalidReason="   "
+      setInvalidReason={() => {}}
+      handleSaveInspection={() => {}}
+    />
+  );
+  expect(screen.getByRole('button', { name: 'Lưu kết luận' })).toBeDisabled();
+  expect(screen.getByText(/Nhập lý do không hợp lệ mới lưu được/i)).toBeInTheDocument();
+
+  // Evidence ready + INVALID with reason -> enabled
+  rerender(
+    <ReturnInspectionVerdict
+      evidenceReady={true}
+      selectedItem={{ ...item, amount: 150000, shippingFee: 20900 }}
+      inspectionVerdict="INVALID"
+      setInspectionVerdict={() => {}}
+      invalidReason="Rách tem mác"
+      setInvalidReason={() => {}}
+      handleSaveInspection={() => {}}
+    />
+  );
+  expect(screen.getByRole('button', { name: 'Lưu kết luận' })).toBeEnabled();
 });

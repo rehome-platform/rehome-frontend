@@ -721,13 +721,31 @@ export function ReturnVerdictForm({ inspectionVerdict, setInspectionVerdict, inv
         </div>
       )}
       <p className="text-[10px] text-textSecondary">
-        Chọn Không hợp lệ thì bắt buộc nhập lý do và tải lên từ 2 đến 5 ảnh điểm ký gửi chụp để đối chất.
+        Bắt buộc tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng tại điểm ký gửi cho mọi kết luận; nếu chọn Không hợp lệ cần nhập thêm lý do đối chất.
       </p>
     </div>
   );
 }
 
+export function computeEstimatedRefundAmount(item) {
+  if (!item) return null;
+  if (item.refundAmount != null && Number.isFinite(Number(item.refundAmount))) {
+    return Number(item.refundAmount);
+  }
+  if (item.orderTotalAmount != null && Number.isFinite(Number(item.orderTotalAmount))) {
+    return Number(item.orderTotalAmount);
+  }
+  if (item.amount == null || !Number.isFinite(Number(item.amount))) {
+    return null;
+  }
+  const subtotal = Number(item.amount);
+  const shipping = Number(item.shippingFee) || 0;
+  const discount = Number(item.discountAmount) || 0;
+  return Math.max(0, subtotal + shipping - discount);
+}
+
 export function ReturnInspectionVerdict({
+  evidenceReady = false,
   selectedItem,
   inspectionVerdict,
   setInspectionVerdict,
@@ -742,6 +760,22 @@ export function ReturnInspectionVerdict({
   onConfirmVerdictOpenChange,
 }) {
   const [confirmVerdictOpen, setConfirmVerdictOpen] = React.useState(false);
+  const estimatedRefund = computeEstimatedRefundAmount(selectedItem);
+  const needsEvidence = !evidenceReady;
+  const needsInvalidReason = inspectionVerdict === 'INVALID' && !String(invalidReason || '').trim();
+  const canSubmitVerdict =
+    !isClaimedByOther &&
+    Boolean(inspectionVerdict) &&
+    !needsEvidence &&
+    !needsInvalidReason &&
+    !savingInspection;
+  const verdictHint = !inspectionVerdict
+    ? 'Chọn kết luận mới lưu được'
+    : needsEvidence
+      ? 'Cần tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng'
+      : needsInvalidReason
+        ? 'Nhập lý do không hợp lệ mới lưu được'
+        : '';
 
   React.useEffect(() => {
     onConfirmVerdictOpenChange?.(confirmVerdictOpen);
@@ -827,9 +861,7 @@ export function ReturnInspectionVerdict({
         <div className="flex justify-between text-sm font-bold pt-2 border-t border-neutral text-text">
           <span>Hoàn vào ví người mua</span>
           <span className="text-primary">
-            {selectedItem?.refundAmount != null
-              ? formatCurrencyVND(selectedItem.refundAmount)
-              : (selectedItem?.amount != null ? formatCurrencyVND(selectedItem.amount) : '—')}
+            {estimatedRefund != null ? formatCurrencyVND(estimatedRefund) : '—'}
           </span>
         </div>
         <p className="text-[10px] text-textSecondary pt-1">
@@ -838,20 +870,22 @@ export function ReturnInspectionVerdict({
       </div>
     
       {/* Nút lưu kết luận */}
-      <div className="pt-2 flex items-center gap-3">
+      <div className="pt-2 flex flex-wrap items-center gap-3">
         <Button
           type="button"
           variant="primary"
           size="sm"
           loading={savingInspection}
-          disabled={isClaimedByOther || !inspectionVerdict || savingInspection}
-          onClick={() => setConfirmVerdictOpen(true)}
+          disabled={!canSubmitVerdict}
+          onClick={() => {
+            if (canSubmitVerdict) setConfirmVerdictOpen(true);
+          }}
           className="py-2.5 px-6 text-xs font-bold"
         >
           Lưu kết luận
         </Button>
-        {!inspectionVerdict && (
-          <span className="text-xs text-textSecondary">Chọn kết luận mới lưu được</span>
+        {verdictHint && (
+          <span className="text-xs text-textSecondary">{verdictHint}</span>
         )}
       </div>
 
