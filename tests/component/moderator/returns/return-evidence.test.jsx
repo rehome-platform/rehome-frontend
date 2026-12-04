@@ -30,7 +30,7 @@ it('uses existing item identity without SKU entry and shows missing real compari
   render(<ReturnInspectionProduct selectedItem={item} checklist={{}} setChecklist={() => {}} />);
   expect(screen.queryByPlaceholderText(/Nhập Mã hàng hóa/i)).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/Mã hàng hóa/i)).not.toBeInTheDocument();
-  expect(screen.getByText(/Chưa có ảnh nhập kho/i)).toBeInTheDocument();
+  expect(screen.getByText(/Chưa có ảnh nhập điểm ký gửi/i)).toBeInTheDocument();
   expect(screen.getByText(/Chưa có ảnh người mua/i)).toBeInTheDocument();
 });
 

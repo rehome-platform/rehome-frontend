@@ -250,7 +250,7 @@ describe('Task 5: Returned item ("Chờ phân loại hoàn") management in Wareh
       expect(degradedSpy).toHaveBeenCalledTimes(2);
     });
     await waitFor(() => {
-      expect(screen.getAllByText(/Lưu kho, tạm ngừng bán/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/lưu tại điểm ký gửi, tạm ngừng bán/i).length).toBeGreaterThan(0);
     });
   });
 
