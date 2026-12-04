@@ -12,7 +12,13 @@ import returnService, { pendingReturnFromInventory } from '../services/returnApi
 import { endTermService } from '../services/endTermApi.js';
 import { pricingForProduct } from '../services/endTermPricingApi.js';
 import { useModeratorCache, useResource } from '../hooks/warehouseHooks.jsx';
-import { formatTryOnSlot, listItems, resolveInventoryTermAndRates } from '../models/warehouseModel.js';
+import {
+  formatTryOnSlot,
+  formatUnclaimedSourceLabel,
+  isInvalidReturnUnclaimed,
+  listItems,
+  resolveInventoryTermAndRates,
+} from '../models/warehouseModel.js';
 import { Page, Card, Photos, Status, ResourceState, date, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
 import { ReturnOutcomeDialog } from '../components/returns/ReturnSections.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -266,6 +272,8 @@ export default function InventoryDetailPage() {
             statusItem.warehouseReason === WAREHOUSE_REASON.TERM_EXPIRED)
         );
         const isEndOfTermWarehouse = Boolean(canNegotiate || isWaitingEndTermDecision);
+        const unclaimedSourceLabel = formatUnclaimedSourceLabel(data);
+        const isInvalidReturnUnclaimedItem = isInvalidReturnUnclaimed(data);
         const isTermEnded = Boolean(
           termAndRates.daysIntoTerm > termAndRates.termLengthDays ||
           isPendingTakeBack ||
@@ -462,12 +470,22 @@ export default function InventoryDetailPage() {
 
               {/* Bảng thuộc tính chi tiết chuẩn TK-02 */}
               <div className="border border-[#c4c4c4] rounded-xl overflow-hidden divide-y divide-[#e0e0e0] text-xs">
-                <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
-                  <span className="w-28 text-[#5f5f5f] flex-shrink-0">Người ký gửi:</span>
-                  <span className="text-[#191C19]">
-                    <strong className="font-mono">{data.member?.memberCode || data.memberCode || data.memberId || '—'}</strong> · {data.memberFullName || data.member?.fullName || data.memberName || 'Chưa có thông tin'}
-                  </span>
-                </div>
+                {!isInvalidReturnUnclaimedItem && (
+                  <div className="flex items-center p-3 gap-3 bg-[#fafafa]">
+                    <span className="w-28 text-[#5f5f5f] flex-shrink-0">Người ký gửi:</span>
+                    <span className="text-[#191C19]">
+                      <strong className="font-mono">{data.member?.memberCode || data.memberCode || data.memberId || '—'}</strong> · {data.memberFullName || data.member?.fullName || data.memberName || 'Chưa có thông tin'}
+                    </span>
+                  </div>
+                )}
+                {unclaimedSourceLabel && (
+                  <div className="flex items-center p-3 gap-3 bg-[#FFFAEB]" data-testid="inventory-detail-unclaimed-source">
+                    <span className="w-28 text-[#5f5f5f] flex-shrink-0">Nguồn vô thừa nhận:</span>
+                    <span className={`font-semibold ${isInvalidReturnUnclaimedItem ? 'text-[#B42318]' : 'text-[#B54708]'}`}>
+                      {unclaimedSourceLabel}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center p-3 gap-3">
                   <span className="w-28 text-[#5f5f5f] flex-shrink-0">
                     {isOnSale ? 'Giá bán hiện tại:' : 'Giá bán cuối:'}

@@ -7,6 +7,10 @@ import {
   extractReceiptId,
   filterCatalogItems,
   filterUnclaimedItems,
+  formatUnclaimedSourceLabel,
+  isInvalidReturnUnclaimed,
+  normalizeUnclaimedReason,
+  UNCLAIMED_REASON,
   formatTryOnSlot,
   listItems,
   lookupParams,
@@ -321,6 +325,57 @@ describe('Phase 2 boundary rules', () => {
       expect(filterUnclaimedItems(items, 'ak-001')).toHaveLength(1);
       expect(filterUnclaimedItems(items, 'jeans')).toHaveLength(1);
       expect(filterUnclaimedItems(items, 'khong-ton-tai')).toHaveLength(0);
+    });
+
+    it('U66: formats unclaimed source labels by unclaimedReason and preserves legacy fallback', () => {
+      expect(normalizeUnclaimedReason('end_of_term')).toBe(UNCLAIMED_REASON.END_OF_TERM);
+      expect(normalizeUnclaimedReason('DEGRADED_NO_DECISION')).toBe(UNCLAIMED_REASON.DEGRADED_NO_DECISION);
+      expect(normalizeUnclaimedReason('INVALID_RETURN_NOT_COLLECTED')).toBe(UNCLAIMED_REASON.INVALID_RETURN_NOT_COLLECTED);
+      expect(normalizeUnclaimedReason('UNKNOWN_REASON')).toBeNull();
+      expect(normalizeUnclaimedReason(null)).toBeNull();
+
+      expect(
+        formatUnclaimedSourceLabel({ status: 'UNCLAIMED', unclaimedReason: 'END_OF_TERM' }),
+      ).toBe('Hết kỳ ký gửi, người ký gửi không nhận lại');
+
+      expect(
+        formatUnclaimedSourceLabel({ status: 'UNCLAIMED', unclaimedReason: 'DEGRADED_NO_DECISION' }),
+      ).toBe('Hàng xuống cấp, người ký gửi không chọn phương án');
+
+      expect(
+        formatUnclaimedSourceLabel({
+          status: 'UNCLAIMED',
+          unclaimedReason: 'INVALID_RETURN_NOT_COLLECTED',
+          unclaimedOrderNo: 'ORD-2026-0048',
+        }),
+      ).toBe('Hàng trả không hợp lệ, người mua không nhận lại · Đơn ORD-2026-0048');
+
+      expect(
+        formatUnclaimedSourceLabel({
+          status: 'UNCLAIMED',
+          unclaimedReason: 'INVALID_RETURN_NOT_COLLECTED',
+        }),
+      ).toBe('Hàng trả không hợp lệ, người mua không nhận lại');
+
+      // Legacy data without unclaimedReason returns null so UI keeps current display
+      expect(formatUnclaimedSourceLabel({ status: 'UNCLAIMED' })).toBeNull();
+      expect(formatUnclaimedSourceLabel({ status: 'UNCLAIMED', unclaimedReason: '' })).toBeNull();
+      expect(formatUnclaimedSourceLabel({ status: 'WAREHOUSE', unclaimedReason: 'END_OF_TERM' })).toBeNull();
+
+      expect(isInvalidReturnUnclaimed({ status: 'UNCLAIMED', unclaimedReason: 'INVALID_RETURN_NOT_COLLECTED' })).toBe(true);
+      expect(isInvalidReturnUnclaimed({ status: 'UNCLAIMED', unclaimedReason: 'END_OF_TERM' })).toBe(false);
+      expect(isInvalidReturnUnclaimed({ status: 'UNCLAIMED' })).toBe(false);
+
+      const normalized = normalizeUnclaimedItem({
+        id: 'Q7-AT-480',
+        name: 'Áo sơ mi trả sai',
+        status: 'UNCLAIMED',
+        unclaimedReason: 'invalid_return_not_collected',
+        unclaimedOrderNo: ' ORD-2026-0048 ',
+      });
+      expect(normalized.unclaimedReason).toBe('INVALID_RETURN_NOT_COLLECTED');
+      expect(normalized.unclaimedOrderNo).toBe('ORD-2026-0048');
+      expect(filterUnclaimedItems([normalized], 'ord-2026-0048')).toHaveLength(1);
     });
   });
 

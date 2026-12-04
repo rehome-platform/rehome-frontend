@@ -10,7 +10,7 @@ import { packingService } from "../services/packingApi.js";
 import { handoverPayload } from "../models/packingModel.js";
 import { operationReady } from "../config/packingContract.js";
 
-export function useEndTermDetail({ sku, onClose, onChanged }) {
+export function useEndTermDetail({ sku, listItem = null, onClose, onChanged }) {
   const { identity, scope } = usePhase2();
   const [now, setNow] = useState(Date.now());
   React.useEffect(() => {
@@ -38,7 +38,20 @@ export function useEndTermDetail({ sku, onClose, onChanged }) {
   const [feedback, setFeedback] = useState(null);
 
   const rawData = resource.data;
-  const data = useMemo(() => (rawData ? normalizeUnclaimedItem(rawData) : null), [rawData]);
+  const listUnclaimedReason = listItem?.unclaimedReason ?? null;
+  const listUnclaimedOrderNo = listItem?.unclaimedOrderNo ?? null;
+  const data = useMemo(() => {
+    if (!rawData) return null;
+    return normalizeUnclaimedItem({
+      ...rawData,
+      ...(rawData.unclaimedReason == null && listUnclaimedReason
+        ? { unclaimedReason: listUnclaimedReason }
+        : {}),
+      ...(rawData.unclaimedOrderNo == null && listUnclaimedOrderNo
+        ? { unclaimedOrderNo: listUnclaimedOrderNo }
+        : {}),
+    });
+  }, [rawData, listUnclaimedReason, listUnclaimedOrderNo]);
 
   const isDonated = data?.status === 'DONATED';
   const showTransfer = canTransferUnclaimed(data) && !isDonated;

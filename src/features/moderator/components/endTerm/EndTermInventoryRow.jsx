@@ -5,6 +5,11 @@ import Button, { getButtonClasses } from "../../../../components/common/Button.j
 
 import { Status, date, formatDeadlineWithCountdown } from "../WarehouseUi.jsx";
 import { isCounterResponseOverdue } from "../../models/reConsignModel.js";
+import {
+  UNCLAIMED_REASON,
+  formatUnclaimedSourceLabel,
+  normalizeUnclaimedReason,
+} from "../../models/endTermModel.js";
 import { productStatusKey, resolveProductStatusLabel } from "../../../../constants/productStatus.js";
 
 export function EndTermInventoryRow({ item, sku, change }) {
@@ -33,6 +38,14 @@ export function EndTermInventoryRow({ item, sku, change }) {
   const hasSecondaryInfo = Boolean(
     warehouseNote || (isPendingTakeBack && takeBackDeadline) || item.deadline || item.status === 'UNCLAIMED',
   );
+  const unclaimedReason = item.status === 'UNCLAIMED' ? normalizeUnclaimedReason(item.unclaimedReason) : null;
+  const unclaimedSourceLabel = formatUnclaimedSourceLabel(item);
+  const unclaimedBadgeClass =
+    unclaimedReason === UNCLAIMED_REASON.INVALID_RETURN_NOT_COLLECTED
+      ? 'border-rose-200 bg-rose-50 text-rose-800'
+      : unclaimedReason === UNCLAIMED_REASON.DEGRADED_NO_DECISION
+        ? 'border-orange-200 bg-orange-50 text-orange-800'
+        : 'border-amber-200 bg-amber-50 text-amber-800';
 
   return (
     <div
@@ -70,8 +83,11 @@ export function EndTermInventoryRow({ item, sku, change }) {
           </span>
         )}
         {item.status === 'UNCLAIMED' && (
-          <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
-            Đã quá hạn xử lý
+          <span
+            data-testid="unclaimed-source-label"
+            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${unclaimedBadgeClass}`}
+          >
+            {unclaimedSourceLabel || 'Đã quá hạn xử lý'}
           </span>
         )}
         {!hasSecondaryInfo && <span className="hidden md:inline text-textSecondary">—</span>}
