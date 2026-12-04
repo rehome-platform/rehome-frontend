@@ -132,6 +132,8 @@ export const API_ENDPOINTS = {
     // Giả lập webhook GHN khi demo — BE chỉ mở khi bật APP_DEMO_GHN_SIMULATOR=true (tắt → 404)
     GHN_SIMULATOR: "/demo/ghn-simulator",
     GHN_SIMULATOR_ORDER: (orderId) => `/demo/ghn-simulator/orders/${moderatorId(orderId)}`,
+    GHN_SIMULATOR_RETURN_PICKUP: (returnId) => `/demo/ghn-simulator/returns/${moderatorId(returnId)}/pickup`,
+    GHN_SIMULATOR_RETURN_SHIP_BACK: (returnId) => `/demo/ghn-simulator/returns/${moderatorId(returnId)}/ship-back`,
 
     // Xử lý hàng trả
     RETURNS: "/return-requests/queue",

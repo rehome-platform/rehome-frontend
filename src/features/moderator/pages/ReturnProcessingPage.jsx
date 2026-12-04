@@ -18,6 +18,7 @@ import {
   DegradedCaseModal,
   DegradedCaseViewTH07,
 } from "../components/returns/ReturnSections.jsx";
+import { ReturnGhnSimulatorPanels } from "../components/returns/ReturnGhnSimulatorPanels.jsx";
 import React from "react";
 import { Button, ConfirmDialog, Tooltip } from '../../../components/common/index.js';
 import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
@@ -246,6 +247,9 @@ export default function ReturnProcessingPage() {
 
             {renderReturnClaimBanner()}
 
+            {/* GIẢ LẬP GHN KHI DEMO: hàng trả về kho / gửi lại hàng trả không hợp lệ */}
+            <ReturnGhnSimulatorPanels item={model.selectedItem} onSimulated={model.reloadSelectedReturn} />
+
             {/* Bố cục 2 cột TH-02 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Cột trái (7 cols): Người mua nói gì & Ảnh */}
@@ -290,6 +294,9 @@ export default function ReturnProcessingPage() {
             </div>
 
             {renderReturnClaimBanner()}
+
+            {/* GIẢ LẬP GHN KHI DEMO: hàng trả đang trên đường về điểm ký gửi */}
+            <ReturnGhnSimulatorPanels item={model.selectedItem} onSimulated={model.reloadSelectedReturn} />
 
             {/* Bố cục 2 cột TH-03 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

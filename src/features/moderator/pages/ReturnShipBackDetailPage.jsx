@@ -7,6 +7,7 @@ import { notifyWarehouseChanged, useResource } from '../hooks/warehouseHooks.jsx
 import { isQueueAlreadyClaimedError, QUEUE_ALREADY_CLAIMED_MESSAGE } from '../models/warehouseModel.js';
 import { isShipBackDeadlineNear } from '../models/queueModel.js';
 import returnService from '../services/returnApi.js';
+import { ReturnShipBackGhnSimulator } from '../components/returns/ReturnGhnSimulatorPanels.jsx';
 import { Page, Card, ResourceState, date, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
 
 const SHIP_BACK_STATUS_LABELS = {
@@ -386,6 +387,15 @@ export default function ReturnShipBackDetailPage() {
                       </a>
                     )}
                     {labelNote && <p className="text-[11px] text-[#B54708]">{labelNote}</p>}
+
+                    {/* GIẢ LẬP GHN KHI DEMO: kết quả giao lại hàng cho người mua */}
+                    <ReturnShipBackGhnSimulator
+                      item={{ ...item, shipBackTrackingCode: item.shipBackTrackingCode || trackingCode }}
+                      onSimulated={() => {
+                        notifyWarehouseChanged(['queue:', 'returns:']);
+                        detailResource.refresh();
+                      }}
+                    />
 
                     <div className="pt-2 border-t border-neutral flex flex-wrap gap-2">
                       <Button
