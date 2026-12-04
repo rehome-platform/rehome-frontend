@@ -3,24 +3,52 @@ import Button from '../../../components/common/Button.jsx';
 import { useResource } from '../hooks/warehouseHooks.jsx';
 import returnService from '../services/returnApi.js';
 import { ResourceState, Photos, date, formatDeadlineWithCountdown, money } from './WarehouseUi.jsx';
-import { DEGRADED_DECISION_POLICY, degradedCaseLabel, partialCompensation } from '../models/degradedCaseModel.js';
+import {
+  DEGRADED_DECISION_POLICY,
+  degradedCaseLabel,
+  degradedSourceLabel,
+  isOverdueAutoCompensated,
+  normalizeDegradedSource,
+  partialCompensation,
+} from '../models/degradedCaseModel.js';
 
 const amount = value => value == null ? 'Chưa có mức đền' : money(value);
 
 export function DegradedCaseSummary({ item, onNavigateToCounter }) {
   const decision = item.decision;
   const rate = item.degradedCompensationRate;
+  const overdueAuto = isOverdueAutoCompensated(item);
+  const sourceKind = normalizeDegradedSource(item);
+  const sourceBadge = degradedSourceLabel(item);
   return (
     <div className="space-y-4 text-sm">
       <div className="rounded-xl border border-neutral bg-background p-4 space-y-2">
-        <h3 className="font-bold">{degradedCaseLabel(item)}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-bold">{degradedCaseLabel(item)}</h3>
+          {sourceBadge && (
+            <span
+              data-testid="degraded-source-badge"
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${
+                sourceKind === 'RETURN'
+                  ? 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
+                  : 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
+              }`}
+            >
+              {sourceBadge}
+            </span>
+          )}
+        </div>
         <p>{item.productName || 'Sản phẩm ký gửi'} · {item.productId}</p>
         <p>Mã biên bản: {item.id}</p>
         <p>Ngày lập: {date(item.receivedAt)}</p>
         {item.decisionDeadline && <p>Hạn chọn phương án: {formatDeadlineWithCountdown(item.decisionDeadline)}</p>}
-        {!decision && <p>{DEGRADED_DECISION_POLICY}</p>}
-        {decision === 'UNCLAIMED' && <p>Hệ thống chuyển vô thừa nhận do quá hạn chọn phương án; không phát sinh bồi thường.</p>}
-        {item.decidedAt && <p>{decision === 'UNCLAIMED' ? 'Thời điểm xử lý' : 'Member đã chọn lúc'}: {date(item.decidedAt)}</p>}
+        {!decision && !overdueAuto && <p>{DEGRADED_DECISION_POLICY}</p>}
+        {overdueAuto && (
+          <p className="font-medium text-[#B54708]">
+            Quá hạn — đã đền 100%, món thuộc ReHome. Hệ thống tự động cộng 100% tiền đền bù vào ví người ký gửi.
+          </p>
+        )}
+        {item.decidedAt && <p>{overdueAuto ? 'Thời điểm xử lý' : 'Member đã chọn lúc'}: {date(item.decidedAt)}</p>}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="rounded-xl border border-neutral p-4 space-y-1">
@@ -37,8 +65,8 @@ export function DegradedCaseSummary({ item, onNavigateToCounter }) {
           <p className="text-primary font-bold">{amount(partialCompensation(item))}</p>
         </div>
       </div>
-      {item.paidAmount != null && decision !== 'UNCLAIMED' && <p>Đã cộng vào ví: {amount(item.paidAmount)}</p>}
-      {decision === 'FULL_COMPENSATION' && <p>Hàng thuộc tài sản nền tảng.</p>}
+      {item.paidAmount != null && <p>Đã cộng vào ví: {amount(item.paidAmount)}</p>}
+      {decision === 'FULL_COMPENSATION' && !overdueAuto && <p>Hàng thuộc tài sản nền tảng.</p>}
       {decision === 'PARTIAL_WITH_ITEM_BACK' && (
         <div className="space-y-2">
           {item.pickedUpAt ? (
@@ -48,7 +76,11 @@ export function DegradedCaseSummary({ item, onNavigateToCounter }) {
           ) : (
             <>
               <p>Member đến Quầy tiếp nhận để nhận lại hàng, không mất phí rút.</p>
-              {item.pickupDeadline && <p>Hạn nhận hàng: {formatDeadlineWithCountdown(item.pickupDeadline)}</p>}
+              {item.pickupDeadline && (
+                <p className="font-semibold text-[#B54708]">
+                  Hạn nhận hàng: {formatDeadlineWithCountdown(item.pickupDeadline)}
+                </p>
+              )}
               {onNavigateToCounter && <Button variant="outline" onClick={onNavigateToCounter}>Mở Quầy tiếp nhận →</Button>}
             </>
           )}

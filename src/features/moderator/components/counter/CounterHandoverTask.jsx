@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Button from '../../../../components/common/Button.jsx';
 import ImageLightbox from '../../../../components/common/ImageLightbox.jsx';
 import { formatDeadlineWithCountdown, getDeadlineUrgency, money } from '../WarehouseUi.jsx';
+import { degradedSourceLabel, normalizeDegradedSource } from '../../models/degradedCaseModel.js';
 
 const STYLES = {
   ITEM_WITHDRAWAL: {
@@ -97,6 +98,8 @@ export function CounterHandoverTask({ item, context, setConfirmHandover, activeR
   const style = STYLES[context] || STYLES.ITEM_WITHDRAWAL;
   const withdrawal = context === 'ITEM_WITHDRAWAL';
   const degraded = context === 'DEGRADED_ITEM_PICKUP';
+  const degradedSource = degraded ? degradedSourceLabel(item) : null;
+  const degradedSourceKind = degraded ? normalizeDegradedSource(item) : null;
   const deadlineValue = degraded
     ? item.pickupDeadline
     : (item.pickupDeadline ||
@@ -155,8 +158,19 @@ export function CounterHandoverTask({ item, context, setConfirmHandover, activeR
                   className={`rounded-2xl ${cardBorderClass} bg-white overflow-hidden shadow-xs transition-colors`}
                 >
                   <div className={`${headerSurfaceClass} border-b px-4 py-2 flex flex-wrap items-center justify-between gap-2`}>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className={`text-xs font-semibold ${headerTitleClass}`}>{style.title}</span>
+                      {degradedSource && (
+                        <span
+                          className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${
+                            degradedSourceKind === 'RETURN'
+                              ? 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
+                              : 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
+                          }`}
+                        >
+                          {degradedSource}
+                        </span>
+                      )}
                       {isMatched && (
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#006B2C] text-white">
                           Khớp từ chi tiết sản phẩm

@@ -43,13 +43,48 @@ it.each([403, 404, 409])('shows detail error %s and retries only the read', asyn
   expect(returnService.getDegradedCase).toHaveBeenCalledTimes(2);
 });
 
-it('does not confuse automatic unclaimed with a compensated member decision', async () => {
-  returnService.getDegradedCase.mockResolvedValue({ ...pending, status: 'DECIDED', decision: 'UNCLAIMED', autoDecided: true, decidedAt: '2026-12-12T10:00:00Z' });
+it('shows overdue auto-100% compensation label and message instead of unclaimed', async () => {
+  returnService.getDegradedCase.mockResolvedValue({
+    ...pending,
+    status: 'DECIDED',
+    decision: 'FULL_COMPENSATION',
+    autoDecided: true,
+    paidAmount: 500000,
+    compensationAmount: 500000,
+    decidedAt: '2026-12-12T10:00:00Z',
+  });
   render(<DegradedCaseDetails caseId="case-1" />, { wrapper });
-  await screen.findByText('Vô thừa nhận');
-  expect(screen.getByText(/không phát sinh bồi thường/i)).toBeInTheDocument();
+  await screen.findByText('Quá hạn — đã đền 100%, món thuộc ReHome');
+  expect(screen.getByText(/Đã cộng vào ví: 500\.000/)).toBeInTheDocument();
+  expect(screen.getByText(/Thời điểm xử lý/)).toBeInTheDocument();
   expect(screen.queryByText(/Member đã chọn/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Quầy/ })).not.toBeInTheDocument();
+});
+
+it('renders source badge "Hỏng khi trả về" / "Hỏng khi bảo quản" and pickupDeadline for PARTIAL_WITH_ITEM_BACK', async () => {
+  const pickupDeadline = '2026-12-20T10:00:00Z';
+  returnService.getDegradedCase.mockResolvedValueOnce({
+    ...pending,
+    source: 'RETURN_TRANSIT',
+    compensationAmount: 200000,
+    decision: 'PARTIAL_WITH_ITEM_BACK',
+    paidAmount: 80000,
+    status: 'DECIDED',
+    pickupDeadline,
+    pickedUpAt: null,
+  });
+  const { unmount } = render(<DegradedCaseDetails caseId="case-1" onNavigateToCounter={() => {}} />, { wrapper });
+  await screen.findByText('Hỏng khi trả về');
+  expect(screen.getByText(/Hạn nhận hàng:/)).toBeInTheDocument();
+  expect(screen.getByText(/20\/12\/2026/)).toBeInTheDocument();
+  unmount();
+
+  returnService.getDegradedCase.mockResolvedValueOnce({
+    ...pending,
+    source: 'STORAGE',
+  });
+  render(<DegradedCaseDetails caseId="case-1" />, { wrapper });
+  await screen.findByText('Hỏng khi bảo quản');
 });
 
 it('uses actual partial rate and paid zero, without inventing a pickup deadline', async () => {
