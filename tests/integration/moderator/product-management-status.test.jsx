@@ -79,6 +79,9 @@ describe('productStatus constants and helpers', () => {
     expect(resolveProductStatusLabel({ status: 'WAREHOUSE', activeWithdrawalStatus: 'PENDING_PICKUP' })).toBe('Chờ nhận lại');
     expect(resolveProductStatusLabel({ status: 'WITHDRAWN', activeWithdrawalStatus: 'PENDING_PICKUP' })).toBe('Chờ nhận lại');
     expect(resolveProductStatusLabel({ status: 'WITHDRAWN', pendingTakeBack: true })).toBe('Chờ khách đến nhận lại');
+    expect(resolveProductStatusLabel({ status: 'WITHDRAWN', pendingDegradedPickup: true })).toBe('Chờ khách đến nhận lại');
+    expect(resolveProductStatusLabel({ status: 'WITHDRAWN', degradedDecision: 'PARTIAL_WITH_ITEM_BACK', pickedUpAt: null })).toBe('Chờ khách đến nhận lại');
+    expect(resolveProductStatusLabel({ status: 'WITHDRAWN', degradedDecision: 'PARTIAL_WITH_ITEM_BACK', pickedUpAt: '2026-12-04T18:35:00Z' })).toBe('Đã hoàn trả người bán');
     expect(resolveProductStatusLabel({ status: 'WITHDRAWN', activeWithdrawalStatus: null })).toBe('Đã hoàn trả người bán');
     expect(resolveProductStatusLabel({ status: 'WAREHOUSE' })).toBe(WAREHOUSE_UNCLASSIFIED_LABEL);
     expect(WAREHOUSE_UNCLASSIFIED_LABEL).toBe('Đang giữ tại điểm ký gửi');

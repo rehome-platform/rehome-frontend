@@ -136,7 +136,7 @@ export function mapWarehouseHistoryRow(row, idx = 0) {
 function resolveReturnContentAction(r) {
   const rawStatus = String(r?.rawStatus || '').trim().toUpperCase();
   if (rawStatus === 'VALID') {
-    if (r.degraded) return 'Hồ sơ hàng xuống cấp';
+    if (r.degraded || String(r.itemAction || '').trim().toUpperCase() === 'DEGRADED') return 'Hồ sơ hàng xuống cấp';
     if (r.itemAction) return 'Xử lý món hoàn trả';
     return 'Chốt trả hàng hợp lệ';
   }
@@ -162,7 +162,9 @@ function resolveReturnContentAction(r) {
 export function resolveReturnResultMeta(r) {
   const rawStatus = String(r?.rawStatus || '').trim().toUpperCase();
   if (rawStatus === 'VALID') {
-    if (r.degraded) return { label: 'Hợp lệ · Hàng xuống cấp', tone: 'warning' };
+    if (r.degraded || String(r.itemAction || '').trim().toUpperCase() === 'DEGRADED') {
+      return { label: 'Hợp lệ · Hàng xuống cấp', tone: 'warning' };
+    }
     if (r.itemAction) {
       const actionKey = String(r.itemAction).trim().toUpperCase();
       if (actionKey === 'RELIST') return { label: 'Hợp lệ · Đăng bán lại', tone: 'success' };

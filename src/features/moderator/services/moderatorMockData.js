@@ -259,21 +259,32 @@ export const returnService = {
     return returnRequestsData.find((r) => r.id === retId);
   },
 
-  async resolveValid(retId, outcome) {
+  async resolveValid(retId, outcome, options = {}) {
     await delay();
     const item = returnRequestsData.find(row => row.id === retId);
     if (!item) throw new Error('Không tìm thấy yêu cầu trả hàng.');
-    if (item.status === 'RESOLVED') throw new Error('Yêu cầu đã được chốt.');
+    if (item.status === 'RESOLVED' && !outcome) throw new Error('Yêu cầu đã được chốt.');
     const resolvedAt = new Date().toISOString();
-    if (item.degraded) {
+    const isDegraded = Boolean(item.degraded || options?.degraded || outcome === 'DEGRADED');
+    if (isDegraded) {
       await fixtureRequest('degradedCaseCreateFromReturn', { data: {
         productId: item.productId || item.sku, productName: item.itemName,
-        photos: item.evidenceImageUrls, notes: item.conditionNote, reason: item.reason,
+        photos: options?.evidenceImageUrls || item.evidenceImageUrls,
+        notes: options?.conditionNote || item.conditionNote,
+        reason: item.reason,
+        source: 'RETURN',
         compensationAmount: item.compensationAmount, degradedCompensationRate: item.degradedCompensationRate,
       } });
     }
-    Object.assign(item, { status: 'RESOLVED', rawStatus: 'VALID', resolvedAt, outcome,
-      carrierStatus: `Đã hoàn ${item.amount + item.shippingFee}đ vào ví người mua` });
+    Object.assign(item, {
+      status: 'RESOLVED',
+      rawStatus: 'VALID',
+      resolvedAt,
+      outcome: outcome || item.outcome || null,
+      itemAction: outcome || item.itemAction || null,
+      degraded: isDegraded,
+      carrierStatus: `Đã hoàn ${(item.amount || 0) + (item.shippingFee || 0)}đ vào ví người mua`,
+    });
     return { ...item };
   },
 

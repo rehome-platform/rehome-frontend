@@ -20,7 +20,6 @@ import {
   resolveInventoryTermAndRates,
 } from '../models/warehouseModel.js';
 import { Page, Card, Photos, Status, ResourceState, date, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
-import { ReturnOutcomeDialog } from '../components/returns/ReturnSections.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
 import {
   WAREHOUSE_REASON,
@@ -55,11 +54,8 @@ export default function InventoryDetailPage() {
   const [submittedCase, setSubmittedCase] = useState(null);
   const [caseDetailsOpen, setCaseDetailsOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [relistModalOpen, setRelistModalOpen] = useState(false);
-  const [relistSubmitting, setRelistSubmitting] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const degradedLock = useRef(false);
-  const relistLock = useRef(false);
   const moreMenuRef = useRef(null);
   const toast = useToast();
   useEffect(() => {
@@ -67,7 +63,6 @@ export default function InventoryDetailPage() {
     setCaseDetailsOpen(false);
     setDegradedModalOpen(false);
     setEditModalOpen(false);
-    setRelistModalOpen(false);
     setMoreMenuOpen(false);
     setDegradedNotes('');
     setDegradedPhotos([]);
@@ -102,16 +97,28 @@ export default function InventoryDetailPage() {
   }, []);
 
   const data = product.data;
+  const shouldLookupDecidedDegradedCase = Boolean(
+    data?.id &&
+    data?.status === 'WITHDRAWN' &&
+    data?.pendingTakeBack !== true &&
+    data?.decision !== 'TAKE_BACK' &&
+    !data?.activeWithdrawalStatus
+  );
   const existingCase = useResource(async options => {
     if (data.degradedCaseId) return returnService.getDegradedCase(data.degradedCaseId, options);
-    if (data.degradedCaseId === null) return null;
-    const cases = await inventoryService.degradedCases({}, options);
+    if (data.degradedCaseId === null && !shouldLookupDecidedDegradedCase) return null;
+    const cases = await inventoryService.degradedCases({}, options).catch(() => []);
     return latestDegradedCase(cases, data.id);
-  }, [data?.id, data?.status, data?.degradedCaseId], { enabled: Boolean(data?.id && data.status !== 'ON_SALE') });
-  const activeCase = data?.status === 'ON_SALE' || data?.degradedCaseId === null ? null
+  }, [data?.id, data?.status, data?.degradedCaseId, shouldLookupDecidedDegradedCase], {
+    enabled: Boolean(data?.id && data.status !== 'ON_SALE'),
+  });
+  const activeCase = data?.status === 'ON_SALE'
+    ? null
     : data?.degradedCaseId
       ? [existingCase.data, submittedCase].find(item => item?.id === data.degradedCaseId)
-      : existingCase.data || submittedCase;
+      : (data?.degradedCaseId === null && !shouldLookupDecidedDegradedCase)
+        ? null
+        : existingCase.data || submittedCase;
   const pricing = useResource(options => endTermService.pendingPricing(options), [sku], {
     enabled: Boolean(data && !data.activeWithdrawalStatus && ['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(data.status)),
   });
@@ -123,7 +130,7 @@ export default function InventoryDetailPage() {
   const pricingRequest = pricingForProduct(pricing.data || [], data?.id || sku);
   const canNegotiate = Boolean(pricingRequest?.decisionId && ['WAREHOUSE', 'WAITING_END_OF_TERM'].includes(data?.status));
   const canReportDegraded = Boolean(
-    (data?.status === 'ON_SALE' || (data?.status === 'RETURNED' && Boolean(pendingReturnData))) &&
+    data?.status === 'ON_SALE' &&
     !submittedCase &&
     !activeCase
   );
@@ -149,8 +156,8 @@ export default function InventoryDetailPage() {
       toast.warn(msg);
       return;
     }
-    if (!degradedPhotos.length) {
-      const msg = 'Vui lòng tải lên ít nhất 1 ảnh hiện trạng hư hỏng.';
+    if (degradedPhotos.length < 2 || degradedPhotos.length > 5) {
+      const msg = 'Vui lòng tải lên từ 2 đến 5 ảnh hiện trạng hư hỏng.';
       setDegradedError(msg);
       toast.warn(msg);
       return;
@@ -178,28 +185,6 @@ export default function InventoryDetailPage() {
     }
   };
 
-  const handleConfirmRelist = async (outcome) => {
-    const targetReturn = pendingReturn.data;
-    if (outcome !== 'RELIST') return;
-    if (!targetReturn?.id || relistLock.current) return;
-    relistLock.current = true;
-    setRelistSubmitting(true);
-    try {
-      await returnService.applyItemAction(targetReturn.id, outcome);
-      const itemSku = data?.sku || sku;
-      toast.success(`Đã đăng bán lại sản phẩm ${itemSku} lên sàn.`);
-      setRelistModalOpen(false);
-      cache?.invalidate(['inventory:', 'returns:', 'end-of-term:', 'queue:', 'history:']);
-      product.refresh();
-      pendingReturn.refresh();
-    } catch (err) {
-      toast.error(err?.message || 'Không thể xử lý món hàng. Vui lòng thử lại.');
-    } finally {
-      relistLock.current = false;
-      setRelistSubmitting(false);
-    }
-  };
-
   // 1. Xử lý lỗi phân quyền (403) và không tìm thấy (404)
   const isForbidden =
     product.error?.status === 403 || product.error?.code === 'PRODUCT_NOT_IN_YOUR_WAREHOUSE';
@@ -216,7 +201,13 @@ export default function InventoryDetailPage() {
             <span aria-hidden="true">←</span>
             <span>Quay lại Quản lý sản phẩm</span>
           </Button>
-          <Button variant="outline" onClick={() => product.refresh()}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              product.refresh();
+              existingCase.refresh?.();
+            }}
+          >
             Tải lại
           </Button>
         </div>
@@ -248,13 +239,19 @@ export default function InventoryDetailPage() {
       {!isForbidden && !isNotFound && <ResourceState resource={product} />}
 
       {data && (() => {
+        const isPendingDegradedPickup = Boolean(
+          data.status === 'WITHDRAWN' &&
+          (data.pendingDegradedPickup === true ||
+            (activeCase && activeCase.decision === 'PARTIAL_WITH_ITEM_BACK' && !activeCase.pickedUpAt))
+        );
         const statusItem = {
           ...data,
+          pendingDegradedPickup: isPendingDegradedPickup,
           warehouseReason:
             data.warehouseReason ||
             (data.activeWithdrawalStatus === 'PENDING_APPROVAL' ? WAREHOUSE_REASON.WITHDRAWAL_PENDING_APPROVAL : undefined) ||
             (data.activeWithdrawalStatus === 'PENDING_PICKUP' ? WAREHOUSE_REASON.WITHDRAWAL_PENDING_PICKUP : undefined) ||
-            (activeCase && !activeCase.choice ? WAREHOUSE_REASON.DEGRADED : undefined) ||
+            (activeCase && !activeCase.choice && !activeCase.decision ? WAREHOUSE_REASON.DEGRADED : undefined) ||
             (canNegotiate ? WAREHOUSE_REASON.NEGOTIATING : undefined) ||
             warehouseReasonOf(data),
         };
@@ -314,6 +311,39 @@ export default function InventoryDetailPage() {
                 to={
                   (data.member?.memberCode || data.memberCode)
                     ? `/moderator/counter?memberCode=${encodeURIComponent(data.member?.memberCode || data.memberCode)}&refId=${encodeURIComponent(data.id || data.sku || sku || '')}`
+                    : '/moderator/counter'
+                }
+              >
+                <Button variant="primary" className="text-xs font-bold py-2 px-4 shadow-sm">
+                  Quầy tiếp nhận →
+                </Button>
+              </Link>
+            </div>
+          )}
+
+          {isPendingDegradedPickup && (
+            <div
+              data-testid="inventory-pending-degraded-pickup-banner"
+              className="rounded-2xl border border-[#FEDF89] bg-[#FFFAEB] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 bg-[#B54708] text-white rounded">
+                    CHỜ KHÁCH ĐẾN NHẬN LẠI
+                  </span>
+                  <h3 className="text-sm font-bold text-[#B54708]">Khách đã chọn nhận lại hàng xuống cấp (đền một phần)</h3>
+                </div>
+                <p className="text-xs text-[#7A2E0E]">
+                  Tiền đền bù một phần đã được cộng vào ví Member, hiện vật chưa bàn giao tại quầy
+                  {(activeCase?.pickupDeadline || data.pickupDeadline)
+                    ? ` · Hạn lấy: ${formatDeadlineWithCountdown(activeCase?.pickupDeadline || data.pickupDeadline)}`
+                    : ''}. Trạng thái chỉ chuyển sang &ldquo;Đã hoàn trả người bán&rdquo; sau khi xác nhận bàn giao tại Quầy tiếp nhận.
+                </p>
+              </div>
+              <Link
+                to={
+                  (data.member?.memberCode || data.memberCode)
+                    ? `/moderator/counter?memberCode=${encodeURIComponent(data.member?.memberCode || data.memberCode)}&refId=${encodeURIComponent(activeCase?.id || data.id || data.sku || sku || '')}`
                     : '/moderator/counter'
                 }
               >
@@ -400,11 +430,11 @@ export default function InventoryDetailPage() {
                 <div className="flex flex-wrap items-center gap-3">
                   {data.status === 'RETURNED' && pendingReturn.data && (
                     <Button
-                      onClick={() => setRelistModalOpen(true)}
-                      variant="outline"
-                      className="border-[#006B2C] text-[#006B2C] hover:bg-[#E8F5E9] font-bold py-2 px-4 shadow-sm"
+                      onClick={() => navigate(`/moderator/returns?id=${encodeURIComponent(pendingReturn.data.id)}`)}
+                      variant="primary"
+                      className="font-bold py-2 px-4 shadow-sm"
                     >
-                      Đăng bán lại
+                      Xử lý hàng hoàn
                     </Button>
                   )}
                   {isOnSale && (
@@ -570,13 +600,20 @@ export default function InventoryDetailPage() {
             {data.status === 'RETURNED' && (
               <div className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 text-xs space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-[#B54708]">
-                    {pendingReturn.data
-                      ? 'Hàng đã bàn giao về điểm ký gửi (chưa mở bán lại · không thuộc sở hữu nền tảng)'
-                      : activeCase || data.degradedCaseId
-                        ? 'Đang xử lý xuống cấp tại điểm ký gửi'
-                        : 'Thất lạc khi hoàn trả (đã hoàn tiền cho người mua)'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-[#B54708]">
+                      {pendingReturn.data
+                        ? 'Hàng đã bàn giao về điểm ký gửi (chưa mở bán lại · không thuộc sở hữu nền tảng)'
+                        : activeCase || data.degradedCaseId
+                          ? 'Đang xử lý xuống cấp tại điểm ký gửi'
+                          : 'Thất lạc khi hoàn trả (đã hoàn tiền cho người mua)'}
+                    </span>
+                    {pendingReturn.data && data.termExpired && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF0C7] text-[#B54708] border border-[#FEDF89]">
+                        Đã hết kỳ
+                      </span>
+                    )}
+                  </div>
                   {pendingReturn.data && (
                     <Link
                       to={`/moderator/returns?id=${encodeURIComponent(pendingReturn.data.id)}`}
@@ -588,10 +625,10 @@ export default function InventoryDetailPage() {
                 </div>
                 <p className="text-[#414942] leading-relaxed">
                   {pendingReturn.data
-                    ? 'Người mua đã được hoàn tiền · Món hàng đang chờ chọn phương án xử lý (Đăng bán lại) hoặc báo hàng xuống cấp nếu phát hiện hư hỏng.'
+                    ? 'Người mua đã được hoàn tiền · Mở yêu cầu trả hàng để chọn phương án xử lý món hàng (Đăng bán lại / Chuyển xử lý cuối kỳ hoặc Hàng xuống cấp).'
                     : activeCase || data.degradedCaseId
                       ? 'Sản phẩm đã có biên bản hàng xuống cấp đang được xử lý đền bù với người ký gửi.'
-                      : 'Đơn hoàn trả đã được ghi nhận thất lạc và hoàn tiền cho người mua. Không có hiện vật tại điểm ký gửi để đăng bán lại hoặc báo hàng xuống cấp.'}
+                      : 'Đơn hoàn trả đã được ghi nhận thất lạc và hoàn tiền cho người mua. Không có hiện vật tại điểm ký gửi để xử lý.'}
                 </p>
               </div>
             )}
@@ -708,17 +745,6 @@ export default function InventoryDetailPage() {
             }}
           />
 
-          {/* Modal Đăng bán lại từ chi tiết sản phẩm */}
-          <ReturnOutcomeDialog
-            isOutcomeModalOpen={relistModalOpen}
-            setIsOutcomeModalOpen={(open) => {
-              if (!open && !relistLock.current) setRelistModalOpen(false);
-            }}
-            selectedItem={pendingReturn.data}
-            submitting={relistSubmitting}
-            handleConfirmOutcome={handleConfirmRelist}
-          />
-
           {/* Modal Lập biên bản hàng xuống cấp tại kho (TK-02) */}
           {caseDetailsOpen && activeCase && <Modal isOpen onClose={() => setCaseDetailsOpen(false)} title="Biên bản hàng xuống cấp">
             <DegradedCaseDetails caseId={activeCase.id} onNavigateToCounter={() => navigate('/moderator/counter')} />
@@ -731,6 +757,10 @@ export default function InventoryDetailPage() {
               title="Lập biên bản hàng xuống cấp"
             >
               <div className="space-y-4 max-w-lg text-xs">
+                <div className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-3 text-[#7A2E0E] font-medium leading-relaxed">
+                  Hàng hỏng trong quá trình bảo quản tại điểm ký gửi — ReHome đền, không phải lỗi người ký gửi
+                </div>
+
                 <div className="p-3 bg-[#fafafa] rounded-xl border border-[#e0e0e0] space-y-1">
                   <div className="flex justify-between">
                     <span className="text-[#5f5f5f]">Mã hàng hóa:</span>
@@ -785,15 +815,20 @@ export default function InventoryDetailPage() {
                   </div>
                 )}
 
-                {/* Upload ảnh hư hỏng thực tế */}
+                {/* Upload ảnh hư hỏng thực tế (2–5 ảnh) */}
                 <div className="space-y-1">
                   <label className="block font-bold text-[#191C19]">
-                    Ảnh chụp hiện trạng hư hỏng thực tế <span className="text-red-600">*</span>
+                    Ảnh chụp hiện trạng hư hỏng thực tế (2 đến 5 ảnh) <span className="text-red-600">*</span>
                   </label>
-                  <PhotoUpload onChange={onDegradedPhotos} disabled={isSubmittingDegraded} folder="RETURN_REQUESTS" />
-                  {degradedPhotos.length > 0 && (
+                  <PhotoUpload onChange={onDegradedPhotos} disabled={isSubmittingDegraded} maxFiles={5} folder="RETURN_REQUESTS" />
+                  {degradedPhotos.length === 1 && (
+                    <p className="text-[11px] text-[#B54708] font-medium">
+                      Cần tải thêm ít nhất 1 ảnh nữa (tối thiểu 2 ảnh, tối đa 5 ảnh).
+                    </p>
+                  )}
+                  {degradedPhotos.length >= 2 && (
                     <p className="text-[11px] text-[#006B2C] font-semibold">
-                      ✓ Đã tải lên {degradedPhotos.length} ảnh bằng chứng
+                      ✓ Đã tải lên {degradedPhotos.length} / 5 ảnh bằng chứng
                     </p>
                   )}
                 </div>
@@ -810,7 +845,13 @@ export default function InventoryDetailPage() {
                   <Button
                     variant="primary"
                     loading={isSubmittingDegraded}
-                    disabled={isSubmittingDegraded || degradedUploadPending || !degradedNotes.trim() || !degradedPhotos.length}
+                    disabled={
+                      isSubmittingDegraded ||
+                      degradedUploadPending ||
+                      !degradedNotes.trim() ||
+                      degradedPhotos.length < 2 ||
+                      degradedPhotos.length > 5
+                    }
                     onClick={handleSendDegradedProposal}
                     className="px-4 py-1.5 text-xs font-bold"
                   >

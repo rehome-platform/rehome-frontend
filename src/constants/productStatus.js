@@ -72,7 +72,9 @@ export function productStatusKey(item) {
   if (
     status === 'WITHDRAWN' &&
     (item?.pendingTakeBack === true ||
-      (norm(item?.decision) === 'TAKE_BACK' && !item?.takenBackAt && item?.pendingTakeBack !== false))
+      item?.pendingDegradedPickup === true ||
+      (norm(item?.decision) === 'TAKE_BACK' && !item?.takenBackAt && item?.pendingTakeBack !== false) ||
+      (norm(item?.degradedDecision || item?.decision) === 'PARTIAL_WITH_ITEM_BACK' && !item?.pickedUpAt))
   ) {
     return 'PENDING_TAKE_BACK';
   }

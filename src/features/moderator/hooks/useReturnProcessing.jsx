@@ -87,20 +87,18 @@ export function useReturnProcessing() {
     noUsageSign: false,
     accessoriesComplete: false,
   });
-  const [inspectionVerdict, setInspectionVerdict] = useState(''); // 'VALID' | 'INVALID'
+  const [inspectionVerdict, setInspectionVerdict] = useState(''); // 'VALID' | 'VALID_DEGRADED' | 'INVALID'
   const [invalidReason, setInvalidReason] = useState('');
 
-  // TH-04 Outcome Modal (Relist)
+  // TH-04 Outcome Modal (Relist / Degraded)
   const [isOutcomeModalOpen, setIsOutcomeModalOpen] = useState(false);
   const [outcomeSubmitting, setOutcomeSubmitting] = useState(false);
 
   // Compare side-by-side modal
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
 
-  // Degraded Item Modal (TH-04-XuongCap, KG-16) & View TH-07
-  const [isDegradedModalOpen, setIsDegradedModalOpen] = useState(false);
+  // Degraded branch note (Bước 3) & View TH-07
   const [degradedNotes, setDegradedNotes] = useState('');
-  const [degradedSubmitting, setDegradedSubmitting] = useState(false);
   const resolvedDegradedReturns = useRef(new Set());
   const [degradedCaseState, setDegradedCaseState] = useState('CHO_KET_LUAN');
   const [markLostTarget, setMarkLostTarget] = useState(null);
@@ -216,7 +214,6 @@ export function useReturnProcessing() {
     notify('error', QUEUE_ALREADY_CLAIMED_MESSAGE);
     setIsRejectModalOpen(false);
     setIsOutcomeModalOpen(false);
-    setIsDegradedModalOpen(false);
     setMarkLostTarget(null);
     notifyWarehouseChanged(['returns:', 'queue:']);
     await refreshAfterMutation();
@@ -373,6 +370,7 @@ export function useReturnProcessing() {
     });
     setInspectionVerdict('');
     setInvalidReason('');
+    setDegradedNotes('');
     setViewMode('INSPECT');
   };
 
@@ -441,22 +439,46 @@ export function useReturnProcessing() {
 
   const handleSaveInspection = async () => {
     if (!selectedItem || !inspectionVerdict || resolvingRef.current || !requireEvidence()) return;
+    if (inspectionVerdict === 'INVALID' && !invalidReason.trim()) {
+      notify('warn', 'Vui lòng nhập lý do kết luận không hợp lệ.');
+      return;
+    }
+    if (inspectionVerdict === 'VALID_DEGRADED') {
+      if (resolvedDegradedReturns.current.has(selectedItem.id) || selectedItem.status === 'RESOLVED') return;
+      if (!degradedNotes.trim()) {
+        notify('warn', 'Vui lòng nhập mô tả hư hỏng khi vận chuyển trả về.');
+        return;
+      }
+    }
     resolvingRef.current = true;
     setSavingInspection(true);
+    const source = selectedItem;
+    let resolvingDegraded = false;
+    const showResolvedDegraded = (resolved) => {
+      resolvedDegradedReturns.current.add(source.id);
+      setSelectedItem({
+        ...source,
+        ...resolved,
+        id: source.id,
+        productId: source.productId,
+        sku: source.sku,
+        rawStatus: 'VALID',
+        status: 'RESOLVED',
+        degraded: true,
+      });
+      setDegradedCaseState('DA_GUI');
+      setViewMode('DEGRADED_CASE');
+    };
     try {
       if (inspectionVerdict === 'INVALID') {
-        if (!invalidReason.trim()) {
-          notify('warn', 'Vui lòng nhập lý do kết luận không hợp lệ.');
-          return;
-        }
-        await returnService.inspect(selectedItem.id, {
+        await returnService.inspect(source.id, {
           evidenceImageUrls,
           matchesOriginal: false,
           degraded: false,
           counterfeitSuspected: false,
           conditionNote: invalidReason,
         });
-        const resolved = await returnService.resolveInvalid(selectedItem.id, invalidReason);
+        const resolved = await returnService.resolveInvalid(source.id, invalidReason);
         await refreshAfterMutation();
         const pickupNotice = resolved?.pickupDeadline
           ? `Hạn người mua chọn phương thức hoặc đến điểm ký gửi nhận lại: ${formatDeadlineWithCountdown(resolved.pickupDeadline)}.`
@@ -464,19 +486,35 @@ export function useReturnProcessing() {
         notify('success', `Đã lưu kết luận: TRẢ HÀNG KHÔNG HỢP LỆ. ${pickupNotice}`);
         setViewMode('QUEUE');
         setSelectedItem(null);
+      } else if (inspectionVerdict === 'VALID_DEGRADED') {
+        const photos = Array.from(new Set(evidenceImageUrls));
+        const notes = degradedNotes.trim();
+        resolvingDegraded = true;
+        const resolved = await returnService.resolveValid(source.id, undefined, {
+          degraded: true,
+          evidenceImageUrls: photos,
+          conditionNote: notes,
+          resolutionNote: notes,
+        });
+        showResolvedDegraded(resolved);
+        await refreshAfterMutation();
+        notify(
+          'success',
+          'Đã chốt trả hàng và mở ca bồi thường. Member có 30 ngày chọn phương án (quá hạn hệ thống tự động đền 100%, món thuộc ReHome).'
+        );
       } else {
-        // Hợp lệ -> lưu inspect trước rồi mở modal TH-04 để chọn Relist hay Return Seller
-        if (selectedItem.rawStatus !== 'VALID') {
-          await returnService.inspect(selectedItem.id, {
+        // Hợp lệ -> lưu inspect (degraded: false) trước rồi chốt VALID và mở modal TH-04
+        if (source.rawStatus !== 'VALID') {
+          await returnService.inspect(source.id, {
             evidenceImageUrls,
             matchesOriginal: true,
             degraded: false,
             counterfeitSuspected: false,
             conditionNote: 'Đã kiểm tra hàng về điểm ký gửi hợp lệ',
           });
-          const resolved = await returnService.resolveValid(selectedItem.id);
+          const resolved = await returnService.resolveValid(source.id);
           const refundedAmount =
-            resolved?.refundAmount ?? resolved?.result?.refundAmount ?? selectedItem.refundAmount ?? selectedItem.amount ?? 0;
+            resolved?.refundAmount ?? resolved?.result?.refundAmount ?? source.refundAmount ?? source.amount ?? 0;
           setSelectedItem((prev) =>
             prev
               ? {
@@ -500,8 +538,20 @@ export function useReturnProcessing() {
         setIsOutcomeModalOpen(true);
       }
     } catch (err) {
+      if (resolvingDegraded) {
+        try {
+          const detail = await returnService.detail(source.id);
+          if (detail?.degraded && (detail.rawStatus === 'VALID' || detail.status === 'RESOLVED')) {
+            showResolvedDegraded(detail);
+            await refreshAfterMutation();
+            return;
+          }
+        } catch {
+          // Surface the original failure; never auto-repeat the mutation.
+        }
+      }
       if (isQueueAlreadyClaimedError(err)) {
-        await handleAlreadyClaimedConflict(selectedItem?.id);
+        await handleAlreadyClaimedConflict(source?.id);
       } else {
         notify('error', 'Có lỗi xảy ra khi lưu kết luận: ' + (err.message || ''));
       }
@@ -535,31 +585,57 @@ export function useReturnProcessing() {
       notify('warn', 'Món hàng này đã được chọn phương án xử lý trước đó.');
       return;
     }
+    if (outcome === 'DEGRADED') {
+      const photos = Array.isArray(extra?.evidenceImageUrls) ? extra.evidenceImageUrls : [];
+      const note = String(extra?.conditionNote || '').trim();
+      if (photos.length < 2 || photos.length > 5 || !note) {
+        notify('warn', 'Cần tải từ 2 đến 5 ảnh và nhập mô tả hư hỏng trước khi xác nhận.');
+        return;
+      }
+    }
     resolvingRef.current = true;
     setOutcomeSubmitting(true);
     try {
-      const res =
-        selectedItem.rawStatus === 'VALID'
-          ? await returnService.applyItemAction(selectedItem.id, outcome, extra)
-          : Object.keys(extra || {}).length > 0
+      let res;
+      if (selectedItem.rawStatus === 'VALID') {
+        res =
+          outcome === 'DEGRADED'
+            ? await returnService.applyItemAction(selectedItem.id, outcome, extra)
+            : await returnService.applyItemAction(selectedItem.id, outcome);
+      } else {
+        const inspectPhotos =
+          Array.isArray(extra?.evidenceImageUrls) && extra.evidenceImageUrls.length >= 2
+            ? extra.evidenceImageUrls
+            : evidenceImageUrls;
+        await returnService.inspect(selectedItem.id, {
+          evidenceImageUrls: inspectPhotos,
+          matchesOriginal: true,
+          degraded: false,
+          counterfeitSuspected: false,
+          conditionNote: extra?.conditionNote || 'Đã kiểm tra hàng về điểm ký gửi hợp lệ',
+        });
+        res =
+          Object.keys(extra || {}).length > 0
             ? await returnService.resolveValid(selectedItem.id, outcome, extra)
             : await returnService.resolveValid(selectedItem.id, outcome);
+      }
       await refreshAfterMutation();
       setIsOutcomeModalOpen(false);
       setViewMode('QUEUE');
       setSelectedItem(null);
       const confirmedRefund = res?.refundAmount ?? res?.result?.refundAmount ?? selectedItem.refundAmount ?? selectedItem.amount ?? 0;
       const OUTCOME_LABELS = {
-        RELIST: 'Đăng bán lại',
-        RETURN_TO_SELLER: 'Hoàn trả cho người ký gửi',
-        DISCARD: 'Loại bỏ / Tiêu hủy',
+        RELIST: selectedItem.termExpired ? 'Chuyển xử lý cuối kỳ' : 'Đăng bán lại',
+        DEGRADED: 'Hàng xuống cấp',
       };
       const outcomeLabel = OUTCOME_LABELS[outcome] || 'Xử lý món hàng';
       notify(
         'success',
-        `Đã hoàn tất xử lý món hàng (${outcomeLabel})! Khoản hoàn ${formatCurrencyVND(
-          confirmedRefund
-        )} đã được ghi nhận vào ví người mua ReHome.`
+        outcome === 'DEGRADED'
+          ? 'Đã chuyển món hàng sang quy trình hàng xuống cấp và gửi đề xuất đền bù cho người ký gửi.'
+          : `Đã hoàn tất xử lý món hàng (${outcomeLabel})! Khoản hoàn ${formatCurrencyVND(
+              confirmedRefund
+            )} đã được ghi nhận vào ví người mua ReHome.`
       );
     } catch (err) {
       if (isQueueAlreadyClaimedError(err)) {
@@ -581,12 +657,6 @@ export function useReturnProcessing() {
     setSelectedItem(null);
   };
 
-  // Return resolution owns case creation and refund in one backend transaction.
-  const handleOpenDegradedCase = () => {
-    setDegradedNotes(selectedItem?.conditionNote || '');
-    setIsDegradedModalOpen(true);
-  };
-
   const handleOpenDegradedCaseView = async (item) => {
     const epoch = ++selectionEpoch.current;
     try {
@@ -595,74 +665,14 @@ export function useReturnProcessing() {
       setSelectedItem(detail);
       if (detail.status !== 'RESOLVED' && !['VALID', 'COMPLETED'].includes(detail.rawStatus)) {
         await handleOpenInspect(detail);
+        setInspectionVerdict('VALID_DEGRADED');
         setDegradedNotes(detail.conditionNote || '');
-        setIsDegradedModalOpen(true);
         return;
       }
       setDegradedCaseState('DA_GUI');
       setViewMode('DEGRADED_CASE');
     } catch (error) {
       notify('error', 'Không thể tải chi tiết yêu cầu trả hàng: ' + error.message);
-    }
-  };
-
-  // The pre-conclusion action only opens the evidence form; it never creates a case.
-  const handleSendTwoOptions = handleOpenDegradedCase;
-
-  const handleCreateDegradedCase = async (caseData = {}) => {
-    if (!selectedItem || resolvingRef.current || resolvedDegradedReturns.current.has(selectedItem.id) || selectedItem.status === 'RESOLVED') return;
-    const photos = Array.from(new Set(caseData.photos ?? evidenceImageUrls));
-    const notes = (caseData.notes ?? degradedNotes).trim();
-    if (evidenceLock.current || evidenceUploading || evidenceError || photos.length < 2 || photos.length > 5 || !notes) {
-      notify('warn', 'Cần mô tả hư hỏng và từ 2 đến 5 ảnh bằng chứng đã tải thành công trước khi lập hồ sơ.');
-      return;
-    }
-    resolvingRef.current = true;
-    setDegradedSubmitting(true);
-    const source = selectedItem;
-    const showResolved = (resolved) => {
-      resolvedDegradedReturns.current.add(source.id);
-      setSelectedItem({ ...source, ...resolved, id: source.id, productId: source.productId, sku: source.sku, status: 'RESOLVED', degraded: true });
-      setIsDegradedModalOpen(false);
-      setDegradedCaseState('DA_GUI');
-      setViewMode('DEGRADED_CASE');
-    };
-    let resolving = false;
-    try {
-      await returnService.inspect(source.id, {
-        evidenceImageUrls: photos,
-        matchesOriginal: true,
-        degraded: true,
-        counterfeitSuspected: false,
-        conditionNote: notes,
-      });
-      resolving = true;
-      const resolved = await returnService.resolveValid(source.id, undefined, {
-        resolutionNote: 'Hàng xuống cấp, chuyển sang quy trình bồi thường',
-      });
-      showResolved(resolved);
-      await refreshAfterMutation();
-      notify('success', 'Đã chốt trả hàng và mở ca bồi thường. Member có 30 ngày chọn phương án, được nhắc mỗi 7 ngày.');
-    } catch (error) {
-      // A lost response can follow a committed refund. Re-read before allowing any retry.
-      if (resolving) {
-        try {
-          const detail = await returnService.detail(source.id);
-          if (detail.degraded && (detail.rawStatus === 'VALID' || detail.status === 'RESOLVED')) {
-            showResolved(detail);
-            await refreshAfterMutation();
-            return;
-          }
-        } catch { /* Surface the original failure; never auto-repeat the mutation. */ }
-      }
-      if (isQueueAlreadyClaimedError(error)) {
-        await handleAlreadyClaimedConflict(source?.id);
-      } else {
-        notify('error', 'Có lỗi khi lập hồ sơ hàng xuống cấp: ' + (error.message || ''));
-      }
-    } finally {
-      resolvingRef.current = false;
-      setDegradedSubmitting(false);
     }
   };
 
@@ -814,18 +824,12 @@ export function useReturnProcessing() {
     setIsOutcomeModalOpen,
     handleConfirmOutcome,
     isCompareModalOpen,
-    // Degraded (TH-04, TH-07)
-    isDegradedModalOpen,
-    setIsDegradedModalOpen,
+    // Degraded (Bước 3, TH-07)
     degradedNotes,
     setDegradedNotes,
-    degradedSubmitting,
     degradedCaseState,
     setDegradedCaseState,
-    handleOpenDegradedCase,
-    handleCreateDegradedCase,
     handleOpenDegradedCaseView,
-    handleSendTwoOptions,
     // Lost & Claim
     handleMarkLost,
     handleClaimReturn,
@@ -871,8 +875,9 @@ export function useReturnProcessing() {
         setInspectionVerdict,
         invalidReason,
         setInvalidReason,
+        degradedNotes,
+        setDegradedNotes,
         handleSaveInspection,
-        handleOpenDegradedCase,
         handleReleaseReturn,
         releasingReturn,
         savingInspection,
@@ -904,17 +909,6 @@ export function useReturnProcessing() {
         setIsCompareModalOpen,
         selectedItem,
       },
-      DegradedCaseModal: {
-        ...evidenceProps,
-        evidenceReady,
-        isOpen: isDegradedModalOpen,
-        onClose: () => { if (!resolvingRef.current) setIsDegradedModalOpen(false); },
-        selectedItem,
-        degradedNotes,
-        setDegradedNotes,
-        degradedSubmitting,
-        handleCreateDegradedCase,
-      },
       DegradedCaseViewTH07: {
         selectedItem,
         degradedCaseState,
@@ -922,7 +916,6 @@ export function useReturnProcessing() {
           setViewMode('QUEUE');
           setSelectedItem(null);
         },
-        onSendTwoOptions: handleSendTwoOptions,
         onNavigateToCounter: () => navigate('/moderator/counter'),
       },
     },

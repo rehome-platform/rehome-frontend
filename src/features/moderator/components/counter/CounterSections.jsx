@@ -35,7 +35,7 @@ export function CounterHandoverDialog({
     ITEM_WITHDRAWAL: 'Member rút hàng',
     END_OF_TERM_TAKE_BACK: 'Nhận lại cuối kỳ',
     INVALID_RETURN_PICKUP: 'Người mua nhận hàng trả',
-    DEGRADED_ITEM_PICKUP: 'Hàng xuống cấp (Đền 50% & nhận lại)',
+    DEGRADED_ITEM_PICKUP: 'Hàng xuống cấp (Đền một phần & nhận lại)',
   };
 
   return (
@@ -70,10 +70,18 @@ export function CounterHandoverDialog({
             <span className="font-bold text-[#006B2C]">{item.productName || item.name || item.productId}</span>
           </div>
           {context === 'DEGRADED_ITEM_PICKUP' && (
-            <div className="flex justify-between">
-              <span className="text-[#5B6776]">Tiền đền bù 50%:</span>
-              <span className="font-bold text-[#006B2C]">{money(item.paidAmount || item.compensationAmount || 0)} (đã cộng vào ví)</span>
-            </div>
+            <>
+              <div className="flex justify-between">
+                <span className="text-[#5B6776]">Tiền đền bù:</span>
+                <span className="font-bold text-[#006B2C]">{money(item.paidAmount ?? item.compensationAmount ?? 0)} (đã cộng vào ví)</span>
+              </div>
+              {item.pickupDeadline && (
+                <div className="flex justify-between">
+                  <span className="text-[#5B6776]">Hạn nhận hàng:</span>
+                  <span className="font-semibold text-[#B54708]">{formatDeadlineWithCountdown(item.pickupDeadline)}</span>
+                </div>
+              )}
+            </>
           )}
           {context === 'ITEM_WITHDRAWAL' && (
             <div className="flex justify-between items-center pt-1 border-t border-dashed border-neutral">

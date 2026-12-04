@@ -15,7 +15,6 @@ import {
   ReturnQueueTable,
   ReturnQueueTabs,
   ReturnQuickDetailModal,
-  DegradedCaseModal,
   DegradedCaseViewTH07,
 } from "../components/returns/ReturnSections.jsx";
 import { ReturnGhnSimulatorPanels } from "../components/returns/ReturnGhnSimulatorPanels.jsx";
@@ -117,7 +116,6 @@ export default function ReturnProcessingPage() {
     onEscape:
       !model.sections.ReturnRejectDialog?.isRejectModalOpen &&
       !model.sections.ReturnCompareDialog?.isCompareModalOpen &&
-      !model.sections.DegradedCaseModal?.isOpen &&
       !model.sections.ReturnOutcomeDialog?.isOutcomeModalOpen
         ? model.handleBackToQueue
         : undefined,
@@ -328,9 +326,6 @@ export default function ReturnProcessingPage() {
 
         {/* MODAL: So sánh ảnh cạnh nhau */}
         <ReturnCompareDialog {...model.sections.ReturnCompareDialog} />
-
-        {/* MODAL: Lập biên bản hàng xuống cấp (TH-04 / KG-16) */}
-        <DegradedCaseModal {...model.sections.DegradedCaseModal} />
 
         {/* MODAL: Xem chi tiết nhanh yêu cầu trả hàng */}
         <ReturnQuickDetailModal
