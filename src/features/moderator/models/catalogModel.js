@@ -1,3 +1,28 @@
+export const COMMON_COLORS = [
+  'Đen',
+  'Trắng',
+  'Xám',
+  'Be',
+  'Be / Kem',
+  'Nâu',
+  'Xanh dương',
+  'Xanh lá',
+  'Đỏ',
+  'Hồng',
+  'Vàng',
+  'Cam',
+  'Tím',
+  'Nhiều màu',
+];
+
+export function splitColorOption(rawColor) {
+  const trimmed = String(rawColor || '').trim();
+  if (!trimmed) return { colorSelect: '', customColor: '' };
+  const matched = COMMON_COLORS.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+  if (matched) return { colorSelect: matched, customColor: '' };
+  return { colorSelect: 'Khác', customColor: trimmed };
+}
+
 export const TRYON_SLOT_CONFIG = {
   TOP: {
     code: 'TOP',
