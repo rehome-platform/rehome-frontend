@@ -166,7 +166,7 @@ export default function ReturnShipBackDetailPage() {
   return (
     <Page
       title="Gửi lại hàng trả không hợp lệ"
-      subtitle={item ? `Đơn #${item.orderNo || item.orderId || '—'} · Mã hàng hóa ${item.sku || '—'}` : 'Kiểm tra SKU, đóng gói và tạo vận đơn GHN chiều gửi lại'}
+      subtitle={item ? `Đơn #${item.orderNo || item.orderId || '—'} · Mã hàng hóa ${item.sku || '—'}` : 'Kiểm tra Mã hàng hóa, đóng gói và tạo vận đơn GHN chiều gửi lại'}
       actions={
         <>
           <Link to="/moderator/queue?type=RETURN_SHIP_BACK">
@@ -204,7 +204,7 @@ export default function ReturnShipBackDetailPage() {
                   <div className="space-y-1.5 text-xs">
                     <p className="text-sm font-bold text-text">{item.itemName || 'Sản phẩm ký gửi'}</p>
                     <p className="text-textSecondary">
-                      Mã hàng hóa (SKU):{' '}
+                      Mã hàng hóa:{' '}
                       <strong className="font-mono text-sm text-[#006B2C]">{item.sku || '—'}</strong>
                     </p>
                     <p className="text-textSecondary">
@@ -296,7 +296,7 @@ export default function ReturnShipBackDetailPage() {
                           onChange={(e) => setSkuChecked(e.target.checked)}
                           className="h-4 w-4 rounded border-neutral text-[#006B2C]"
                         />
-                        <span>Đã kiểm SKU</span>
+                        <span>Đã kiểm Mã hàng hóa</span>
                       </label>
                       <label className="flex items-center gap-2.5 cursor-pointer font-semibold text-text">
                         <input

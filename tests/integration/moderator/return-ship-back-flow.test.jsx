@@ -195,10 +195,13 @@ describe('INVALID return SHIP_BACK Web flow (Specs 2.1 - 2.5)', () => {
     expect(screen.getByText(/35\.000/)).toBeInTheDocument();
     expect(screen.getByText('VNPay')).toBeInTheDocument();
 
+    expect(screen.queryByText(/\bSKU\b/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Mã hàng hóa:/i)).toBeInTheDocument();
+
     const createBtn = screen.getByRole('button', { name: 'Tạo vận đơn GHN' });
     expect(createBtn).toBeDisabled();
 
-    fireEvent.click(screen.getByLabelText('Đã kiểm SKU'));
+    fireEvent.click(screen.getByLabelText('Đã kiểm Mã hàng hóa'));
     expect(createBtn).toBeDisabled();
 
     fireEvent.click(screen.getByLabelText('Đã đóng gói'));
