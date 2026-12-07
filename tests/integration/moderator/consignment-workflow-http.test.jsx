@@ -297,7 +297,7 @@ describe('L-02 HTTP workflow', () => {
       return json({ content: [], page: 0, totalPages: 1, totalElements: 0 });
     }));
     app('/moderator/consignments?status=INSPECTING&page=2');
-    await screen.findByRole('link', { name: 'Tiếp tục kiểm định' });
+    await screen.findAllByRole('link', { name: 'Tiếp tục kiểm định' });
     expect(paginatedQueries).toContainEqual({ stage: 'INSPECTING', page: '2', size: '20' });
     expect(screen.getByRole('tab', { name: /Đang kiểm định\s*65/i })).toHaveAttribute('aria-selected', 'true');
   });

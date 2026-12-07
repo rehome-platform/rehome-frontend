@@ -331,6 +331,9 @@ describe('ConsignmentDetailPage Counter Inspection UX', () => {
     expect(step4.closest('[aria-current]')).toHaveAttribute('aria-current', 'step');
     const backLink = screen.getByRole('link', { name: /Quay lại danh sách form/i });
     expect(backLink.textContent).not.toContain('(Đang kiểm định)');
+    expect(backLink.className).toContain('rounded-xl');
+    expect(backLink.className).toContain('border');
+    expect(backLink.className).toContain('bg-white');
 
     // 3. "Huỷ biên nhận" nằm trong menu "...", không hiển thị sẵn ngoài toolbar
     expect(screen.queryByRole('button', { name: 'Huỷ biên nhận' })).not.toBeInTheDocument();

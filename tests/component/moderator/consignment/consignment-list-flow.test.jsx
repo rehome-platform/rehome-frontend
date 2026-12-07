@@ -194,7 +194,9 @@ describe('ConsignmentListPage & Flow separation', () => {
     expect(within(banner).getByText('KG-000104')).toBeInTheDocument();
     expect(within(banner).queryByText(/#69a3b6cb/i)).not.toBeInTheDocument();
     expect(within(banner).getByText('Chờ nhập điểm ký gửi')).toBeInTheDocument();
-    expect(within(banner).getByRole('link', { name: /Tiếp tục nhập điểm ký gửi/i })).toBeInTheDocument();
+    const bannerActionLink = within(banner).getByRole('link', { name: 'Tiếp tục nhập điểm ký gửi' });
+    expect(bannerActionLink).toBeInTheDocument();
+    expect(bannerActionLink.textContent).not.toContain('→');
     expect(within(banner).queryByText(/kho/i)).not.toBeInTheDocument();
 
     // Dòng đã có kết quả (COMPLETED) không nằm ở tab Đang kiểm định; tab count tự trừ dòng bị lẫn

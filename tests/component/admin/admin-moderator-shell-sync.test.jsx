@@ -115,7 +115,7 @@ describe('UserAccountDropdown & Moderator/Admin Shell Sync', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('img', { name: 'ReHome logo icon' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'ReHome' })).toBeInTheDocument();
     expect(screen.getByText('Tổng quan & Tài chính')).toBeInTheDocument();
     expect(screen.getByText('Người dùng & Vận hành')).toBeInTheDocument();
     expect(screen.getByText('Gói thành viên & Hệ thống')).toBeInTheDocument();
