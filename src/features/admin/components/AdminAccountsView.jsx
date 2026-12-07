@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import AdminPeriodFilter from './AdminPeriodFilter.jsx';
 import { Button, ConfirmDialog, Spinner, TableActionButton } from '../../../components/common/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
@@ -653,8 +654,8 @@ function AccountDetailsDrawer({
   drawerAccount, setDrawerAccount, setLockModalAccount,
   setLockReason, setLockError, handleUnlockAccount, unlockingId,
 }) {
-  return (
-    <div className="fixed inset-0 !mt-0 z-50 overflow-hidden">
+  const drawer = (
+    <div className="fixed inset-0 !m-0 !mt-0 z-[60] overflow-hidden">
       <div
         onClick={() => setDrawerAccount(null)}
         className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
@@ -743,6 +744,8 @@ function AccountDetailsDrawer({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawer, document.body) : drawer;
 }
 
 function LockAccountModal({
@@ -782,8 +785,8 @@ function LockAccountModal({
     banPreview?.message || (banPreview?.canBan === false ? 'Không thể khóa tài khoản này.' : '');
   const hasPreviewBody = Boolean(previewMessage || previewEffects.length > 0);
 
-  return (
-    <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+  const modalNode = (
+    <div className="fixed inset-0 !m-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
       <div className="w-full max-w-lg bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 sm:p-7 space-y-4">
         {/* Modal Header */}
         <div className="flex items-start gap-3">
@@ -934,4 +937,6 @@ function LockAccountModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

@@ -121,7 +121,7 @@ describe('W34: ship-back button only enabled when shipBackStatus === PAID', () =
 
     expect(await screen.findByText('Chờ người mua trả phí')).toBeInTheDocument();
     const btn = screen.getByRole('button', { name: 'Tạo vận đơn GHN' });
-    fireEvent.click(screen.getByLabelText('Đã kiểm SKU'));
+    fireEvent.click(screen.getByLabelText('Đã kiểm Mã hàng hóa'));
     fireEvent.click(screen.getByLabelText('Đã đóng gói'));
     expect(btn).toBeDisabled();
     fireEvent.click(btn);
@@ -135,7 +135,7 @@ describe('W34: ship-back button only enabled when shipBackStatus === PAID', () =
     server.use(detailHandler(returnId, 'AWAITING_PAYMENT', { shipBackPaidAt: '2026-11-27T04:30:00Z' }));
     renderShipBack(returnId);
     await screen.findByText('Chờ người mua trả phí');
-    fireEvent.click(screen.getByLabelText('Đã kiểm SKU'));
+    fireEvent.click(screen.getByLabelText('Đã kiểm Mã hàng hóa'));
     fireEvent.click(screen.getByLabelText('Đã đóng gói'));
     expect(screen.getByRole('button', { name: 'Tạo vận đơn GHN' })).toBeDisabled();
   });
@@ -170,7 +170,7 @@ describe('W34: ship-back button only enabled when shipBackStatus === PAID', () =
     await screen.findByText('HCM-AK-000777');
     expect(screen.queryByText('Chờ người mua trả phí')).toBeNull();
 
-    fireEvent.click(screen.getByLabelText('Đã kiểm SKU'));
+    fireEvent.click(screen.getByLabelText('Đã kiểm Mã hàng hóa'));
     fireEvent.click(screen.getByLabelText('Đã đóng gói'));
     const btn = screen.getByRole('button', { name: 'Tạo vận đơn GHN' });
     expect(btn).toBeEnabled();

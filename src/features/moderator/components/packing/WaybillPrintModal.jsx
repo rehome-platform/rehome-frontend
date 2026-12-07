@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Button from '../../../../components/common/Button.jsx';
 import { packingService } from '../../services/packingApi.js';
 import { usePhase2 } from '../../hooks/warehouseHooks.jsx';
@@ -95,8 +96,8 @@ export function WaybillPrintModal({ isOpen, onClose, order }) {
   };
   const address = current.shippingAddress || [current.shippingAddressDetail,
   current.shippingWardName, current.shippingProvinceName].filter(Boolean).join(', ');
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
+  const modalNode = (
+    <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div role="dialog" aria-modal="true" aria-labelledby="waybill-title" className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl space-y-5">
         <div className="flex justify-between items-start gap-3">
           <h3 id="waybill-title" className="text-lg font-bold">Chi tiết phiếu giao hàng</h3>
@@ -122,6 +123,8 @@ export function WaybillPrintModal({ isOpen, onClose, order }) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }
 
 export default WaybillPrintModal;

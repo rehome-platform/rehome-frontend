@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Logo from '../../../components/common/Logo.jsx';
 import {
   APK_DOWNLOAD_URL,
@@ -52,12 +53,12 @@ export default function ReHomeInfoModal({
     return null;
   }
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="rehome-info-modal-title"
-      className="fixed inset-0 z-50 bg-[#071D12]/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 !m-0 z-[60] bg-[#071D12]/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
       <div
@@ -360,4 +361,6 @@ export default function ReHomeInfoModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

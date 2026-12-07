@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, Badge, ConfirmDialog, Modal, Input, Spinner, TableActionButton } from '../../../components/common/index.js';
 import adminApi from '../services/adminApi.js';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -897,8 +898,9 @@ export default function AdminWarehousesView({ onLogAction }) {
       </Modal>
 
       {/* Modal Cảnh Báo: Chặn ẩn kho khi còn tồn kho (Nghiệp vụ F-155 / L-11) */}
-      {stockBlockModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+      {stockBlockModal && (() => {
+        const blockModalNode = (
+        <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
           <div className="w-full max-w-md bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-11 h-11 rounded-xl bg-[#FFF3E0] text-[#D97706] flex items-center justify-center shrink-0 border border-[#FFE0B2]">
@@ -949,7 +951,9 @@ export default function AdminWarehousesView({ onLogAction }) {
             </div>
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' ? createPortal(blockModalNode, document.body) : blockModalNode;
+      })()}
 
       <ConfirmDialog
         isOpen={Boolean(toggleConfirmWarehouse)}

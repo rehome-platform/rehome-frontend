@@ -365,7 +365,7 @@ export function ImageLightbox({
       role="dialog"
       aria-modal="true"
       aria-label={modalTitle}
-      className="fixed inset-0 z-[80] flex flex-col bg-black/90 text-white backdrop-blur-sm select-none"
+      className="fixed inset-0 !m-0 z-[80] flex flex-col bg-black/90 text-white backdrop-blur-sm select-none"
     >
       {/* Thanh công cụ phía trên */}
       <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-black/50 border-b border-white/10 shrink-0">

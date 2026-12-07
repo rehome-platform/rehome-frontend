@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import Button from '../../../../components/common/Button.jsx';
@@ -38,8 +39,8 @@ export function PackingWrongItemModal({ isOpen, onClose, wrongItem, currentOrder
   const wrongSummary = [wrongItem.name, wrongItem.brand, wrongItem.size].filter(Boolean).join(' — ');
   const wrongSubtitle = [wrongItem.name, wrongItem.brand].filter(Boolean).join(' — ');
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+  const modalNode = (
+    <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div
         ref={dialogRef}
         className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border-2 border-[#BA1A1A] space-y-5"
@@ -143,5 +144,7 @@ export function PackingWrongItemModal({ isOpen, onClose, wrongItem, currentOrder
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }
 

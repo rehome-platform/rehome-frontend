@@ -310,4 +310,51 @@ describe('ProductEditModal', () => {
       }),
     );
   });
+
+  it('uses shared COMMON_COLORS dropdown, pre-selects current color, and supports custom "Khác" color', async () => {
+    const updateSpy = vi.spyOn(inventoryService, 'update').mockResolvedValue({ ...baseItem, color: 'Xanh dương' });
+
+    const { rerender } = render(
+      <ProductEditModal isOpen item={{ ...baseItem, color: 'Đỏ' }} onUpdated={vi.fn()} onClose={vi.fn()} />,
+      { wrapper },
+    );
+
+    const colorSelect = screen.getByLabelText('Màu sắc');
+    expect(colorSelect.tagName).toBe('SELECT');
+    expect(colorSelect).toHaveValue('Đỏ');
+    expect(screen.queryByLabelText('Nhập màu sắc khác')).not.toBeInTheDocument();
+
+    fireEvent.change(colorSelect, { target: { value: 'Xanh dương' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }));
+
+    await waitFor(() =>
+      expect(updateSpy).toHaveBeenCalledWith('Q7-AK-000845', {
+        name: baseItem.name,
+        photoUrls: baseItem.photos,
+        color: 'Xanh dương',
+      }),
+    );
+
+    // Custom color not in COMMON_COLORS pre-selects "Khác" and shows custom input
+    updateSpy.mockClear();
+    rerender(
+      <ProductEditModal isOpen item={{ ...baseItem, color: 'Xanh rêu' }} onUpdated={vi.fn()} onClose={vi.fn()} />,
+    );
+
+    const customSelect = screen.getByLabelText('Màu sắc');
+    expect(customSelect).toHaveValue('Khác');
+    const customInput = screen.getByLabelText('Nhập màu sắc khác');
+    expect(customInput).toHaveValue('Xanh rêu');
+
+    fireEvent.change(customInput, { target: { value: 'Xanh pastel' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }));
+
+    await waitFor(() =>
+      expect(updateSpy).toHaveBeenCalledWith('Q7-AK-000845', {
+        name: baseItem.name,
+        photoUrls: baseItem.photos,
+        color: 'Xanh pastel',
+      }),
+    );
+  });
 });

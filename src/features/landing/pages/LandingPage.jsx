@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -261,12 +262,13 @@ export default function LandingPage() {
       />
 
       {/* Modal gọn khi nhấn xem sản phẩm để quét QR mở ứng dụng */}
-      {selectedProduct && (
+      {selectedProduct && (() => {
+        const productModalNode = (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="app-prompt-title"
-          className="fixed inset-0 z-50 bg-[#071D12]/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 !m-0 z-[60] bg-[#071D12]/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setSelectedProduct(null)}
         >
           <div
@@ -351,7 +353,9 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' ? createPortal(productModalNode, document.body) : productModalNode;
+      })()}
     </div>
   );
 }

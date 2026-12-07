@@ -18,7 +18,7 @@ import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import Button from '../../../components/common/Button.jsx';
+import Button, { getButtonClasses } from '../../../components/common/Button.jsx';
 import Modal from '../../../components/common/Modal.jsx';
 import { ConfirmDialog } from '../../../components/common/index.js';
 import { queueService } from '../services/warehouseApi.js';
@@ -240,18 +240,22 @@ export default function ConsignmentDetailPage() {
             {model.fromCounter ? (
               <Link
                 to={counterBackUrl}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006B2C] hover:underline"
+                className={getButtonClasses({ variant: 'outline', size: 'sm', className: 'gap-1.5' })}
               >
-                ← Quay lại quầy tiếp nhận{counterBackSuffix ? ` (${counterBackSuffix})` : ''}
+                <span aria-hidden="true">←</span>
+                <span>Quay lại quầy tiếp nhận{counterBackSuffix ? ` (${counterBackSuffix})` : ''}</span>
               </Link>
             ) : (
               <Link
                 to={`/moderator/consignments?status=${backStatus}`}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#006B2C] hover:underline"
+                className={getButtonClasses({ variant: 'outline', size: 'sm', className: 'gap-1.5' })}
               >
-                {model.receiptStep && isReceiptConfirmed
-                  ? '← Quay lại danh sách form'
-                  : `← Quay lại danh sách form (${backLabel})`}
+                <span aria-hidden="true">←</span>
+                <span>
+                  {model.receiptStep && isReceiptConfirmed
+                    ? 'Quay lại danh sách form'
+                    : `Quay lại danh sách form (${backLabel})`}
+                </span>
               </Link>
             )}
           </div>

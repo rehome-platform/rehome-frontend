@@ -130,6 +130,17 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
     expect(within(filterGroup).getByRole('button', { name: 'Nhận hàng vào điểm ký gửi' })).toBeInTheDocument();
     expect(within(filterGroup).queryByRole('button', { name: 'Nhập điểm ký gửi' })).not.toBeInTheDocument();
 
+    // Banner vàng cam báo việc cần xử lý tại điểm ký gửi + chấm đỏ ở các tab có việc
+    const actionableBanner = screen.getByTestId('counter-actionable-banner');
+    expect(actionableBanner).toHaveTextContent('Có 4 việc cần xử lý tại điểm ký gửi');
+    expect(actionableBanner.className).toContain('bg-[#FFFAEB]');
+    expect(actionableBanner.className).toContain('border-[#F79009]');
+    expect(screen.getByTestId('counter-filter-dot-ALL')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-HANDOVER')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-STOCK_IN')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-INSPECTING')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-PENDING')).toBeInTheDocument();
+
     const formSectionHeading = screen.getByText('2. Ký gửi của khách').closest('div').parentElement;
     const textOrder = formSectionHeading.textContent;
     expect(textOrder.indexOf('Áo chờ nhận hàng vào điểm ký gửi')).toBeLessThan(textOrder.indexOf('Váy cần kiểm định'));
@@ -234,6 +245,41 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
 
     expect(overdueCard).toHaveAttribute('data-deadline-urgency', 'overdue');
     expect(overdueCard.className).toContain('border-[#F04438]');
+  });
+
+  it('portals CounterHandoverDialog to document.body with full-screen overlay, nowrap SKU badge, and balanced action buttons', async () => {
+    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
+    vi.spyOn(counterService, 'lookup').mockResolvedValue([
+      { memberId: 'mem-3', memberCode: 'MB000003', fullName: 'Lê Thị Hoa', phone: '0912345678' },
+    ]);
+    vi.spyOn(counterService, 'tasks').mockResolvedValue({
+      identityConfirmed: true,
+      identityExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      pendingForms: [],
+      pendingWithdrawals: [
+        { id: 'wd-9207', productId: 'HCM-AL-009207', productName: 'Áo len cổ lọ', feeCharged: 0 },
+      ],
+      pendingEndOfTerm: [],
+    });
+
+    renderWithApp(<CounterPage />, '/moderator/counter?memberCode=MB000003');
+    fireEvent.click(await screen.findByRole('button', { name: 'Bàn giao cho khách' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const overlay = dialog.parentElement;
+    expect(overlay.parentElement).toBe(document.body);
+    expect(overlay.className).toContain('fixed');
+    expect(overlay.className).toContain('inset-0');
+    expect(overlay.className).toContain('!m-0');
+
+    const skuBadge = within(dialog).getByText('HCM-AL-009207');
+    expect(skuBadge.className).toContain('whitespace-nowrap');
+
+    const cancelBtn = within(dialog).getByRole('button', { name: 'Hủy bỏ' });
+    const confirmBtn = within(dialog).getByRole('button', { name: 'Xác nhận bàn giao' });
+    expect(cancelBtn.className).toContain('whitespace-nowrap');
+    expect(confirmBtn.className).toContain('whitespace-nowrap');
+    expect(cancelBtn.parentElement).toBe(confirmBtn.parentElement);
   });
 
   it('fetches consignment form detail when opening counter detail modal and shows formNo, photos, declared fields, primary CTA, and timestamps without seconds', async () => {

@@ -443,7 +443,7 @@ export default function ConsignmentListPage() {
                 to={`/moderator/consignments/${encodeURIComponent(bannerItem.formId)}`}
                 className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors shadow-xs"
               >
-                {bannerMeta.bannerAction} →
+                {bannerMeta.bannerAction}
               </Link>
               <button
                 type="button"

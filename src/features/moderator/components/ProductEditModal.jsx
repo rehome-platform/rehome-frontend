@@ -6,10 +6,12 @@ import PhotoUpload from './PhotoUpload.jsx';
 import { catalogService, inventoryService } from '../services/warehouseApi.js';
 import { STATIC_STALE_TIME_MS, useResource } from '../hooks/warehouseHooks.jsx';
 import {
+  COMMON_COLORS,
   formatTryOnSlot,
   groupCategoriesBySlot,
   normalizeError,
   normalizeTryOnSlot,
+  splitColorOption,
 } from '../models/warehouseModel.js';
 import { resolveProductStatusLabel } from '../../../constants/productStatus.js';
 
@@ -55,7 +57,8 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [categoryTouched, setCategoryTouched] = useState(false);
-  const [color, setColor] = useState('');
+  const [colorSelect, setColorSelect] = useState('');
+  const [customColor, setCustomColor] = useState('');
   const [description, setDescription] = useState('');
   const [existingPhotos, setExistingPhotos] = useState([]);
   const [uploadedPhotos, setUploadedPhotos] = useState([]);
@@ -99,7 +102,9 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
     setName(item?.name || '');
     setCategoryId(item?.categoryId || '');
     setCategoryTouched(false);
-    setColor(item?.color || '');
+    const initialColorParts = splitColorOption(item?.color);
+    setColorSelect(initialColorParts.colorSelect);
+    setCustomColor(initialColorParts.customColor);
     setDescription(item?.description || '');
     setExistingPhotos((item?.photos || []).map(photoUrlOf).filter(Boolean));
     setUploadedPhotos([]);
@@ -176,7 +181,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
       const categoryChanged =
         Boolean(categoryId) && categoryId !== resolvedInitialCategoryId;
       const initialColor = String(item?.color || '').trim();
-      const nextColor = color.trim();
+      const nextColor = colorSelect === 'Khác' ? customColor.trim() : colorSelect;
       const colorChanged = nextColor !== initialColor;
       const initialDescription = String(item?.description || '').trim();
       const nextDescription = description.trim();
@@ -309,25 +314,53 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+          <div className="space-y-1.5">
             <label htmlFor="edit-product-color" className="block font-bold text-[#191C19]">
               Màu sắc
             </label>
-            <input
+            <select
               id="edit-product-color"
-              type="text"
-              maxLength={100}
-              value={color}
+              value={colorSelect}
               disabled={submitting || !isOnSale}
-              onChange={(e) => setColor(e.target.value)}
-              placeholder="VD: Đen, Trắng, Xanh dương..."
+              onChange={(e) => {
+                const val = e.target.value;
+                setColorSelect(val);
+                if (val !== 'Khác') {
+                  setCustomColor('');
+                }
+              }}
               className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
                 !isOnSale
                   ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
-                  : 'border-[#8a8a8a] text-[#191C19] focus:border-[#006B2C]'
+                  : 'border-[#8a8a8a] bg-white text-[#191C19] focus:border-[#006B2C]'
               }`}
-            />
+            >
+              <option value="">Chọn màu sắc</option>
+              {COMMON_COLORS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+              <option value="Khác">Khác (nhập tay)</option>
+            </select>
+            {colorSelect === 'Khác' && (
+              <input
+                id="edit-product-custom-color"
+                aria-label="Nhập màu sắc khác"
+                type="text"
+                maxLength={100}
+                value={customColor}
+                disabled={submitting || !isOnSale}
+                onChange={(e) => setCustomColor(e.target.value)}
+                placeholder="Ví dụ: Xanh rêu, Xanh pastel, Bạc ánh kim..."
+                className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
+                  !isOnSale
+                    ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
+                    : 'border-[#8a8a8a] bg-white text-[#191C19] focus:border-[#006B2C]'
+                }`}
+              />
+            )}
           </div>
           <div className="space-y-1">
             <label htmlFor="edit-product-description" className="block font-bold text-[#191C19]">

@@ -17,6 +17,7 @@ export const CONDITION_PRESETS = [
 
 export function ConsignmentInspectionForm({ price, term, conditionNote, declaredCondition, allChecked, checkedCount, totalChecks, resource, formId, proof, setFeedback, setReceiptId, setCondition, errors, setPrice, setTerm, termOptions, consignmentConfig, onOpenReturn }) {
   const conditionSelectId = React.useId();
+  const conditionNoteId = React.useId();
   const [selectedConditionLevel, setSelectedConditionLevel] = React.useState('');
 
   const handleSelectConditionLevel = (lvl) => {
@@ -104,64 +105,89 @@ export function ConsignmentInspectionForm({ price, term, conditionNote, declared
         <strong>Đây là bước thương lượng, không phải áp giá.</strong> Trao đổi miệng với khách rồi nhập mức hai bên thống nhất. Khách không đồng ý thì trả đồ, không ép.
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-medium">
-            <label htmlFor={conditionSelectId} className="block">
-              Tình trạng phân loại
-            </label>
-            {declaredCondition && (
-              <span className="text-[11px] font-medium text-[#5B6776]">
-                Khách khai: <strong className="text-[#191C19]">{formatConditionLabel(declaredCondition)}</strong>
-              </span>
-            )}
-          </div>
-          <select
-            id={conditionSelectId}
-            value={selectedConditionLevel}
-            onChange={(e) => handleSelectConditionLevel(e.target.value)}
-            className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            <option value="">Chọn tình trạng thực tế</option>
-            {CONDITION_PRESETS.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+      <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-rows-[auto_auto_auto] sm:grid-flow-col gap-x-3">
+        <div className="flex items-end pb-1 text-sm font-medium text-[#191C19]">
+          <label htmlFor={conditionSelectId} className="block leading-5">
+            Tình trạng phân loại
+          </label>
+        </div>
+        <select
+          id={conditionSelectId}
+          value={selectedConditionLevel}
+          onChange={(e) => handleSelectConditionLevel(e.target.value)}
+          className="w-full h-10 rounded-xl border border-neutral bg-white px-3 py-2 text-sm text-[#191C19] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        >
+          <option value="">Chọn tình trạng thực tế</option>
+          {CONDITION_PRESETS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+        <div className="pt-1 pb-3 sm:pb-0">
+          {declaredCondition && (
+            <p className="text-[11px] font-medium text-[#5B6776]">
+              <span>Khách khai: </span>
+              <strong className="text-[#191C19]">{formatConditionLabel(declaredCondition)}</strong>
+            </p>
+          )}
         </div>
 
-        <Field
-          label="Ghi chú chi tiết tình trạng thực tế"
+        <div className="flex items-end gap-0.5 pb-1 text-sm font-medium text-[#191C19]">
+          <label htmlFor={conditionNoteId} className="block leading-5">
+            Ghi chú chi tiết tình trạng thực tế
+          </label>
+          <span aria-hidden="true" className="text-red-600 font-bold leading-5">
+            *
+          </span>
+        </div>
+        <input
+          id={conditionNoteId}
           required
           value={conditionNote}
           onChange={(e) => setCondition(e.target.value)}
-          error={errors.conditionNote}
+          aria-invalid={!!errors.conditionNote}
+          aria-describedby={errors.conditionNote ? `${conditionNoteId}-error` : undefined}
           placeholder="Mô tả độ mới 99%, chi tiết vải hoặc phụ kiện..."
+          className="w-full h-10 rounded-xl border border-neutral bg-white px-3 py-2 text-sm text-[#191C19] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
+        <div className="pt-1">
+          {errors.conditionNote && (
+            <p id={`${conditionNoteId}-error`} className="text-xs text-error">
+              {typeof errors.conditionNote === 'string' ? errors.conditionNote : 'Thông tin chưa hợp lệ.'}
+            </p>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
         <Field
           label="Giá chốt thỏa thuận (VND)"
           required
-          type="text"
-          inputMode="numeric"
-          value={formatVndDigits(price)}
-          onChange={(e) => setPrice(parseVndDigits(e.target.value))}
-          onKeyDown={(e) => {
-            if (['e', 'E', '+', '-'].includes(e.key)) {
-              e.preventDefault();
-            }
-          }}
           error={errors.agreedPrice || (price && !validMoney(price) ? (/^\d+$/.test(String(price)) && Number(price) < 1000 ? 'Giá tối thiểu phải từ 1.000đ' : 'Số nguyên dương hợp lệ.') : null)}
-          placeholder="VD: 850.000"
-        />
-        <div className="block text-sm font-medium">
-          <span>Độ dài kỳ ký gửi</span>
+        >
+          <input
+            type="text"
+            inputMode="numeric"
+            required
+            value={formatVndDigits(price)}
+            onChange={(e) => setPrice(parseVndDigits(e.target.value))}
+            onKeyDown={(e) => {
+              if (['e', 'E', '+', '-'].includes(e.key)) {
+                e.preventDefault();
+              }
+            }}
+            placeholder="VD: 850.000"
+            className="h-10"
+          />
+        </Field>
+        <div className="space-y-1">
+          <div className="flex items-center text-sm font-medium text-[#191C19]">
+            <span className="leading-5">Độ dài kỳ ký gửi</span>
+          </div>
           <div
             aria-label="Độ dài kỳ ký gửi"
-            className="mt-1 w-full rounded-xl border border-neutral bg-[#F6F9F4] px-3 py-2 text-xs font-semibold text-[#191C19] flex items-center min-h-[38px]"
+            className="w-full h-10 rounded-xl border border-neutral bg-[#F6F9F4] px-3 py-2 text-xs font-semibold text-[#191C19] flex items-center"
           >
             {effectiveTermDays} ngày / kỳ (tối đa {maxRenewals} lần gia hạn)
           </div>

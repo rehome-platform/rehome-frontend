@@ -4,6 +4,7 @@ import Button from '../../../components/common/Button.jsx';
 import { catalogService, consignmentService, inventoryService } from '../services/warehouseApi.js';
 import { STATIC_STALE_TIME_MS, usePhase2, useResource } from '../hooks/warehouseHooks.jsx';
 import {
+  COMMON_COLORS,
   SUPPORTED_TRYON_SLOTS,
   TRYON_SLOT_CONFIG,
   canStockIn,
@@ -12,6 +13,7 @@ import {
   groupCategoriesBySlot,
   inferTryOnSlotFromName,
   normalizeTryOnSlot,
+  splitColorOption,
 } from '../models/warehouseModel.js';
 import { Card, Field, ResourceState, money } from './WarehouseUi.jsx';
 import PhotoUpload from './PhotoUpload.jsx';
@@ -64,22 +66,7 @@ function extractFormPhotoUrls(...sources) {
   return urls;
 }
 
-export const COMMON_COLORS = [
-  'Đen',
-  'Trắng',
-  'Xám',
-  'Be',
-  'Be / Kem',
-  'Nâu',
-  'Xanh dương',
-  'Xanh lá',
-  'Đỏ',
-  'Hồng',
-  'Vàng',
-  'Cam',
-  'Tím',
-  'Nhiều màu',
-];
+export { COMMON_COLORS };
 
 const STOCK_IN_DRAFT_PREFIX = 'rehome:stockin-draft';
 
@@ -150,12 +137,7 @@ function firstNonEmpty(...values) {
   return '';
 }
 
-function splitColor(rawColor) {
-  const trimmed = String(rawColor || '').trim();
-  if (!trimmed) return { colorSelect: '', customColor: '' };
-  if (COMMON_COLORS.includes(trimmed)) return { colorSelect: trimmed, customColor: '' };
-  return { colorSelect: 'Khác', customColor: trimmed };
-}
+const splitColor = splitColorOption;
 
 export default function StockInForm({ receipt, form, onSuccess }) {
   const brandSelectId = useId();

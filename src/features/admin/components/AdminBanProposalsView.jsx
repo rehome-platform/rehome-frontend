@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import adminApi from '../services/adminApi.js';
 import { Badge, Button, ConfirmDialog, Spinner, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -604,9 +605,10 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
       </div>
 
       {/* ================= DRAWER / MODAL XEM CHI TIẾT & LỊCH SỬ VI PHẠM ================= */}
-      {selectedProposal && (
+      {selectedProposal && (() => {
+        const drawerNode = (
         <div
-          className="fixed inset-0 !mt-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end"
+          className="fixed inset-0 !m-0 z-[60] bg-black/40 backdrop-blur-xs flex justify-end"
           onClick={() => setSelectedProposal(null)}
         >
           <div
@@ -762,16 +764,18 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
             </div>
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' ? createPortal(drawerNode, document.body) : drawerNode;
+      })()}
 
       {/* ================= MODAL XÁC NHẬN KHÓA TÀI KHOẢN ================= */}
       {banModalTarget && (() => {
         const previewEffects = Array.isArray(banPreview?.effects) ? banPreview.effects : [];
         const previewMessage =
           banPreview?.message || (banPreview?.canBan === false ? 'Không thể khóa tài khoản này.' : '');
-        return (
+        const banModalNode = (
         <div
-          className="fixed inset-0 !mt-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 !m-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={closeBanModal}
         >
           <div
@@ -861,6 +865,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
           </div>
         </div>
         );
+        return typeof document !== 'undefined' ? createPortal(banModalNode, document.body) : banModalNode;
       })()}
 
       <ConfirmDialog
