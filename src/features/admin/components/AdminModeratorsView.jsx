@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import adminApi from '../services/adminApi';
 import { Button, Spinner, Modal, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -547,8 +548,8 @@ export default function AdminModeratorsView({ onLogAction }) {
           },
           { label: 'ID tài khoản', value: dId || '---', mono: true },
         ];
-        return (
-          <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+        const detailModalNode = (
+          <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
             <div className="w-full max-w-2xl bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#DDE5D9] pb-3">
                 <h3 className="text-base font-bold text-[#1F2A37] font-heading">
@@ -633,11 +634,13 @@ export default function AdminModeratorsView({ onLogAction }) {
             </div>
           </div>
         );
+        return typeof document !== 'undefined' ? createPortal(detailModalNode, document.body) : detailModalNode;
       })()}
 
       {/* Modal Chuyển kho công tác */}
-      {changeWarehouseTarget && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+      {changeWarehouseTarget && (() => {
+        const changeModalNode = (
+        <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
           <div className="w-full max-w-md bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-[#DDE5D9] pb-3">
               <h3 className="text-base font-bold text-[#1F2A37] font-heading">
@@ -697,11 +700,14 @@ export default function AdminModeratorsView({ onLogAction }) {
             </form>
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' ? createPortal(changeModalNode, document.body) : changeModalNode;
+      })()}
 
       {/* Modal Tạo tài khoản Moderator */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 !mt-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+      {isCreateModalOpen && (() => {
+        const createModalNode = (
+        <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
           <div className="w-full max-w-md bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 sm:p-7 space-y-4">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-[#DDE5D9] pb-3">
@@ -878,7 +884,9 @@ export default function AdminModeratorsView({ onLogAction }) {
             </form>
           </div>
         </div>
-      )}
+        );
+        return typeof document !== 'undefined' ? createPortal(createModalNode, document.body) : createModalNode;
+      })()}
 
       {/* Modal Xác nhận Khóa / Mở khóa Moderator */}
       <Modal

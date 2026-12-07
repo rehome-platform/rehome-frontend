@@ -1,5 +1,6 @@
 import { CounterHandoverTask } from './CounterHandoverTask.jsx';
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Button from "../../../../components/common/Button.jsx";
 import Modal from "../../../../components/common/Modal.jsx";
@@ -38,9 +39,13 @@ export function CounterHandoverDialog({
     DEGRADED_ITEM_PICKUP: 'Hàng xuống cấp (Đền một phần & nhận lại)',
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-surface p-6 shadow-card space-y-4 border border-neutral font-sans">
+  const dialog = (
+    <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-surface p-6 shadow-card space-y-4 border border-neutral font-sans"
+      >
         <div className="flex items-center justify-between border-b border-neutral pb-3">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-secondary text-text font-bold px-2.5 py-0.5">
@@ -104,15 +109,18 @@ export function CounterHandoverDialog({
           )}
         </div>
 
-        {/* Bước 2: Đối chiếu mã SKU */}
-        <div className="rounded-xl rounded-xl border-2 border-neutral p-3.5 space-y-2 bg-surface">
-          <div className="flex items-center justify-between">
-            <label htmlFor="counter-sku-verify" className="text-xs font-bold text-[#191C19] uppercase tracking-wide">
+        {/* Bước 2: Đối chiếu Mã hàng hóa */}
+        <div className="rounded-xl border-2 border-neutral p-3.5 space-y-2.5 bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <label htmlFor="counter-sku-verify" className="text-xs font-bold text-[#191C19] uppercase tracking-wide whitespace-nowrap">
               Nhập Mã hàng hóa để đối chiếu
             </label>
             {targetSku && (
-              <span className="text-[11px] font-mono text-[#5B6776]">
-                Mã hàng hóa cần so khớp: <strong className="text-[#191C19]">{targetSku}</strong>
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[#5B6776] whitespace-nowrap">
+                <span>Mã cần so khớp:</span>
+                <strong className="font-mono font-bold text-[#191C19] bg-[#F6F9F4] border border-[#DDE5D9] px-2 py-0.5 rounded-md whitespace-nowrap">
+                  {targetSku}
+                </strong>
               </span>
             )}
           </div>
@@ -184,28 +192,31 @@ export function CounterHandoverDialog({
         )}
 
         {/* Footer actions */}
-        <div className="flex items-center justify-between pt-2 border-t border-neutral">
-          <span className="text-[11px] text-[#5B6776]">
+        <div className="pt-3 border-t border-neutral space-y-3">
+          <p className={`text-[11px] leading-relaxed ${canHandover ? 'font-semibold text-[#006B2C]' : 'text-[#5B6776]'}`}>
             {requiresFeeConfirmation
-              ? 'Member cần trả phí rút hàng trên app trước khi bàn giao'
+              ? 'Member cần trả phí rút hàng trên app trước khi bàn giao.'
               : !canHandover
-                ? 'Cần đối chiếu Mã hàng hóa và tích xác nhận để hoàn tất'
-                : 'Sẵn sàng bàn giao'}
-          </span>
-          <div className="flex gap-2">
+                ? 'Cần đối chiếu Mã hàng hóa và tích xác nhận để hoàn tất.'
+                : 'Sẵn sàng bàn giao.'}
+          </p>
+          <div className="flex items-center justify-end gap-2.5">
             <Button
               variant="outline"
               type="button"
+              size="sm"
               disabled={handoverLoading}
+              className="min-w-[96px] whitespace-nowrap"
               onClick={() => setConfirmHandover(null)}
             >
               Hủy bỏ
             </Button>
             <Button
               type="button"
+              size="sm"
               loading={handoverLoading}
               disabled={!canHandover}
-              className={`font-bold ${canHandover
+              className={`min-w-[160px] whitespace-nowrap font-bold ${canHandover
                 ? 'bg-[#006B2C] text-white hover:bg-[#005523]'
                 : 'bg-[#efefef] text-[#9a9a9a] cursor-not-allowed'
                 }`}
@@ -218,6 +229,8 @@ export function CounterHandoverDialog({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(dialog, document.body) : dialog;
 }
 
 export function CounterWorkflowGuide({ recentServed, reopen, loading }) {

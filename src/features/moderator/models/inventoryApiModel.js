@@ -26,20 +26,41 @@ function inventoryItem(item) {
   };
 }
 
+export function normalizeInventorySearch(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+}
+
 function filterInventory(items, params) {
   if (!params?.sku || !String(params.sku).trim()) return items;
-  const term = String(params.sku).trim().toLowerCase();
-  return items.filter(item =>
-    item.sku?.toLowerCase().includes(term) || item.name?.toLowerCase().includes(term));
+  const rawTerm = String(params.sku).trim().toLowerCase();
+  const normTerm = normalizeInventorySearch(rawTerm);
+  return items.filter((item) => {
+    const skuText = String(item.sku || item.id || '').toLowerCase();
+    const nameText = String(item.name || '').toLowerCase();
+    if (skuText.includes(rawTerm) || nameText.includes(rawTerm)) return true;
+    return (
+      normalizeInventorySearch(skuText).includes(normTerm) ||
+      normalizeInventorySearch(nameText).includes(normTerm)
+    );
+  });
 }
 
 export function inventoryResult(result, params) {
   const raw = result?.content || result?.items || (Array.isArray(result) ? result : []);
+  const hasSearch = Boolean(params?.sku && String(params.sku).trim());
   const items = filterInventory(raw.map(inventoryItem), params);
+  const size = params?.size ?? 20;
   return {
-    ...result, items, content: items,
-    totalElements: result?.totalElements ?? items.length,
-    totalPages: result?.totalPages ?? Math.ceil(items.length / 20),
+    ...result,
+    items,
+    content: items,
+    totalElements: hasSearch ? items.length : (result?.totalElements ?? items.length),
+    totalPages: hasSearch ? Math.ceil(items.length / size) : (result?.totalPages ?? Math.ceil(items.length / size)),
   };
 }
 

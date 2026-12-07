@@ -119,6 +119,45 @@ describe('WarehouseInventoryPage thumbnail column', () => {
     expect(within(cells[0]).getByTestId('inventory-thumb-fallback')).toBeInTheDocument();
   });
 
+  it('searches across paginated inventory by SKU or Vietnamese name (with or without accents) and applies search on Enter without 404 redirect', async () => {
+    const allProducts = [
+      { sku: 'HCM-AO-000001', name: 'Áo sơ mi trắng', status: 'ON_SALE', currentPrice: 180000 },
+      { sku: 'HCM-AL-009207', name: 'Đầm suông Zara hoa nhí', status: 'ON_SALE', currentPrice: 320000 },
+    ];
+    const listSpy = vi.spyOn(inventoryService, 'list').mockImplementation(async (params) => {
+      const { inventoryResult } = await import('../../../../src/features/moderator/models/inventoryApiModel.js');
+      return inventoryResult(allProducts, params);
+    });
+
+    renderInventory();
+    await screen.findByText('Áo sơ mi trắng');
+
+    const searchInput = screen.getByLabelText('Mã hàng hóa hoặc tên');
+    // Search by Vietnamese name without accents + press Enter
+    fireEvent.change(searchInput, { target: { value: 'dam suong zara' } });
+    fireEvent.keyDown(searchInput, { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(screen.getByText('Đầm suông Zara hoa nhí')).toBeInTheDocument();
+      expect(screen.queryByText('Áo sơ mi trắng')).not.toBeInTheDocument();
+    });
+    expect(listSpy).toHaveBeenCalledWith(expect.objectContaining({ sku: 'dam suong zara' }), expect.any(Object));
+
+    // Search by SKU code
+    fireEvent.change(searchInput, { target: { value: 'HCM-AL-009207' } });
+    fireEvent.keyDown(searchInput, { key: 'Enter' });
+    await waitFor(() => {
+      expect(screen.getByText('Đầm suông Zara hoa nhí')).toBeInTheDocument();
+    });
+
+    // Clear search button restores full list
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa từ khóa tìm kiếm' }));
+    await waitFor(() => {
+      expect(screen.getByText('Áo sơ mi trắng')).toBeInTheDocument();
+      expect(screen.getByText('Đầm suông Zara hoa nhí')).toBeInTheDocument();
+    });
+  });
+
   it('renders Ảnh column as first column and thumbnail/fallback in DEGRADED tab', async () => {
     vi.spyOn(inventoryService, 'degradedCases').mockResolvedValue([
       {

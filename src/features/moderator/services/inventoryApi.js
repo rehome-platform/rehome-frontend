@@ -57,17 +57,34 @@ export const inventoryService = {
 
       // Backend ProductStatus enum does not support WAITING_END_OF_TERM
       const queryParams = inventoryQuery(params);
+      const searchKeyword = String(params?.sku || '').trim();
 
-      const result = await callBackend(
-        {
-          method: 'get',
-          url: API_ENDPOINTS.MODERATOR.INVENTORY,
-          params: queryParams,
-        },
-        { fallback, signal: options?.signal }
-      );
-
-      let normalized = inventoryResult(result, params);
+      let normalized;
+      if (searchKeyword && !isFixtureMode) {
+        // BE GET /inventory không có param tìm kiếm; quét toàn bộ các trang của trạng thái đang chọn để tìm đúng Mã hàng hóa hoặc tên.
+        const allRows = await allInventory(queryParams.status, options);
+        normalized = paginateClient(allRows, params);
+        if (normalized.items.length === 0 && !/\s/.test(searchKeyword) && searchKeyword.length >= 4) {
+          try {
+            const exact = await inventoryService.read(searchKeyword, options);
+            if (exact && (!queryParams.status || exact.status === queryParams.status)) {
+              normalized = paginateClient([exact], params);
+            }
+          } catch {
+            // Không tìm thấy theo tra cứu trực tiếp -> giữ kết quả rỗng
+          }
+        }
+      } else {
+        const result = await callBackend(
+          {
+            method: 'get',
+            url: API_ENDPOINTS.MODERATOR.INVENTORY,
+            params: queryParams,
+          },
+          { fallback, signal: options?.signal }
+        );
+        normalized = inventoryResult(result, params);
+      }
       if (normalized.items.some(item => item.status === 'WAREHOUSE')) {
         const needsEndOfTermEnrichment = normalized.items.some(
           item => item.status === 'WAREHOUSE' && !item.activeWithdrawalStatus,
@@ -471,6 +488,13 @@ async function inventoryRange(status, from, to, size, options) {
 }
 
 async function platformFinalPage(params, options) {
+  const searchKeyword = String(params?.sku || '').trim();
+  if (searchKeyword) {
+    const groups = await Promise.all(
+      PLATFORM_FINAL_STATUSES.map(status => allInventory(status, options)),
+    );
+    return paginateClient(groups.flat(), params);
+  }
   const size = Math.min(Math.max(params?.size ?? 20, 1), 50);
   const page = Math.max(params?.page ?? 0, 0);
   const totals = await Promise.all(PLATFORM_FINAL_STATUSES.map(async status => {
@@ -502,7 +526,7 @@ async function allInventory(status, options) {
     if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const result = await callBackend({
       method: 'get', url: API_ENDPOINTS.MODERATOR.INVENTORY,
-      params: { status, page, size: 50 },
+      params: { ...(status ? { status } : {}), page, size: 50 },
     }, { signal: options?.signal });
     rows.push(...(result?.content || result?.items || (Array.isArray(result) ? result : [])));
     totalPages = result?.totalPages ?? 1;

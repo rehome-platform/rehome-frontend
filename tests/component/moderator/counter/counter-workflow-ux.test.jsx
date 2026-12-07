@@ -247,6 +247,41 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
     expect(overdueCard.className).toContain('border-[#F04438]');
   });
 
+  it('portals CounterHandoverDialog to document.body with full-screen overlay, nowrap SKU badge, and balanced action buttons', async () => {
+    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
+    vi.spyOn(counterService, 'lookup').mockResolvedValue([
+      { memberId: 'mem-3', memberCode: 'MB000003', fullName: 'Lê Thị Hoa', phone: '0912345678' },
+    ]);
+    vi.spyOn(counterService, 'tasks').mockResolvedValue({
+      identityConfirmed: true,
+      identityExpiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      pendingForms: [],
+      pendingWithdrawals: [
+        { id: 'wd-9207', productId: 'HCM-AL-009207', productName: 'Áo len cổ lọ', feeCharged: 0 },
+      ],
+      pendingEndOfTerm: [],
+    });
+
+    renderWithApp(<CounterPage />, '/moderator/counter?memberCode=MB000003');
+    fireEvent.click(await screen.findByRole('button', { name: 'Bàn giao cho khách' }));
+
+    const dialog = await screen.findByRole('dialog');
+    const overlay = dialog.parentElement;
+    expect(overlay.parentElement).toBe(document.body);
+    expect(overlay.className).toContain('fixed');
+    expect(overlay.className).toContain('inset-0');
+    expect(overlay.className).toContain('!m-0');
+
+    const skuBadge = within(dialog).getByText('HCM-AL-009207');
+    expect(skuBadge.className).toContain('whitespace-nowrap');
+
+    const cancelBtn = within(dialog).getByRole('button', { name: 'Hủy bỏ' });
+    const confirmBtn = within(dialog).getByRole('button', { name: 'Xác nhận bàn giao' });
+    expect(cancelBtn.className).toContain('whitespace-nowrap');
+    expect(confirmBtn.className).toContain('whitespace-nowrap');
+    expect(cancelBtn.parentElement).toBe(confirmBtn.parentElement);
+  });
+
   it('fetches consignment form detail when opening counter detail modal and shows formNo, photos, declared fields, primary CTA, and timestamps without seconds', async () => {
     const formUuid = '69a3b6cb-2c5a-42c6-8b7b-94c0fc786d10';
     vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);

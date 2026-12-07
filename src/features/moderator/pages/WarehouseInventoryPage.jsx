@@ -25,6 +25,7 @@ import {
   isInvalidReturnUnclaimed,
   listItems,
 } from '../models/warehouseModel.js';
+import { normalizeInventorySearch } from '../models/inventoryApiModel.js';
 import { Page, Status, Pager, ResourceState, formatDeadlineWithCountdown, money } from '../components/WarehouseUi.jsx';
 import { ReturnOutcomeDialog } from '../components/returns/ReturnSections.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -161,7 +162,10 @@ export default function WarehouseInventoryPage() {
     setSkuInput(sku);
   }, [sku]);
 
+  const prevDebouncedSkuRef = useRef(debouncedSku);
   useEffect(() => {
+    if (prevDebouncedSkuRef.current === debouncedSku) return;
+    prevDebouncedSkuRef.current = debouncedSku;
     if (debouncedSku === sku) return;
     setSearch(
       (previous) => {
@@ -205,13 +209,19 @@ export default function WarehouseInventoryPage() {
           },
           options,
         );
-        const keyword = sku.trim().toLowerCase();
-        const filtered = keyword
-          ? enriched.filter(
-              (item) =>
-                String(item.sku || '').toLowerCase().includes(keyword) ||
-                String(item.name || '').toLowerCase().includes(keyword)
-            )
+        const rawKeyword = sku.trim().toLowerCase();
+        const normKeyword = normalizeInventorySearch(rawKeyword);
+        const filtered = rawKeyword
+          ? enriched.filter((item) => {
+              const skuText = String(item.sku || '').toLowerCase();
+              const nameText = String(item.name || '').toLowerCase();
+              return (
+                skuText.includes(rawKeyword) ||
+                nameText.includes(rawKeyword) ||
+                normalizeInventorySearch(skuText).includes(normKeyword) ||
+                normalizeInventorySearch(nameText).includes(normKeyword)
+              );
+            })
           : enriched;
         return {
           items: filtered,
@@ -353,8 +363,10 @@ export default function WarehouseInventoryPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-bold text-[#191C19]">Mã hàng hóa hoặc tên</label>
-              {skuInput.trim() && (
+              <label htmlFor="inventory-search-input" className="block text-xs font-bold text-[#191C19]">
+                Mã hàng hóa hoặc tên
+              </label>
+              {skuInput.trim() && !/\s/.test(skuInput.trim()) && (
                 <button
                   type="button"
                   onClick={() => navigate(`/moderator/inventory/${encodeURIComponent(skuInput.trim())}`)}
@@ -364,19 +376,52 @@ export default function WarehouseInventoryPage() {
                 </button>
               )}
             </div>
-            <input
-              type="text"
-              placeholder="VD: RH-M4T19B, RH-C2M08P..."
-              value={skuInput}
-              onChange={(e) => setSkuInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && skuInput.trim()) {
-                  e.preventDefault();
-                  navigate(`/moderator/inventory/${encodeURIComponent(skuInput.trim())}`);
-                }
-              }}
-              className="w-full rounded-xl border border-[#8a8a8a] px-3.5 py-2 text-xs font-mono font-bold focus:border-[#006B2C] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="inventory-search-input"
+                type="text"
+                placeholder="Nhập Mã hàng hóa hoặc tên sản phẩm..."
+                value={skuInput}
+                onChange={(e) => setSkuInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const trimmed = skuInput.trim();
+                    setSearch(
+                      (previous) => {
+                        const next = new URLSearchParams(previous);
+                        trimmed ? next.set('sku', trimmed) : next.delete('sku');
+                        next.set('page', '0');
+                        return next;
+                      },
+                      { replace: true },
+                    );
+                  }
+                }}
+                className="w-full rounded-xl border border-[#8a8a8a] px-3.5 py-2 pr-8 text-xs font-semibold focus:border-[#006B2C] focus:outline-none"
+              />
+              {skuInput && (
+                <button
+                  type="button"
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  onClick={() => {
+                    setSkuInput('');
+                    setSearch(
+                      (previous) => {
+                        const next = new URLSearchParams(previous);
+                        next.delete('sku');
+                        next.set('page', '0');
+                        return next;
+                      },
+                      { replace: true },
+                    );
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-textSecondary hover:text-text text-xs leading-none p-0.5 cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
             {isSkuTooShort && (
               <p className="mt-1 text-[11px] text-[#5f5f5f]">{skuHint}</p>
             )}
@@ -410,7 +455,15 @@ export default function WarehouseInventoryPage() {
         </div>
       </div>
 
-      <ResourceState resource={resource} empty={!items.length} />
+      <ResourceState
+        resource={resource}
+        empty={!items.length}
+        emptyText={
+          sku.trim()
+            ? `Không tìm thấy sản phẩm khớp "${sku.trim()}" tại điểm ký gửi.`
+            : 'Chưa có sản phẩm nào tại điểm ký gửi.'
+        }
+      />
 
       {/* 2. BẢNG TỒN KHO / BẢNG HÀNG XUỐNG CẤP CHUYÊN BIỆT */}
       {!!items.length && (
