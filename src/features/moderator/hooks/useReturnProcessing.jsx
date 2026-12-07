@@ -87,7 +87,7 @@ export function useReturnProcessing() {
     noUsageSign: false,
     accessoriesComplete: false,
   });
-  const [inspectionVerdict, setInspectionVerdict] = useState(''); // 'VALID' | 'VALID_DEGRADED' | 'INVALID'
+  const [inspectionVerdict, setInspectionVerdict] = useState(''); // 'VALID' | 'INVALID'
   const [invalidReason, setInvalidReason] = useState('');
 
   // TH-04 Outcome Modal (Relist / Degraded)
@@ -97,9 +97,7 @@ export function useReturnProcessing() {
   // Compare side-by-side modal
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
 
-  // Degraded branch note (Bước 3) & View TH-07
-  const [degradedNotes, setDegradedNotes] = useState('');
-  const resolvedDegradedReturns = useRef(new Set());
+  // View TH-07
   const [degradedCaseState, setDegradedCaseState] = useState('CHO_KET_LUAN');
   const [markLostTarget, setMarkLostTarget] = useState(null);
   const [markLostSubmitting, setMarkLostSubmitting] = useState(false);
@@ -370,7 +368,6 @@ export function useReturnProcessing() {
     });
     setInspectionVerdict('');
     setInvalidReason('');
-    setDegradedNotes('');
     setViewMode('INSPECT');
   };
 
@@ -443,32 +440,9 @@ export function useReturnProcessing() {
       notify('warn', 'Vui lòng nhập lý do kết luận không hợp lệ.');
       return;
     }
-    if (inspectionVerdict === 'VALID_DEGRADED') {
-      if (resolvedDegradedReturns.current.has(selectedItem.id) || selectedItem.status === 'RESOLVED') return;
-      if (!degradedNotes.trim()) {
-        notify('warn', 'Vui lòng nhập mô tả hư hỏng khi vận chuyển trả về.');
-        return;
-      }
-    }
     resolvingRef.current = true;
     setSavingInspection(true);
     const source = selectedItem;
-    let resolvingDegraded = false;
-    const showResolvedDegraded = (resolved) => {
-      resolvedDegradedReturns.current.add(source.id);
-      setSelectedItem({
-        ...source,
-        ...resolved,
-        id: source.id,
-        productId: source.productId,
-        sku: source.sku,
-        rawStatus: 'VALID',
-        status: 'RESOLVED',
-        degraded: true,
-      });
-      setDegradedCaseState('DA_GUI');
-      setViewMode('DEGRADED_CASE');
-    };
     try {
       if (inspectionVerdict === 'INVALID') {
         await returnService.inspect(source.id, {
@@ -486,22 +460,6 @@ export function useReturnProcessing() {
         notify('success', `Đã lưu kết luận: TRẢ HÀNG KHÔNG HỢP LỆ. ${pickupNotice}`);
         setViewMode('QUEUE');
         setSelectedItem(null);
-      } else if (inspectionVerdict === 'VALID_DEGRADED') {
-        const photos = Array.from(new Set(evidenceImageUrls));
-        const notes = degradedNotes.trim();
-        resolvingDegraded = true;
-        const resolved = await returnService.resolveValid(source.id, undefined, {
-          degraded: true,
-          evidenceImageUrls: photos,
-          conditionNote: notes,
-          resolutionNote: notes,
-        });
-        showResolvedDegraded(resolved);
-        await refreshAfterMutation();
-        notify(
-          'success',
-          'Đã chốt trả hàng và mở ca bồi thường. Member có 30 ngày chọn phương án (quá hạn hệ thống tự động đền 100%, món thuộc ReHome).'
-        );
       } else {
         // Hợp lệ -> lưu inspect (degraded: false) trước rồi chốt VALID và mở modal TH-04
         if (source.rawStatus !== 'VALID') {
@@ -538,18 +496,6 @@ export function useReturnProcessing() {
         setIsOutcomeModalOpen(true);
       }
     } catch (err) {
-      if (resolvingDegraded) {
-        try {
-          const detail = await returnService.detail(source.id);
-          if (detail?.degraded && (detail.rawStatus === 'VALID' || detail.status === 'RESOLVED')) {
-            showResolvedDegraded(detail);
-            await refreshAfterMutation();
-            return;
-          }
-        } catch {
-          // Surface the original failure; never auto-repeat the mutation.
-        }
-      }
       if (isQueueAlreadyClaimedError(err)) {
         await handleAlreadyClaimedConflict(source?.id);
       } else {
@@ -665,8 +611,6 @@ export function useReturnProcessing() {
       setSelectedItem(detail);
       if (detail.status !== 'RESOLVED' && !['VALID', 'COMPLETED'].includes(detail.rawStatus)) {
         await handleOpenInspect(detail);
-        setInspectionVerdict('VALID_DEGRADED');
-        setDegradedNotes(detail.conditionNote || '');
         return;
       }
       setDegradedCaseState('DA_GUI');
@@ -824,9 +768,7 @@ export function useReturnProcessing() {
     setIsOutcomeModalOpen,
     handleConfirmOutcome,
     isCompareModalOpen,
-    // Degraded (Bước 3, TH-07)
-    degradedNotes,
-    setDegradedNotes,
+    // Degraded (TH-07)
     degradedCaseState,
     setDegradedCaseState,
     handleOpenDegradedCaseView,
@@ -875,8 +817,6 @@ export function useReturnProcessing() {
         setInspectionVerdict,
         invalidReason,
         setInvalidReason,
-        degradedNotes,
-        setDegradedNotes,
         handleSaveInspection,
         handleReleaseReturn,
         releasingReturn,

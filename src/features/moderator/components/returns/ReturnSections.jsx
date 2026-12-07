@@ -908,31 +908,12 @@ export function ReturnMarkLostDialog({ markLostTarget, onClose, onConfirm, submi
 }
 
 export function ReturnVerdictForm({
-  selectedItem,
   inspectionVerdict,
   setInspectionVerdict,
   invalidReason,
   setInvalidReason,
-  degradedNotes = '',
-  setDegradedNotes,
   disabled = false,
 }) {
-  const fullCompensation = selectedItem?.compensationAmount ?? null;
-  const rawDegradedRate = selectedItem?.degradedCompensationRate;
-  const degradedRatePercent =
-    rawDegradedRate != null && Number.isFinite(Number(rawDegradedRate))
-      ? Number(rawDegradedRate) <= 1
-        ? Number((Number(rawDegradedRate) * 100).toPrecision(15))
-        : Number(rawDegradedRate)
-      : null;
-  const halfCompensation =
-    selectedItem?.halfCompensationAmount ??
-    (fullCompensation != null && rawDegradedRate != null
-      ? Number(fullCompensation) * Number(rawDegradedRate)
-      : null);
-  const showCompAmount = (value) =>
-    value == null ? 'Hệ thống tính theo biên nhận' : formatCurrencyVND(value);
-
   return (
     <div className="border border-neutral rounded-2xl p-4 bg-surface space-y-3 text-xs font-sans shadow-sm">
       <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
@@ -951,18 +932,6 @@ export function ReturnVerdictForm({
           />
           <span>Hợp lệ — hoàn tiền cho người mua</span>
         </label>
-        <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#B54708]">
-          <input
-            type="radio"
-            name="verdict"
-            value="VALID_DEGRADED"
-            checked={inspectionVerdict === 'VALID_DEGRADED'}
-            disabled={disabled}
-            onChange={() => setInspectionVerdict('VALID_DEGRADED')}
-            className="text-[#B54708] focus:ring-[#B54708]"
-          />
-          <span>Hợp lệ — hàng hỏng khi vận chuyển trả về</span>
-        </label>
         <label className="flex items-center gap-2 cursor-pointer font-semibold text-text">
           <input
             type="radio"
@@ -976,52 +945,6 @@ export function ReturnVerdictForm({
           <span>Không hợp lệ — không hoàn tiền</span>
         </label>
       </div>
-
-      {inspectionVerdict === 'VALID_DEGRADED' && (
-        <div className="pt-2 space-y-3 border-t border-neutral">
-          <div className="space-y-1.5">
-            <label htmlFor="return-degraded-note" className="block text-[11px] font-semibold text-[#B54708]">
-              Mô tả hiện trạng hư hỏng khi vận chuyển trả về (Bắt buộc): *
-            </label>
-            <textarea
-              id="return-degraded-note"
-              rows="3"
-              value={degradedNotes}
-              disabled={disabled}
-              onChange={(e) => setDegradedNotes?.(e.target.value)}
-              placeholder="Ví dụ: Thùng móp nặng, khoá kéo gãy và có vết rách ở thân sau phát sinh khi vận chuyển trả về..."
-              className="w-full text-xs p-2.5 border border-[#FEDF89] bg-[#FFFAEB]/50 rounded-xl text-text focus:outline-none focus:ring-1 focus:ring-[#B54708]"
-            />
-          </div>
-
-          <div className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB]/60 p-3 space-y-2">
-            <div className="text-[10px] uppercase font-bold text-[#B54708] tracking-wider">
-              Dự kiến 2 mức đền cho người ký gửi (không phải lỗi người ký gửi)
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="p-2.5 rounded-xl border border-[#006B2C] bg-[#E8F5E9]/70 space-y-0.5">
-                <span className="text-[10px] uppercase font-bold text-[#006B2C]">Đền 100%</span>
-                <p className="text-sm font-extrabold text-[#006B2C]">{showCompAmount(fullCompensation)}</p>
-                <p className="text-[10px] text-[#5f5f5f] leading-tight">
-                  Không lấy lại đồ. Món thuộc ReHome.
-                </p>
-              </div>
-              <div className="p-2.5 rounded-xl border border-[#B54708] bg-white space-y-0.5">
-                <span className="text-[10px] uppercase font-bold text-[#B54708]">
-                  Đền một phần{degradedRatePercent != null ? ` (${degradedRatePercent}%)` : ''} + Nhận lại
-                </span>
-                <p className="text-sm font-extrabold text-[#B54708]">{showCompAmount(halfCompensation)}</p>
-                <p className="text-[10px] text-[#5B6776] leading-tight">
-                  Theo tỷ lệ trên biên nhận và đến quầy lấy lại đồ.
-                </p>
-              </div>
-            </div>
-            <p className="text-[10px] text-[#5B6776] leading-relaxed">
-              Sử dụng 2–5 ảnh bằng chứng kiểm hàng đã tải ở cột trái. {DEGRADED_DECISION_POLICY}
-            </p>
-          </div>
-        </div>
-      )}
 
       {inspectionVerdict === 'INVALID' && (
         <div className="pt-2 space-y-2">
@@ -1039,7 +962,7 @@ export function ReturnVerdictForm({
         </div>
       )}
       <p className="text-[10px] text-textSecondary">
-        Bắt buộc tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng tại điểm ký gửi cho mọi kết luận; nếu chọn hàng hỏng khi trả về hoặc Không hợp lệ cần nhập thêm mô tả.
+        Bắt buộc tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng tại điểm ký gửi cho mọi kết luận; nếu chọn Không hợp lệ cần nhập thêm lý do.
       </p>
     </div>
   );
@@ -1069,8 +992,6 @@ export function ReturnInspectionVerdict({
   setInspectionVerdict,
   invalidReason,
   setInvalidReason,
-  degradedNotes = '',
-  setDegradedNotes,
   handleSaveInspection,
   handleReleaseReturn,
   releasingReturn = false,
@@ -1082,13 +1003,11 @@ export function ReturnInspectionVerdict({
   const estimatedRefund = computeEstimatedRefundAmount(selectedItem);
   const needsEvidence = !evidenceReady;
   const needsInvalidReason = inspectionVerdict === 'INVALID' && !String(invalidReason || '').trim();
-  const needsDegradedNotes = inspectionVerdict === 'VALID_DEGRADED' && !String(degradedNotes || '').trim();
   const canSubmitVerdict =
     !isClaimedByOther &&
     Boolean(inspectionVerdict) &&
     !needsEvidence &&
     !needsInvalidReason &&
-    !needsDegradedNotes &&
     !savingInspection;
   const verdictHint = !inspectionVerdict
     ? 'Chọn kết luận mới lưu được'
@@ -1096,9 +1015,7 @@ export function ReturnInspectionVerdict({
       ? 'Cần tải lên từ 2 đến 5 ảnh bằng chứng kiểm hàng'
       : needsInvalidReason
         ? 'Nhập lý do không hợp lệ mới lưu được'
-        : needsDegradedNotes
-          ? 'Nhập mô tả hư hỏng mới lưu được'
-          : '';
+        : '';
 
   React.useEffect(() => {
     onConfirmVerdictOpenChange?.(confirmVerdictOpen);
@@ -1134,13 +1051,10 @@ export function ReturnInspectionVerdict({
 
       {/* Bước 3: Kết luận */}
       <ReturnVerdictForm
-        selectedItem={selectedItem}
         inspectionVerdict={inspectionVerdict}
         setInspectionVerdict={setInspectionVerdict}
         invalidReason={invalidReason}
         setInvalidReason={setInvalidReason}
-        degradedNotes={degradedNotes}
-        setDegradedNotes={setDegradedNotes}
         disabled={isClaimedByOther}
       />
     
@@ -1212,9 +1126,7 @@ export function ReturnInspectionVerdict({
         description={
           inspectionVerdict === 'VALID'
             ? 'Xác nhận hàng trả hợp lệ và hoàn tiền về ví người mua.'
-            : inspectionVerdict === 'VALID_DEGRADED'
-              ? 'Xác nhận hàng trả hợp lệ, hoàn tiền người mua và lập ca hàng xuống cấp (hỏng khi vận chuyển trả về) để đề xuất đền cho người ký gửi.'
-              : 'Xác nhận khiếu nại không hợp lệ và khóa kết quả kiểm tra.'
+            : 'Xác nhận khiếu nại không hợp lệ và khóa kết quả kiểm tra.'
         }
         confirmLabel="Lưu kết luận"
         loading={savingInspection}
