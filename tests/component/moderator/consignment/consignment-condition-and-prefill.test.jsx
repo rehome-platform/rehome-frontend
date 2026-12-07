@@ -90,7 +90,10 @@ describe('Task 3: Inspection price pre-fill and manual condition classification 
     );
 
     const select = screen.getByLabelText('Tình trạng phân loại');
+    const noteInput = screen.getByLabelText(/Ghi chú chi tiết tình trạng thực tế/i);
     expect(select.value).toBe('');
+    expect(select.className).toContain('h-10');
+    expect(noteInput.className).toContain('h-10');
     expect(screen.getByText(/Khách khai:/i).parentElement).toHaveTextContent('Khách khai: Tốt, có dấu hiệu dùng (90-95%)');
     expect(screen.getByTestId('inspection-submit-lock-reason')).toHaveTextContent('Thiếu ghi chú tình trạng');
 

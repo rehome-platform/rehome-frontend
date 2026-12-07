@@ -63,6 +63,32 @@ export default function CounterPage() {
     (model.taskGroups.pendingInvalidReturns?.length || 0) +
     (model.taskGroups.pendingDegradedItems?.length || 0);
 
+  const filterCounts = useMemo(() => {
+    const handoverCount =
+      (model.taskGroups.pendingWithdrawals?.length || 0) +
+      (model.taskGroups.pendingEndOfTerm?.length || 0) +
+      (model.taskGroups.pendingInvalidReturns?.length || 0) +
+      (model.taskGroups.pendingDegradedItems?.length || 0);
+    const stockInCount = actionableForms.filter((t) => counterFormWorkflowPriority(t) === 0).length;
+    const inspectingCount = actionableForms.filter((t) => counterFormWorkflowPriority(t) === 1).length;
+    const pendingCount = actionableForms.filter((t) => counterFormWorkflowPriority(t) === 2).length;
+    return {
+      ALL: actionableTotalCount,
+      HANDOVER: handoverCount,
+      STOCK_IN: stockInCount,
+      INSPECTING: inspectingCount,
+      PENDING: pendingCount,
+    };
+  }, [model.taskGroups, actionableForms, actionableTotalCount]);
+
+  const actionableSummaryParts = useMemo(
+    () =>
+      ACTIONABLE_COUNTER_FILTERS.filter((f) => f.key !== 'ALL' && (filterCounts[f.key] || 0) > 0).map(
+        (f) => `${f.label} (${filterCounts[f.key]})`,
+      ),
+    [filterCounts],
+  );
+
   const filteredGroups = useMemo(() => {
     const groups = model.taskGroups;
     const forms =
@@ -217,11 +243,44 @@ export default function CounterPage() {
                 </div>
               )}
 
+              {/* Banner vàng cam báo khi có việc cần xử lý tại điểm ký gửi */}
+              {actionableTotalCount > 0 && (
+                <div
+                  role="status"
+                  data-testid="counter-actionable-banner"
+                  className="rounded-xl border border-[#F79009] bg-[#FFFAEB] px-4 py-3 text-xs text-[#92400E] flex items-start gap-2.5 shadow-xs"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 w-2.5 h-2.5 rounded-full bg-[#F79009] shrink-0 ring-4 ring-[#F79009]/20"
+                  />
+                  <div className="space-y-0.5 min-w-0">
+                    <p className="font-bold text-[#92400E]">
+                      Có {actionableTotalCount} việc cần xử lý tại điểm ký gửi
+                    </p>
+                    {actionableSummaryParts.length > 0 && (
+                      <p className="text-[11px] text-[#B54708]">
+                        {actionableSummaryParts.join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* PHẦN 1: CẦN LÀM NGAY (U9 & U10) */}
               <div className="space-y-4">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-base font-bold text-[#191C19]">Cần làm ngay</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-bold text-[#191C19]">Cần làm ngay</h3>
+                      {actionableTotalCount > 0 && (
+                        <span
+                          aria-hidden="true"
+                          data-testid="counter-actionable-heading-dot"
+                          className="w-2 h-2 rounded-full bg-[#D92D20] shrink-0"
+                        />
+                      )}
+                    </div>
                     <span className="text-xs font-semibold text-[#5B6776] whitespace-nowrap">
                       {actionableTotalCount
                         ? `${actionableTotalCount} việc đang chờ`
@@ -237,17 +296,25 @@ export default function CounterPage() {
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc việc cần làm ngay tại quầy">
                     {ACTIONABLE_COUNTER_FILTERS.map((f) => {
                       const active = statusFilter === f.key;
+                      const count = filterCounts[f.key] || 0;
                       return (
                         <button
                           key={f.key}
                           type="button"
                           onClick={() => setStatusFilter(f.key)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer ${active
+                          className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer ${active
                             ? 'border-[#006B2C] bg-[#006B2C] text-white shadow-sm'
                             : 'border-neutral bg-white text-textSecondary hover:bg-[#F6F9F4] hover:text-text'
                             }`}
                         >
-                          {f.label}
+                          <span>{f.label}</span>
+                          {count > 0 && (
+                            <span
+                              aria-hidden="true"
+                              data-testid={`counter-filter-dot-${f.key}`}
+                              className="w-2 h-2 rounded-full bg-[#D92D20] shrink-0"
+                            />
+                          )}
                         </button>
                       );
                     })}

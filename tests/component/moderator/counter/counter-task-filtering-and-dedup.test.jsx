@@ -190,6 +190,11 @@ describe('W50: CounterPage standardization (a, b, c, d, e)', () => {
 
     // W50c + U9: 1 actionable form + 1 endOfTerm + 1 degraded = "3 việc đang chờ" (không đếm ON_SALE, SOLD)
     expect(await screen.findByText('3 việc đang chờ')).toBeInTheDocument();
+    // Chấm đỏ chỉ hiển thị ở các tab thực sự có việc chờ (HANDOVER, INSPECTING, ALL) và không hiện ở tab trống (STOCK_IN, PENDING)
+    expect(screen.getByTestId('counter-filter-dot-HANDOVER')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-INSPECTING')).toBeInTheDocument();
+    expect(screen.queryByTestId('counter-filter-dot-STOCK_IN')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('counter-filter-dot-PENDING')).not.toBeInTheDocument();
 
     // U9 + W50d: Luồng "Cần làm ngay" xếp bàn giao trước -> ký gửi của khách sau, đánh số liên tục 1, 2, 3
     expect(screen.getByText('1. Khách đến nhận lại hàng hết kỳ ký gửi')).toBeInTheDocument();

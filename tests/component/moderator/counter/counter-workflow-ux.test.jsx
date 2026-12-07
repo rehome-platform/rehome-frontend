@@ -130,6 +130,17 @@ describe('Counter Workflow UX (U7, U8, U9, U10)', () => {
     expect(within(filterGroup).getByRole('button', { name: 'Nhận hàng vào điểm ký gửi' })).toBeInTheDocument();
     expect(within(filterGroup).queryByRole('button', { name: 'Nhập điểm ký gửi' })).not.toBeInTheDocument();
 
+    // Banner vàng cam báo việc cần xử lý tại điểm ký gửi + chấm đỏ ở các tab có việc
+    const actionableBanner = screen.getByTestId('counter-actionable-banner');
+    expect(actionableBanner).toHaveTextContent('Có 4 việc cần xử lý tại điểm ký gửi');
+    expect(actionableBanner.className).toContain('bg-[#FFFAEB]');
+    expect(actionableBanner.className).toContain('border-[#F79009]');
+    expect(screen.getByTestId('counter-filter-dot-ALL')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-HANDOVER')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-STOCK_IN')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-INSPECTING')).toBeInTheDocument();
+    expect(screen.getByTestId('counter-filter-dot-PENDING')).toBeInTheDocument();
+
     const formSectionHeading = screen.getByText('2. Ký gửi của khách').closest('div').parentElement;
     const textOrder = formSectionHeading.textContent;
     expect(textOrder.indexOf('Áo chờ nhận hàng vào điểm ký gửi')).toBeLessThan(textOrder.indexOf('Váy cần kiểm định'));
