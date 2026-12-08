@@ -9,14 +9,14 @@ describe('notificationNavigator', () => {
   it('resolves routes based on targetType and targetId (default/moderator role)', () => {
     expect(resolveNotificationUrl({ targetType: 'CONSIGNMENT', targetId: '123' })).toBe('/moderator/consignments/123');
     expect(resolveNotificationUrl({ targetType: 'CONSIGNMENT_FORM', targetId: 'form-1' })).toBe('/moderator/consignments/form-1');
-    expect(resolveNotificationUrl({ targetType: 'PACKING', targetId: '456' })).toBe('/moderator/packing');
-    expect(resolveNotificationUrl({ targetType: 'ORDER', targetId: 'ord-1' })).toBe('/moderator/packing');
-    expect(resolveNotificationUrl({ targetType: 'RETURN', targetId: '789' })).toBe('/moderator/returns');
-    expect(resolveNotificationUrl({ targetType: 'RETURN_REQUEST', targetId: 'ret-1' })).toBe('/moderator/returns');
-    expect(resolveNotificationUrl({ targetType: 'ORGANIZATION', targetId: 'org1' })).toBe('/moderator/verifications');
-    expect(resolveNotificationUrl({ targetType: 'VERIFICATION', targetId: 'v1' })).toBe('/moderator/verifications');
-    expect(resolveNotificationUrl({ targetType: 'VIOLATION', targetId: 'rep1' })).toBe('/moderator/reports');
-    expect(resolveNotificationUrl({ targetType: 'REPORT', targetId: 'r1' })).toBe('/moderator/reports');
+    expect(resolveNotificationUrl({ targetType: 'PACKING', targetId: '456' })).toBe('/moderator/packing?orderId=456');
+    expect(resolveNotificationUrl({ targetType: 'ORDER', targetId: 'ord-1' })).toBe('/moderator/packing?orderId=ord-1');
+    expect(resolveNotificationUrl({ targetType: 'RETURN', targetId: '789' })).toBe('/moderator/returns?id=789');
+    expect(resolveNotificationUrl({ targetType: 'RETURN_REQUEST', targetId: 'ret-1' })).toBe('/moderator/returns?id=ret-1');
+    expect(resolveNotificationUrl({ targetType: 'ORGANIZATION', targetId: 'org1' })).toBe('/moderator/verifications?id=org1');
+    expect(resolveNotificationUrl({ targetType: 'VERIFICATION', targetId: 'v1' })).toBe('/moderator/verifications?id=v1');
+    expect(resolveNotificationUrl({ targetType: 'VIOLATION', targetId: 'rep1' })).toBe('/moderator/reports?id=rep1');
+    expect(resolveNotificationUrl({ targetType: 'REPORT', targetId: 'r1' })).toBe('/moderator/reports?id=r1');
     expect(resolveNotificationUrl({ targetType: 'VIOLATION_REPORT', targetId: 'rep-99' })).toBe('/moderator/reports?id=rep-99');
     expect(resolveNotificationUrl({ targetType: 'VIOLATION_REPORT' })).toBe('/moderator/reports');
     expect(resolveNotificationUrl({ targetType: 'INVENTORY', targetId: 'SKU123' })).toBe('/moderator/inventory/SKU123');
@@ -27,10 +27,10 @@ describe('notificationNavigator', () => {
 
   it('resolves explicit moderator role routes', () => {
     expect(resolveNotificationUrl({ targetType: 'CONSIGNMENT', targetId: '123' }, 'moderator')).toBe('/moderator/consignments/123');
-    expect(resolveNotificationUrl({ targetType: 'PACKING', targetId: '456' }, 'staff')).toBe('/moderator/packing');
-    expect(resolveNotificationUrl({ targetType: 'RETURN', targetId: '789' }, 'moderator')).toBe('/moderator/returns');
-    expect(resolveNotificationUrl({ targetType: 'ORGANIZATION', targetId: 'org1' }, 'moderator')).toBe('/moderator/verifications');
-    expect(resolveNotificationUrl({ targetType: 'VIOLATION', targetId: 'rep1' }, 'moderator')).toBe('/moderator/reports');
+    expect(resolveNotificationUrl({ targetType: 'PACKING', targetId: '456' }, 'staff')).toBe('/moderator/packing?orderId=456');
+    expect(resolveNotificationUrl({ targetType: 'RETURN', targetId: '789' }, 'moderator')).toBe('/moderator/returns?id=789');
+    expect(resolveNotificationUrl({ targetType: 'ORGANIZATION', targetId: 'org1' }, 'moderator')).toBe('/moderator/verifications?id=org1');
+    expect(resolveNotificationUrl({ targetType: 'VIOLATION', targetId: 'rep1' }, 'moderator')).toBe('/moderator/reports?id=rep1');
     expect(resolveNotificationUrl({ targetType: 'INBOX', targetId: 'conv1' }, 'moderator')).toBe('/moderator/inbox');
   });
 

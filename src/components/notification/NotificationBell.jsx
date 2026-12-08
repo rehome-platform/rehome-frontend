@@ -34,7 +34,13 @@ export default function NotificationBell({ userRole, className = '' }) {
   }, [isOpen]);
 
   const toggleDropdown = () => {
-    setIsOpen((prev) => !prev);
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next && !notificationCtx?.loading) {
+        notificationCtx?.refreshNotifications?.();
+      }
+      return next;
+    });
   };
 
   const badgeText = unreadCount > 9 ? '9+' : String(unreadCount);

@@ -70,7 +70,7 @@ export function resolveNotificationUrl(notification, userRole) {
 
     case 'PACKING':
     case 'ORDER':
-      return '/moderator/packing';
+      return id ? `/moderator/packing?orderId=${encodeURIComponent(id)}` : '/moderator/packing';
 
     case 'WITHDRAWAL':
     case 'ITEM_WITHDRAWAL':
@@ -87,11 +87,11 @@ export function resolveNotificationUrl(notification, userRole) {
 
     case 'RETURN':
     case 'RETURN_REQUEST':
-      return '/moderator/returns';
+      return id ? `/moderator/returns?id=${encodeURIComponent(id)}` : '/moderator/returns';
 
     case 'ORGANIZATION':
     case 'VERIFICATION':
-      return '/moderator/verifications';
+      return id ? `/moderator/verifications?id=${encodeURIComponent(id)}` : '/moderator/verifications';
 
     case 'LEGAL_CHANGE':
       return id
@@ -121,7 +121,7 @@ export function resolveNotificationUrl(notification, userRole) {
 
     case 'VIOLATION':
     case 'REPORT':
-      return '/moderator/reports';
+      return id ? `/moderator/reports?id=${encodeURIComponent(id)}` : '/moderator/reports';
 
     case 'VIOLATION_REPORT':
     case 'VIOLATION_REPORT_HANDLED':

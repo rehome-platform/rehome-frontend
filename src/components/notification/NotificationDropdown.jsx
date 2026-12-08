@@ -131,12 +131,27 @@ export default function NotificationDropdown({ onClose, userRole, className = ''
               : 'border-transparent text-[#586776] hover:text-[#1F2A37]'
           }`}
         >
-          Chưa đọc
+          Chưa đọc{unreadCount > 0 ? ` (${unreadCount})` : ''}
         </button>
       </div>
 
       {/* List */}
       <div className="max-h-96 overflow-y-auto divide-y divide-[#E2E8E0]">
+        {activeTab === 'unread' && filteredNotifications.length < unreadCount && hasMore && (
+          <div className="px-3.5 py-2 bg-[#FFFAEB] text-[11px] text-[#B54708] flex items-center justify-between gap-2">
+            <span>
+              Đang hiện {filteredNotifications.length}/{unreadCount} thông báo chưa đọc gần nhất.
+            </span>
+            <button
+              type="button"
+              disabled={loadingMore}
+              onClick={() => loadMoreNotifications && loadMoreNotifications()}
+              className="font-bold text-[#006B2C] hover:underline shrink-0 disabled:opacity-50"
+            >
+              {loadingMore ? 'Đang tải...' : 'Tải thêm'}
+            </button>
+          </div>
+        )}
         {filteredNotifications.length === 0 ? (
           <div className="py-12 px-4 text-center">
             <span className="material-symbols-outlined text-4xl text-[#5B6776] mb-2 block">
