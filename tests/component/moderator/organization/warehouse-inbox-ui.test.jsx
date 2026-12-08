@@ -151,7 +151,7 @@ describe('WarehouseInboxPage Crash Resistance & Design Tokens', () => {
       const modBubble = screen.getByText('Dạ ReHome đã nhận và đang trưng bày bạn nhé!');
       expect(modBubble).toBeInTheDocument();
       expect(modBubble.closest('.bg-primary')).not.toBeNull();
-      expect(modBubble.closest('.rounded-xl')).not.toBeNull();
+      expect(modBubble.closest('.rounded-2xl')).not.toBeNull();
     });
   });
 
@@ -654,7 +654,7 @@ describe('WarehouseInboxPage Crash Resistance & Design Tokens', () => {
     expect(composerForm.className).toContain('shrink-0');
   });
 
-  it('balances 3-column responsive widths for conversation list, chat area, and member info panel', async () => {
+  it('balances Messenger-style 3-column layout, bottom-aligned message stack, and consecutive message clustering', async () => {
     vi.mocked(warehouseInboxService.getConversations).mockResolvedValueOnce({
       data: [
         {
@@ -673,8 +673,10 @@ describe('WarehouseInboxPage Crash Resistance & Design Tokens', () => {
     vi.mocked(warehouseInboxService.getMessages).mockResolvedValueOnce({
       data: [
         { id: 'm1', sender: 'member', content: 'Đơn của mình đổi địa chỉ được không ạ?', createdAt: '2026-12-08T05:39:00Z' },
+        { id: 'm2', sender: 'member', content: 'Mình gửi lại địa chỉ công ty nhé', createdAt: '2026-12-08T05:40:00Z' },
+        { id: 'm3', sender: 'moderator', content: 'Được bạn nhé!', createdAt: '2026-12-08T05:41:00Z' },
       ],
-      total: 1,
+      total: 3,
     });
 
     render(
@@ -686,14 +688,89 @@ describe('WarehouseInboxPage Crash Resistance & Design Tokens', () => {
     const convCol = await screen.findByTestId('inbox-conversations-col');
     const chatCol = screen.getByTestId('inbox-chat-col');
     const memberInfoCol = screen.getByTestId('inbox-member-info-col');
+    const messagesStack = screen.getByTestId('inbox-messages-stack');
 
     expect(screen.getByRole('heading', { name: 'Hộp thư điểm ký gửi' })).toBeInTheDocument();
-    expect(convCol.className).toContain('xl:w-[clamp(236px,21%,272px)]');
+    expect(convCol.className).toContain('lg:w-[272px]');
+    expect(convCol.className).toContain('xl:w-[clamp(280px,24%,320px)]');
     expect(chatCol.className).toContain('flex-1');
     expect(chatCol.className).toContain('min-w-0');
-    expect(memberInfoCol.className).toContain('lg:w-[264px]');
-    expect(memberInfoCol.className).toContain('xl:w-[clamp(272px,25.5%,324px)]');
+    expect(memberInfoCol.className).toContain('lg:w-[252px]');
+    expect(memberInfoCol.className).toContain('xl:w-[clamp(256px,21%,288px)]');
     expect(memberInfoCol.className).toContain('lg:border-l');
+    // Messenger bottom-aligned stack
+    expect(messagesStack.className).toContain('mt-auto');
+    // Consecutive member messages grouped tightly (mt-0.5), new sender cluster spaced (mt-3)
+    expect(screen.getByTestId('inbox-message-row-m2').className).toContain('mt-0.5');
+    expect(screen.getByTestId('inbox-message-row-m3').className).toContain('mt-3');
     expect(screen.getByText('25 form')).toBeInTheDocument();
+  });
+
+  it('marks conversation as DONE after replying, filters via search box, and auto-selects from location.state', async () => {
+    const convs = [
+      {
+        id: 'conv-a',
+        memberId: 'mem-a',
+        memberName: 'Nguyễn Văn An',
+        phone: '0900000011',
+        status: 'DONE',
+        unreadCount: 0,
+        lastMessage: { content: 'Cảm ơn điểm ký gửi', createdAt: '2026-12-08T05:40:00Z' },
+      },
+      {
+        id: 'conv-b',
+        memberId: 'mem-b',
+        memberName: 'Trần Thị Bích',
+        phone: '0911222333',
+        status: 'UNANSWERED',
+        unreadCount: 2,
+        lastMessage: { content: 'Cho mình hỏi đơn ký gửi', createdAt: '2026-12-08T05:45:00Z' },
+      },
+    ];
+    vi.mocked(warehouseInboxService.getConversations).mockResolvedValueOnce({ data: convs, total: 2 });
+    vi.mocked(warehouseInboxService.getMessages).mockResolvedValue({ data: [], total: 0 });
+    vi.mocked(warehouseInboxService.sendMessage).mockResolvedValueOnce({
+      id: 'msg-reply-1',
+      senderId: 'mod-1',
+      content: 'Điểm ký gửi đã tiếp nhận hỗ trợ bạn nhé!',
+      imageUrls: [],
+      createdAt: '2026-12-08T05:50:00Z',
+      isMine: true,
+    });
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/moderator/inbox', state: { memberId: 'mem-b', memberName: 'Trần Thị Bích' } },
+        ]}
+      >
+        <WarehouseInboxPage />
+      </MemoryRouter>
+    );
+
+    // Auto-selects Trần Thị Bích from location.state
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Trần Thị Bích/i })).toHaveAttribute('aria-current', 'true');
+    });
+
+    // Search input filters list
+    const searchInput = screen.getByLabelText('Tìm kiếm hội thoại');
+    fireEvent.change(searchInput, { target: { value: '0911222333' } });
+    expect(screen.getByRole('button', { name: /Trần Thị Bích/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Nguyễn Văn An/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Xóa từ khóa tìm kiếm'));
+    expect(screen.getByRole('button', { name: /Nguyễn Văn An/i })).toBeInTheDocument();
+
+    // Unanswered tab initially shows 1
+    expect(screen.getByRole('button', { name: /Chưa trả lời\s*1/i })).toBeInTheDocument();
+
+    // Replying clears unreadCount & moves conversation out of Chưa trả lời
+    const input = screen.getByPlaceholderText('Nhập câu trả lời…');
+    fireEvent.change(input, { target: { value: 'Điểm ký gửi đã tiếp nhận hỗ trợ bạn nhé!' } });
+    fireEvent.submit(input.closest('form'));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Chưa trả lời\s*0/i })).toBeInTheDocument();
+    });
   });
 });
