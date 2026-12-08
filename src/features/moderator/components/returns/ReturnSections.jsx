@@ -1417,7 +1417,7 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
                       to={`/moderator/returns/ship-back/${encodeURIComponent(selectedItem.id)}`}
                       className="font-bold text-[#006B2C] underline"
                     >
-                      Mở màn gửi lại →
+                      Mở màn gửi lại
                     </Link>
                   )}
                 </span>
@@ -1457,7 +1457,7 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
               </p>
               {onNavigateToCounter && (
                 <Button type="button" variant="outline" size="sm" onClick={onNavigateToCounter}>
-                  Mở Quầy tiếp nhận →
+                  Mở Quầy tiếp nhận
                 </Button>
               )}
             </div>

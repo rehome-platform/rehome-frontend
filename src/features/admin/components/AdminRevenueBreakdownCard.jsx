@@ -101,10 +101,9 @@ export default function AdminRevenueBreakdownCard({ dashboardData = {}, onViewDe
           <button
             type="button"
             onClick={onViewDetail}
-            className="text-xs font-bold text-[#006B2C] hover:underline flex items-center gap-1 self-start sm:self-auto"
+            className="text-xs font-bold text-[#006B2C] hover:underline self-start sm:self-auto"
           >
-            <span>Xem chi tiết báo cáo</span>
-            <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+            Xem chi tiết báo cáo
           </button>
         )}
       </div>

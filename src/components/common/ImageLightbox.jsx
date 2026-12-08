@@ -440,7 +440,7 @@ export function ImageLightbox({
               title="Mở ảnh gốc trong tab mới"
               className="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center transition-colors"
             >
-              ↗
+              Ảnh gốc
             </a>
           )}
 

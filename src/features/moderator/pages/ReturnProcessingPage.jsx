@@ -221,9 +221,9 @@ export default function ReturnProcessingPage() {
                     aria-label="Quay lại hàng đợi"
                     title="Quay lại hàng đợi"
                     onClick={model.handleBackToQueue}
-                    className="w-8 h-8 flex items-center justify-center rounded-xl border border-neutral text-sm text-text hover:bg-background transition-colors"
+                    className="inline-flex items-center px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold text-text hover:bg-background transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    ←
+                    Quay lại hàng đợi
                   </button>
                 </Tooltip>
                 <div>
@@ -274,9 +274,9 @@ export default function ReturnProcessingPage() {
                     aria-label="Quay lại hàng đợi"
                     title="Quay lại hàng đợi"
                     onClick={model.handleBackToQueue}
-                    className="w-8 h-8 flex items-center justify-center rounded-xl border border-neutral text-sm text-text hover:bg-background transition-colors"
+                    className="inline-flex items-center px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold text-text hover:bg-background transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    ←
+                    Quay lại hàng đợi
                   </button>
                 </Tooltip>
                 <div>

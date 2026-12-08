@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { formatCurrencyVND } from '../../../utils/formatters.js';
 import { APK_DOWNLOAD_URL } from '../constants/landingConstants.js';
 import { isBrokenSeedAssetUrl } from '../services/landingApi.js';
-import { ArrowRightIcon, ShoppingBagIcon } from './LandingIcons.jsx';
+import { ShoppingBagIcon } from './LandingIcons.jsx';
 
 function ProductThumb({ src, alt }) {
   const [failed, setFailed] = useState(false);
@@ -151,10 +151,9 @@ export default function CuratedDropsSection({
             href={APK_DOWNLOAD_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors whitespace-nowrap self-start sm:self-auto"
+            className="inline-flex items-center text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors whitespace-nowrap self-start sm:self-auto"
           >
             <span>Xem toàn bộ trên App</span>
-            <ArrowRightIcon className="w-4 h-4 shrink-0" />
           </a>
         </div>
 
@@ -246,9 +245,8 @@ export default function CuratedDropsSection({
                     </div>
 
                     <div className="absolute inset-x-3 bottom-3 flex justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[11px] font-bold text-[#071D12] shadow-sm whitespace-nowrap">
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md text-[11px] font-bold text-[#071D12] shadow-sm whitespace-nowrap">
                         <span>Mở App để thử AI</span>
-                        <ArrowRightIcon className="w-3 h-3 text-[#006B2C]" />
                       </span>
                     </div>
                   </div>

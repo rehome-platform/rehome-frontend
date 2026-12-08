@@ -12,7 +12,6 @@ import {
 import { updateSpotlightCoords } from '../utils/spotlight.js';
 import {
   AndroidIcon,
-  ArrowRightIcon,
   CameraIcon,
   CheckCircleIcon,
   ShieldCheckIcon,
@@ -213,10 +212,9 @@ export default function ValueBentoSection({ onOpenInfoModal }) {
             <button
               type="button"
               onClick={() => onOpenInfoModal?.('inspection')}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
+              className="inline-flex items-center text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
             >
               <span>Xem quy chuẩn kiểm định</span>
-              <ArrowRightIcon className="w-4 h-4 shrink-0" />
             </button>
           </article>
 
@@ -264,10 +262,9 @@ export default function ValueBentoSection({ onOpenInfoModal }) {
             <button
               type="button"
               onClick={() => onOpenInfoModal?.('consignment')}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
+              className="inline-flex items-center text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
             >
               <span>Xem quy chế ký gửi 30 ngày</span>
-              <ArrowRightIcon className="w-4 h-4 shrink-0" />
             </button>
           </article>
 

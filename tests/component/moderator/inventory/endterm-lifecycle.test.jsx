@@ -135,7 +135,7 @@ it('renders scheduler term changes and UNCLAIMED using refreshed inventory data'
   await act(async () => {});
   expect(screen.getAllByText('Quá hạn nhận lại').length).toBeGreaterThan(1);
   expect(screen.queryByText('Khách yêu cầu nhận lại')).not.toBeInTheDocument();
-  expect(screen.queryByText('Đàm phán giá →')).not.toBeInTheDocument();
+  expect(screen.queryByText('Đàm phán giá')).not.toBeInTheDocument();
 });
 
 function Probe({ loader }) {

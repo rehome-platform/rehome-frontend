@@ -419,19 +419,19 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
                         type="button"
                         disabled={submitting || !isOnSale || index === 0}
                         onClick={() => handleMoveExisting(index, -1)}
-                        className="px-1.5 py-0.5 rounded border border-[#d4d4d4] text-[10px] disabled:opacity-40"
+                        className="px-1.5 py-0.5 rounded border border-[#d4d4d4] text-[10px] font-medium disabled:opacity-40"
                         title="Đưa lên trước"
                       >
-                        ←
+                        Trước
                       </button>
                       <button
                         type="button"
                         disabled={submitting || !isOnSale || index === existingPhotos.length - 1}
                         onClick={() => handleMoveExisting(index, 1)}
-                        className="px-1.5 py-0.5 rounded border border-[#d4d4d4] text-[10px] disabled:opacity-40"
+                        className="px-1.5 py-0.5 rounded border border-[#d4d4d4] text-[10px] font-medium disabled:opacity-40"
                         title="Đưa ra sau"
                       >
-                        →
+                        Sau
                       </button>
                     </div>
                     <button

@@ -101,7 +101,7 @@ export function EndTermInventoryRow({ item, sku, change }) {
             className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'whitespace-nowrap' })}
             to={`/moderator/inventory/${encodeURIComponent(item.sku)}/re-consign`}
           >
-            {isCountered ? 'Phản hồi trả giá →' : isProposed ? 'Theo dõi xác nhận →' : 'Đàm phán giá →'}
+            {isCountered ? 'Phản hồi trả giá' : isProposed ? 'Theo dõi xác nhận' : 'Đàm phán giá'}
           </Link>
         ) : (
           <Button

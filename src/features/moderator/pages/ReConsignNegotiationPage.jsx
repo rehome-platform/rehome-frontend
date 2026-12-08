@@ -473,10 +473,9 @@ const send = (event) => {
     <Page title="Ký gửi lại — chốt giá mới" subtitle={`Mã hàng hóa: ${sku}`} actions={
       <div className="flex gap-2 items-center">
         <Link
-          className={getButtonClasses({ variant: 'outline', className: 'gap-1.5 whitespace-nowrap' })}
+          className={getButtonClasses({ variant: 'outline', className: 'whitespace-nowrap' })}
           to={`/moderator/inventory/${encodeURIComponent(sku)}`}
         >
-          <span aria-hidden="true">←</span>
           <span>Chi tiết sản phẩm</span>
         </Link>
         <Button variant="outline" onClick={resource.refresh} className="gap-1.5 whitespace-nowrap">
@@ -614,7 +613,7 @@ const send = (event) => {
                   )}
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link to="/moderator/counter">
-                      <Button variant="primary" size="sm">Mở Quầy tiếp nhận →</Button>
+                      <Button variant="primary" size="sm">Mở Quầy tiếp nhận</Button>
                     </Link>
                     {receiptId && (
                       <Button variant="outline" size="sm" onClick={() => setShowReceipt(true)}>

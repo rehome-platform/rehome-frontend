@@ -121,8 +121,7 @@ export default function MembershipSubscriptionDetailPage() {
   if (error && !detail) {
     return (
       <div className="space-y-4">
-        <Button variant="secondary" size="sm" onClick={() => navigate('/admin/membership-subscriptions')} className="gap-1">
-          <span className="material-symbols-outlined text-sm">arrow_back</span>
+        <Button variant="secondary" size="sm" onClick={() => navigate('/admin/membership-subscriptions')}>
           <span>Quay lại danh sách</span>
         </Button>
         <div className="p-4 rounded-xl bg-[#FFF5F5] border border-[#D92D20]/30 text-sm text-[#D92D20]">
@@ -161,8 +160,7 @@ export default function MembershipSubscriptionDetailPage() {
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-5 rounded-xl border border-[#DDE5D9]">
         <div className="flex items-center gap-3">
-          <Button variant="secondary" size="sm" onClick={() => navigate('/admin/membership-subscriptions')} className="gap-1">
-            <span className="material-symbols-outlined text-sm">arrow_back</span>
+          <Button variant="secondary" size="sm" onClick={() => navigate('/admin/membership-subscriptions')}>
             <span>Quay lại</span>
           </Button>
           <div>

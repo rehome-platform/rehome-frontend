@@ -197,8 +197,7 @@ export default function InventoryDetailPage() {
       subtitle={`Mã hàng hóa: ${sku}`}
       actions={
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/moderator/inventory')} className="gap-1.5">
-            <span aria-hidden="true">←</span>
+          <Button variant="outline" onClick={() => navigate('/moderator/inventory')}>
             <span>Quay lại Quản lý sản phẩm</span>
           </Button>
           <Button
@@ -315,7 +314,7 @@ export default function InventoryDetailPage() {
                 }
               >
                 <Button variant="primary" className="text-xs font-bold py-2 px-4 shadow-sm">
-                  Quầy tiếp nhận →
+                  Quầy tiếp nhận
                 </Button>
               </Link>
             </div>
@@ -348,7 +347,7 @@ export default function InventoryDetailPage() {
                 }
               >
                 <Button variant="primary" className="text-xs font-bold py-2 px-4 shadow-sm">
-                  Quầy tiếp nhận →
+                  Quầy tiếp nhận
                 </Button>
               </Link>
             </div>
@@ -383,7 +382,7 @@ export default function InventoryDetailPage() {
                 onClick={() => navigate(`/moderator/inventory/${encodeURIComponent(sku)}/re-consign`)}
                 className="text-xs py-2 px-4 font-bold shadow-sm"
               >
-                {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED' ? 'Phản hồi trả giá →' : 'Đàm phán giá →'}
+                {(pricingRequest?.reConsignStatus || data.reConsignStatus) === 'COUNTER_OFFERED' ? 'Phản hồi trả giá' : 'Đàm phán giá'}
               </Button>
             </div>
           )}
@@ -654,7 +653,7 @@ export default function InventoryDetailPage() {
                 </div>
                 <Link to="/moderator/queue?type=WITHDRAWAL">
                   <Button variant="outline" className="text-xs border-[#B54708] text-[#B54708] font-bold">
-                    Hàng đợi rút hàng →
+                    Hàng đợi rút hàng
                   </Button>
                 </Link>
               </div>
@@ -681,7 +680,7 @@ export default function InventoryDetailPage() {
                   }
                 >
                   <Button variant="outline" className="text-xs border-[#B54708] text-[#B54708] font-bold">
-                    Quầy tiếp nhận →
+                    Quầy tiếp nhận
                   </Button>
                 </Link>
               </div>

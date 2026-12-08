@@ -240,17 +240,15 @@ export default function ConsignmentDetailPage() {
             {model.fromCounter ? (
               <Link
                 to={counterBackUrl}
-                className={getButtonClasses({ variant: 'outline', size: 'sm', className: 'gap-1.5' })}
+                className={getButtonClasses({ variant: 'outline', size: 'sm' })}
               >
-                <span aria-hidden="true">←</span>
                 <span>Quay lại quầy tiếp nhận{counterBackSuffix ? ` (${counterBackSuffix})` : ''}</span>
               </Link>
             ) : (
               <Link
                 to={`/moderator/consignments?status=${backStatus}`}
-                className={getButtonClasses({ variant: 'outline', size: 'sm', className: 'gap-1.5' })}
+                className={getButtonClasses({ variant: 'outline', size: 'sm' })}
               >
-                <span aria-hidden="true">←</span>
                 <span>
                   {model.receiptStep && isReceiptConfirmed
                     ? 'Quay lại danh sách form'
@@ -343,9 +341,9 @@ export default function ConsignmentDetailPage() {
                       {prevLinkId && (
                         <Link
                           to={`/moderator/consignments/${encodeURIComponent(prevLinkId)}`}
-                          className="inline-flex items-center gap-1 font-bold text-[#93370D] underline hover:text-[#7A2E0E] whitespace-nowrap"
+                          className="inline-flex items-center font-bold text-[#93370D] underline hover:text-[#7A2E0E] whitespace-nowrap"
                         >
-                          Xem form cũ →
+                          Xem form cũ
                         </Link>
                       )}
                     </div>

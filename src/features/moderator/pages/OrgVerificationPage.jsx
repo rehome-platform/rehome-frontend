@@ -131,7 +131,7 @@ function AuthenticatedImage({ src, alt, className }) {
               rel="noopener noreferrer"
               className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-neutral hover:bg-surface text-text transition-colors"
             >
-              Mở liên kết gốc ↗
+              Mở liên kết gốc
             </a>
           )}
         </div>
@@ -161,7 +161,7 @@ function AuthenticatedImage({ src, alt, className }) {
               rel="noopener noreferrer"
               className="text-primary hover:underline font-semibold flex items-center gap-1"
             >
-              Mở tab mới ↗
+              Mở tab mới
             </a>
             <span>·</span>
             <a
@@ -169,7 +169,7 @@ function AuthenticatedImage({ src, alt, className }) {
               download={alt ? `${alt}.pdf` : 'tai-lieu.pdf'}
               className="text-primary hover:underline font-semibold flex items-center gap-1"
             >
-              Tải về máy ⬇
+              Tải về máy
             </a>
           </div>
         </div>
@@ -219,7 +219,7 @@ function AuthenticatedImage({ src, alt, className }) {
             rel="noopener noreferrer"
             className="text-primary hover:underline font-semibold flex items-center gap-1"
           >
-            Mở ảnh tab mới ↗
+            Mở ảnh tab mới
           </a>
           <span>·</span>
           <a
@@ -227,7 +227,7 @@ function AuthenticatedImage({ src, alt, className }) {
             download={alt ? `${alt}.jpg` : 'hinh-anh.jpg'}
             className="text-primary hover:underline font-semibold flex items-center gap-1"
           >
-            Tải ảnh về ⬇
+            Tải ảnh về
           </a>
         </div>
       </div>
@@ -439,10 +439,9 @@ export default function OrgVerificationPage() {
               <button
                 type="button"
                 onClick={handleRequestLeaveDetail}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold hover:bg-background text-text transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold hover:bg-background text-text transition-colors whitespace-nowrap cursor-pointer"
                 title="Quay lại danh sách"
               >
-                <span>←</span>
                 <span>Quay lại danh sách</span>
               </button>
             </div>

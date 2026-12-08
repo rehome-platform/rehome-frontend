@@ -448,10 +448,10 @@ export default function EndOfTermPage() {
                           })}
                         >
                           {status === RECONSIGN_STATUS.COUNTER_OFFERED
-                            ? 'Phản hồi trả giá →'
+                            ? 'Phản hồi trả giá'
                             : status === RECONSIGN_STATUS.AWAITING_PRICE
-                              ? 'Chốt giá mới →'
-                              : 'Theo dõi →'}
+                              ? 'Chốt giá mới'
+                              : 'Theo dõi'}
                         </Link>
                       </td>
                     </tr>

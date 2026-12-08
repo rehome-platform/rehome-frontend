@@ -63,7 +63,7 @@ describe('U64: InventoryDetailPage end-of-term and off-sale layout', () => {
       banner.compareDocumentPosition(titleHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    const counterBtn = within(banner).getByRole('button', { name: 'Quầy tiếp nhận →' });
+    const counterBtn = within(banner).getByRole('button', { name: 'Quầy tiếp nhận' });
     expect(counterBtn).toBeInTheDocument();
     expect(counterBtn.closest('a')).toHaveAttribute(
       'href',
@@ -147,7 +147,7 @@ describe('U64: InventoryDetailPage end-of-term and off-sale layout', () => {
     expect(
       banner.compareDocumentPosition(titleHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(within(banner).getByRole('button', { name: 'Đàm phán giá →' })).toBeInTheDocument();
+    expect(within(banner).getByRole('button', { name: 'Đàm phán giá' })).toBeInTheDocument();
 
     expect(screen.queryByRole('button', { name: /Mở \/ In lại tem/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Trạng thái tem:/i)).not.toBeInTheDocument();
