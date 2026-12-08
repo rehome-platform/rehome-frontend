@@ -408,7 +408,7 @@ export default function ReceiptClauseTemplatesPage() {
                   aria-label="Đóng biểu mẫu"
                   onClick={cancelEdit}
                   disabled={submitting}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4] transition-colors"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 transition-colors"
                 >
                   ✕
                 </button>

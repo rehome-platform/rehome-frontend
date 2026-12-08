@@ -248,9 +248,9 @@ export default function AdminAccountGrowthChart({ footerNote }) {
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="relative w-full h-56 pt-1">
+          <div className="relative w-full overflow-x-auto pt-1">
             <svg
-              className="w-full h-full overflow-visible"
+              className="w-full min-w-[440px] h-52 overflow-visible"
               viewBox="0 0 600 195"
               aria-label="Biểu đồ tăng trưởng tài khoản"
             >
@@ -276,8 +276,8 @@ export default function AdminAccountGrowthChart({ footerNote }) {
                     />
                     <text
                       x={chartLeft - 8}
-                      y={yVal + 3}
-                      fontSize="10"
+                      y={yVal + 4}
+                      fontSize="12"
                       fill="#5B6776"
                       textAnchor="end"
                     >
@@ -339,8 +339,8 @@ export default function AdminAccountGrowthChart({ footerNote }) {
                   <text
                     key={item.pt.label}
                     x={item.x}
-                    y={186}
-                    fontSize="10"
+                    y={187}
+                    fontSize="12"
                     fill="#5B6776"
                     textAnchor="middle"
                   >

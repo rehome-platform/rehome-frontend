@@ -826,7 +826,7 @@ export function QueueFilters({ statusFilter, sortParam = 'oldest', changeFilter,
         value={statusFilter}
         onChange={(e) => changeFilter('status', e.target.value)}
         aria-label="Lọc trạng thái"
-        className="rounded-xl border border-neutral bg-white px-3 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"
+        className="min-h-[42px] sm:min-h-[36px] rounded-xl border border-[#76857D] bg-white px-3 py-1.5 text-base sm:text-xs font-semibold text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
       >
         <option value="">Mọi trạng thái</option>
         <option value="PENDING">Chờ duyệt</option>
@@ -842,7 +842,7 @@ export function QueueFilters({ statusFilter, sortParam = 'oldest', changeFilter,
         value={claimParam}
         onChange={(e) => changeFilter('claim', e.target.value)}
         aria-label="Lọc người nhận"
-        className="rounded-xl border border-neutral bg-white px-3 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"
+        className="min-h-[42px] sm:min-h-[36px] rounded-xl border border-[#76857D] bg-white px-3 py-1.5 text-base sm:text-xs font-semibold text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
       >
         <option value="">Mọi người nhận</option>
         <option value="mine">Việc của tôi</option>
@@ -854,7 +854,7 @@ export function QueueFilters({ statusFilter, sortParam = 'oldest', changeFilter,
         value={sortParam}
         onChange={(e) => changeFilter('sort', e.target.value === 'oldest' ? '' : e.target.value)}
         aria-label="Sắp xếp theo ngày"
-        className="rounded-xl border border-neutral bg-white px-3 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"
+        className="min-h-[42px] sm:min-h-[36px] rounded-xl border border-[#76857D] bg-white px-3 py-1.5 text-base sm:text-xs font-semibold text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
       >
         <option value="oldest">Chờ lâu nhất</option>
         <option value="newest">Mới nhất</option>

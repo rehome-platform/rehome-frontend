@@ -406,7 +406,7 @@ export function PackingPhotosPanel({
                       e.stopPropagation();
                       setConfirmRemoveIndex(index);
                     }}
-                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-[#191C19]/75 text-white text-xs font-bold flex items-center justify-center hover:bg-[#B42318] transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="absolute top-1 right-1 w-8 h-8 rounded-full bg-[#1F2A37]/80 text-white text-xs font-bold flex items-center justify-center hover:bg-[#B42318] focus:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                     title="Xóa ảnh"
                   >
                     ×
@@ -629,7 +629,7 @@ export function PackingScanPanel({
               value={sku}
               onChange={(e) => setSku(e.target.value)}
               placeholder="VD: HCM-AT-000103"
-              className="w-full rounded-xl border-2 border-[#2b2b2b] px-3.5 py-2 text-sm font-mono font-bold focus:border-[#006B2C] focus:outline-none"
+              className="w-full min-h-[42px] rounded-xl border-2 border-[#006B2C] px-3.5 py-2 text-base sm:text-sm font-mono font-bold text-[#1F2A37] placeholder:text-[#5B6776] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/25 transition-colors"
               autoComplete="off"
             />
           </div>

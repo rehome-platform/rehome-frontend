@@ -464,7 +464,7 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm theo tên tổ chức, mã ID, nhân viên đề xuất hoặc lý do..."
-              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] text-[#1F2A37] focus:outline-none focus:border-[#006B2C] focus:bg-white transition-colors"
+              className="w-full min-h-[42px] pl-9 pr-4 py-2 text-base sm:text-xs rounded-xl border border-[#76857D] bg-[#F6F9F4] text-[#1F2A37] placeholder:text-[#5B6776] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 focus:bg-white transition-colors"
             />
           </div>
 
@@ -837,11 +837,11 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                 value={banReason}
                 onChange={(e) => setBanReason(e.target.value)}
                 placeholder="Nhập lý do khóa tài khoản..."
-                className="w-full p-3 text-xs rounded-xl border border-[#DDE5D9] text-[#1F2A37] focus:outline-none focus:border-[#DC2626] resize-none"
+                className="w-full p-3 text-base sm:text-sm rounded-xl border border-[#76857D] text-[#1F2A37] placeholder:text-[#5B6776] focus:outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20 resize-none"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
               <Button
                 type="button"
                 variant="outline"

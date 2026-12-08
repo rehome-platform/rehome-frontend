@@ -726,36 +726,36 @@ export function ConsignmentProgress({ identified, form, receiptStep = false, rec
   const step4Active = !isStocked && receiptConfirmed;
 
   return (
-    <div className="rounded-2xl border border-[#8a8a8a] bg-white p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div className="rounded-2xl border border-[#DDE5D9] bg-white p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div className="flex items-center gap-2">
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${step1Done ? 'bg-[#006B2C] text-white' : 'border border-[#006B2C] text-[#006B2C]'}`}>
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${step1Done ? 'bg-[#006B2C] text-white' : 'border border-[#006B2C] text-[#006B2C]'}`}>
           {step1Done ? '✓' : '1'}
         </span>
-        <span className={step1Done ? 'font-semibold' : 'text-[#717971]'}>1. Đối chiếu tại quầy</span>
+        <span className={step1Done ? 'font-semibold text-[#1F2A37]' : 'text-[#5B6776]'}>1. Đối chiếu tại quầy</span>
       </div>
-      <span className="w-8 h-px bg-[#d4d4d4] hidden sm:block" />
+      <span className="w-8 h-px bg-[#DDE5D9] hidden sm:block" />
 
       <div className="flex items-center gap-2">
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${step2Active ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : step2Done ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${step2Active ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : step2Done ? 'bg-[#006B2C] text-white' : 'border border-[#76857D] text-[#5B6776]'}`}>
           {step2Done ? '✓' : '2'}
         </span>
-        <span className={step2Active ? 'font-bold text-[#191C19]' : step2Done ? 'font-semibold' : 'text-[#717971]'}>2. Ghi kết quả kiểm định</span>
+        <span className={step2Active ? 'font-bold text-[#1F2A37]' : step2Done ? 'font-semibold text-[#1F2A37]' : 'text-[#5B6776]'}>2. Ghi kết quả kiểm định</span>
       </div>
-      <span className="w-8 h-px bg-[#d4d4d4] hidden sm:block" />
+      <span className="w-8 h-px bg-[#DDE5D9] hidden sm:block" />
 
       <div className="flex items-center gap-2" aria-current={step3Active ? 'step' : undefined}>
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${step3Active ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : step3Done ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${step3Active ? 'border-2 border-[#006B2C] bg-[#006B2C] text-white' : step3Done ? 'bg-[#006B2C] text-white' : 'border border-[#76857D] text-[#5B6776]'}`}>
           {step3Done ? '✓' : '3'}
         </span>
-        <span className={step3Active ? 'font-bold text-[#191C19]' : step3Done ? 'font-semibold' : 'text-[#717971]'}>3. Chốt giá & ký</span>
+        <span className={step3Active ? 'font-bold text-[#1F2A37]' : step3Done ? 'font-semibold text-[#1F2A37]' : 'text-[#5B6776]'}>3. Chốt giá & ký</span>
       </div>
-      <span className="w-8 h-px bg-[#d4d4d4] hidden sm:block" />
+      <span className="w-8 h-px bg-[#DDE5D9] hidden sm:block" />
 
       <div className="flex items-center gap-2" aria-current={step4Active ? 'step' : undefined}>
-        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${isStocked || step4Active ? 'bg-[#006B2C] text-white' : 'border border-[#c4c4c4] text-[#9a9a9a]'}`}>
+        <span className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${isStocked || step4Active ? 'bg-[#006B2C] text-white' : 'border border-[#76857D] text-[#5B6776]'}`}>
           {isStocked ? '✓' : '4'}
         </span>
-        <span className={isStocked || step4Active ? 'font-bold text-[#006B2C]' : 'text-[#717971]'}>4. Nhận hàng vào điểm ký gửi & in tem</span>
+        <span className={isStocked || step4Active ? 'font-bold text-[#006B2C]' : 'text-[#5B6776]'}>4. Nhận hàng vào điểm ký gửi & in tem</span>
       </div>
     </div>
   );

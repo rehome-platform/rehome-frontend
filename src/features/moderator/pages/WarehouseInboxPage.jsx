@@ -40,7 +40,10 @@ export default function WarehouseInboxPage() {
   );
   const [activeTab, setActiveTab] = useState('ALL'); // Mặc định mở tab 'Tất cả' ('ALL' | 'DONE' | 'UNANSWERED')
   const [selectedConv, setSelectedConv] = useState(() => initialSelectedConv);
-  const [showMemberInfo, setShowMemberInfo] = useState(true);
+  const [showMemberInfo, setShowMemberInfo] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+    return !window.matchMedia('(max-width: 1279px)').matches;
+  });
   const [lightboxState, setLightboxState] = useState(null);
 
   // Tin nhắn của hội thoại đang chọn
@@ -542,10 +545,10 @@ export default function WarehouseInboxPage() {
           data-testid="inbox-shell"
           className="bg-surface border border-neutral rounded-2xl shadow-sm flex flex-col lg:flex-row min-h-[540px] lg:h-[calc(100vh-13rem)] overflow-hidden"
         >
-          {/* CỘT 1 (340px): DANH SÁCH HỘI THOẠI */}
-          <div className="w-full lg:w-[340px] border-b lg:border-b-0 lg:border-r border-neutral flex flex-col shrink-0 min-w-0 min-h-0 max-h-[260px] lg:max-h-none">
+          {/* CỘT 1: DANH SÁCH HỘI THOẠI */}
+          <div className="w-full lg:w-[260px] xl:w-[300px] border-b lg:border-b-0 lg:border-r border-neutral flex flex-col shrink-0 min-w-0 min-h-0 max-h-[240px] lg:max-h-none">
             {/* Tabs: Thứ tự Tất cả -> Đã xong -> Chưa trả lời */}
-            <div className="flex border-b border-neutral text-xs font-semibold bg-background shrink-0">
+            <div className="flex overflow-x-auto border-b border-neutral text-xs font-semibold bg-background shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('ALL')}
@@ -628,10 +631,12 @@ export default function WarehouseInboxPage() {
                       : '');
 
                   return (
-                    <div
+                    <button
                       key={c?.id}
+                      type="button"
+                      aria-current={isSelected ? 'true' : undefined}
                       onClick={() => setSelectedConv(c)}
-                      className={`p-3 px-3.5 flex items-center gap-2.5 cursor-pointer transition-colors ${
+                      className={`w-full text-left p-3 px-3.5 flex items-center gap-2.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
                         isSelected ? 'bg-neutral-light' : 'hover:bg-background'
                       } ${
                         isUnanswered
@@ -648,18 +653,18 @@ export default function WarehouseInboxPage() {
                             {memberName}
                           </span>
                           <span
-                            className={`text-[10px] shrink-0 ml-1.5 ${
+                            className={`text-xs shrink-0 ml-1.5 tabular-nums ${
                               isUnanswered ? 'font-bold text-primary' : 'text-textSecondary'
                             }`}
                           >
                             {waitTimeText}
                           </span>
                         </div>
-                        <div className="text-[11px] text-textSecondary truncate">
+                        <div className="text-xs text-textSecondary truncate">
                           {lastMessageText}
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
             </div>
@@ -867,7 +872,7 @@ export default function WarehouseInboxPage() {
                             e.stopPropagation();
                             removePendingImage(i);
                           }}
-                          className="bg-black/75 hover:bg-[#D92D20] text-white rounded-bl px-1.5 py-0.5 text-[10px] font-bold transition-colors"
+                          className="w-7 h-7 bg-black/75 hover:bg-[#D92D20] text-white rounded-bl-lg flex items-center justify-center text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors"
                         >
                           ✕
                         </button>
@@ -885,7 +890,7 @@ export default function WarehouseInboxPage() {
               {/* Khung nhập tin nhắn */}
               <form
                 onSubmit={handleSendMessage}
-                className="border-t border-neutral p-3 flex gap-2.5 items-center bg-surface shrink-0"
+                className="border-t border-neutral p-2.5 sm:p-3 flex gap-2 items-center bg-surface shrink-0"
               >
                 <input
                   type="file"
@@ -898,7 +903,8 @@ export default function WarehouseInboxPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="md"
+                  size="sm"
+                  className="shrink-0 sm:px-4 sm:py-2 sm:text-sm"
                   loading={uploadingImage}
                   disabled={uploadingImage}
                   onClick={() => fileInputRef.current?.click()}
@@ -910,12 +916,13 @@ export default function WarehouseInboxPage() {
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   placeholder="Nhập câu trả lời…"
-                  className="flex-1 text-xs p-2.5 border border-neutral rounded-xl text-text focus:outline-none focus:border-primary"
+                  className="flex-1 min-w-0 min-h-[42px] text-base sm:text-sm px-3 py-2 border border-[#76857D] rounded-xl text-[#1F2A37] placeholder:text-[#5B6776] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
                 />
                 <Button
                   type="submit"
                   variant="primary"
-                  size="md"
+                  size="sm"
+                  className="shrink-0 sm:px-4 sm:py-2 sm:text-sm"
                   loading={sending}
                   disabled={(!inputText.trim() && pendingImages.length === 0) || sending || uploadingImage}
                 >
@@ -935,9 +942,9 @@ export default function WarehouseInboxPage() {
             </div>
           )}
 
-          {/* CỘT 3 (280px): THÔNG TIN MEMBER & SKU LIÊN QUAN (MC-02) */}
+          {/* CỘT 3 (264px): THÔNG TIN MEMBER & SKU LIÊN QUAN (MC-02) */}
           {selectedConv && showMemberInfo && (
-            <div className="w-full lg:w-[280px] border-t lg:border-t-0 lg:border-l border-neutral p-4 text-xs space-y-4 shrink-0 bg-surface min-w-0 min-h-0 overflow-y-auto">
+            <div className="w-full xl:w-[264px] border-t xl:border-t-0 xl:border-l border-neutral p-4 text-xs space-y-4 shrink-0 bg-surface min-w-0 min-h-0 overflow-y-auto">
               <div>
                 <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider mb-2">
                   Thông tin Member

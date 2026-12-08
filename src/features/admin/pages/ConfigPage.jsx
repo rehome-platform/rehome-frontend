@@ -472,7 +472,7 @@ export default function ConfigPage() {
                 type="button"
                 onClick={() => handleRevertField(group, field)}
                 title="Hoàn tác về giá trị đang áp dụng"
-                className="w-7 h-7 rounded-lg text-[#92400E] hover:bg-[#FDE68A]/60 flex items-center justify-center"
+                className="w-9 h-9 rounded-lg text-[#92400E] hover:bg-[#FDE68A]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B54708]/40 flex items-center justify-center transition-colors"
               >
                 <span className="material-symbols-outlined text-[16px]">undo</span>
               </button>

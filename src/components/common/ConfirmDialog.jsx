@@ -27,10 +27,10 @@ export default function ConfirmDialog({
     >
       <div className="space-y-4">
         {description ? (
-          <p className="text-sm text-[#414942] leading-relaxed">{description}</p>
+          <p className="text-sm text-[#5B6776] leading-relaxed">{description}</p>
         ) : null}
         {details}
-        <div className="flex items-center justify-end gap-2 pt-2">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2">
           <Button
             ref={cancelRef}
             variant="outline"
