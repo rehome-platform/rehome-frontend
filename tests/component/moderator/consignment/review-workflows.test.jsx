@@ -112,7 +112,7 @@ describe('return workflow regression', () => {
     expect(returnService.resolveValid).toHaveBeenCalledExactlyOnceWith('r1');
     expect(returnService.applyItemAction).not.toHaveBeenCalled();
     await act(async () => { await result.current.handleConfirmOutcome(outcome); });
-    expect(returnService.applyItemAction).toHaveBeenCalledExactlyOnceWith('r1', outcome, {});
+    expect(returnService.applyItemAction).toHaveBeenCalledExactlyOnceWith('r1', outcome);
     expect(result.current.isOutcomeModalOpen).toBe(false);
   });
 

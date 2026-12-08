@@ -98,7 +98,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F9F4] flex flex-col justify-between items-center px-4 py-8 sm:py-12 select-none">
+    <div className="min-h-screen bg-[#F6F9F4] flex flex-col justify-between items-center px-4 py-8 sm:py-12">
       {/* Main Login Card */}
       <main className="w-full max-w-[440px] bg-white rounded-2xl border border-[#DDE5D9] shadow-card p-8 sm:p-10 my-auto transition-all duration-300">
         <h1 className="sr-only">Đăng nhập hệ thống ReHome</h1>
@@ -162,9 +162,9 @@ export default function LoginPage() {
                   if (errorMessage) setErrorMessage('');
                 }}
                 placeholder="name@example.com"
-                className={`w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border transition-all outline-none ${errorMessage
+                className={`w-full min-h-[44px] pl-3.5 pr-10 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none ${errorMessage
                   ? 'border-[#D92D20] bg-[#FFF5F5] focus:ring-2 focus:ring-[#D92D20]/20'
-                  : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
+                  : 'border-[#76857D] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
                   } text-[#1F2A37]`}
               />
               <svg
@@ -206,9 +206,9 @@ export default function LoginPage() {
                   if (errorMessage) setErrorMessage('');
                 }}
                 placeholder="••••••••"
-                className={`w-full pl-3.5 pr-11 py-2.5 text-sm rounded-xl border transition-all outline-none ${errorMessage
+                className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none ${errorMessage
                   ? 'border-[#D92D20] bg-[#FFF5F5] focus:ring-2 focus:ring-[#D92D20]/20'
-                  : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
+                  : 'border-[#76857D] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
                   } text-[#1F2A37]`}
               />
               <button
@@ -218,7 +218,7 @@ export default function LoginPage() {
                 aria-pressed={showPassword}
                 disabled={isLoading}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] transition-colors rounded-lg"
+                className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 transition-colors rounded-lg"
                 title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showPassword ? (
@@ -262,7 +262,7 @@ export default function LoginPage() {
       </main>
 
       {/* Footer */}
-      <footer className="mt-6 text-center text-xs text-[#5B6776] flex items-center justify-center gap-2">
+      <footer className="mt-6 text-center text-xs text-[#5B6776] flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <span>Cổng Điều Hành & Vận Hành Tập Trung ReHome</span>
         <span>•</span>
         <span>Quản trị viên & Nhân viên Điểm ký gửi</span>

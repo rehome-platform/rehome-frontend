@@ -315,7 +315,7 @@ export default function LandingPage() {
                 type="button"
                 aria-label="Đóng hộp thoại"
                 onClick={() => setSelectedProduct(null)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#46564C] hover:bg-[#071D12]/[0.06] hover:text-[#071D12] shrink-0"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-[#46564C] hover:bg-[#071D12]/[0.06] hover:text-[#071D12] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 shrink-0"
               >
                 <CloseIcon className="w-4 h-4" />
               </button>

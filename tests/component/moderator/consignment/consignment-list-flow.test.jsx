@@ -70,7 +70,7 @@ describe('ConsignmentListPage & Flow separation', () => {
 
     // Tiêu đề & Subtitle (chuẩn "điểm ký gửi", không dùng "kho")
     expect(await screen.findByText('Form ký gửi')).toBeInTheDocument();
-    expect(screen.getByText(/Kiểm định & nhập điểm ký gửi/i)).toBeInTheDocument();
+    expect(screen.getByText(/Kiểm định & nhập điểm ký gửi · Điểm ký gửi ReHome/i)).toBeInTheDocument();
 
     // 5 Subtabs chuẩn KD-01 kèm số lượng trên từng tab
     await waitFor(() => {

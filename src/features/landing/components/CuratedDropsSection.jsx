@@ -274,7 +274,7 @@ export default function CuratedDropsSection({
                         {formatCurrencyVND(current)}
                       </span>
                       {hasDiscount && (
-                        <span className="text-xs text-[#46564C]/75 line-through tabular-nums">
+                        <span className="text-xs text-[#46564C] line-through tabular-nums">
                           {formatCurrencyVND(original)}
                         </span>
                       )}
