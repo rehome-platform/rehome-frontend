@@ -40,7 +40,6 @@ export function ReturnShipBackGhnSimulator({ item, onSimulated }) {
       storageKey={item?.id ? `ghn-simulator:done:ship-back:${item.id}` : ''}
       trackingCode={item?.shipBackTrackingCode}
       active={rawStatus === 'INVALID' && shipBackStatus === 'SHIPPING'}
-      exclusive
       steps={SHIP_BACK_STEPS}
       run={(status) => ghnSimulatorService.simulateReturnShipBack(item.id, status)}
       onSimulated={onSimulated}

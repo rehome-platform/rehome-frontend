@@ -82,20 +82,28 @@ export function useConsignmentQueue() {
     [rawItems, sortParam, typeParam, scope?.userId],
   );
 
-  // U4: Đếm số việc cho "Tất cả", 4 nhóm chính và các loại con
+  // U4: Đếm số việc cho "Tất cả", 4 nhóm chính và các loại con (khớp với bộ lọc hiện tại)
   const { groupCounts, subTypeCounts } = useMemo(() => {
-    const gCounts = { ALL: itemsWithMeta.length };
+    const filterMatched = itemsWithMeta.filter((item) =>
+      matchesQueueFilter(item, {
+        overdueOnly,
+        statusFilter,
+        claimParam,
+        userId: scope.userId,
+      }),
+    );
+    const gCounts = { ALL: filterMatched.length };
     const sCounts = {};
     WORK_TYPE_GROUPS.forEach((group) => {
       if (group.key !== 'ALL') {
-        gCounts[group.key] = itemsWithMeta.filter((item) => matchesWorkGroup(item, group.key)).length;
+        gCounts[group.key] = filterMatched.filter((item) => matchesWorkGroup(item, group.key)).length;
       }
       (group.subTypes || []).forEach((sub) => {
-        sCounts[sub.key] = itemsWithMeta.filter((item) => matchesWorkType(item, sub.key)).length;
+        sCounts[sub.key] = filterMatched.filter((item) => matchesWorkType(item, sub.key)).length;
       });
     });
     return { groupCounts: gCounts, subTypeCounts: sCounts };
-  }, [itemsWithMeta]);
+  }, [itemsWithMeta, overdueOnly, statusFilter, claimParam, scope.userId]);
 
   const groupScopedItems = useMemo(() => {
     if (typeParam && typeParam !== 'ALL') {
@@ -184,7 +192,7 @@ export function useConsignmentQueue() {
                 ? `Đã nhận việc "${item.typeLabel}" (${item.orderNo || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể chuyển sang trang "Đóng gói đơn hàng" để đóng gói và tạo vận đơn.`
               : isViolationReport
                 ? `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.refId || item.queueId}) thành công! Bạn có thể chuyển sang trang "Báo cáo vi phạm" để kiểm duyệt và xử lý.`
-                : `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.queueId}) thành công! Bạn có thể chuyển sang tab "Kiểm định & nhập kho" để mở duyệt.`;
+                : `Đã nhận việc "${item.typeLabel}" (${item.formId || item.orderId || item.queueId}) thành công! Bạn có thể chuyển sang tab "Kiểm định & nhập điểm ký gửi" để mở duyệt.`;
           setFeedback({
             type: 'success',
             message: msg,

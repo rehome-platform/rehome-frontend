@@ -182,7 +182,7 @@ describe('Requirement R3: Warehouse Activity History & GHN A5 Printing Alignment
     expect(screen.getByText('Phiếu ký gửi CF-0012')).toBeInTheDocument();
     const formLink = screen.getByRole('link', { name: 'Phiếu ký gửi CF-0012' });
     expect(formLink).toHaveAttribute('href', '/moderator/consignments/CF-0012');
-    expect(screen.getByText('Nhập kho')).toBeInTheDocument();
+    expect(screen.getByText('Nhập điểm ký gửi')).toBeInTheDocument();
     expect(screen.getByText('Nhân viên kho Q7')).toBeInTheDocument();
   });
 

@@ -826,15 +826,19 @@ export function QueueFilters({ statusFilter, sortParam = 'oldest', changeFilter,
         value={statusFilter}
         onChange={(e) => changeFilter('status', e.target.value)}
         aria-label="Lọc trạng thái"
-        className="rounded-xl border border-neutral bg-white px-3 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"
+        className="min-h-[42px] sm:min-h-[36px] rounded-xl border border-[#76857D] bg-white px-3 py-1.5 text-base sm:text-xs font-semibold text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
       >
         <option value="">Mọi trạng thái</option>
         <option value="PENDING">Chờ duyệt</option>
-        <option value="PENDING_APPROVAL">Chờ duyệt rút hàng</option>
+        <option value="PENDING_APPROVAL">Chờ duyệt yêu cầu</option>
         <option value="PENDING_PICKUP">Chờ nhận tại quầy</option>
-        <option value="PROCESSING">Đang xử lý </option>
-        <option value="APPROVED">Đã duyệt </option>
-        <option value="INSPECTING">Đang kiểm định </option>
+        <option value="PROCESSING">Đang xử lý</option>
+        <option value="APPROVED">Đã duyệt</option>
+        <option value="INSPECTING">Đang kiểm định</option>
+        <option value="PACKED">Đã đóng gói, chờ bàn giao GHN</option>
+        <option value="COUNTER_OFFERED">Member trả giá ký gửi lại</option>
+        <option value="PAID">Đã trả phí gửi lại</option>
+        <option value="RECEIVED_INSPECT">Hàng đã về, chờ kiểm</option>
       </select>
 
       {/* Bộ lọc người nhận */}
@@ -842,7 +846,7 @@ export function QueueFilters({ statusFilter, sortParam = 'oldest', changeFilter,
         value={claimParam}
         onChange={(e) => changeFilter('claim', e.target.value)}
         aria-label="Lọc người nhận"
-        className="rounded-xl border border-neutral bg-white px-3 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"
+        className="min-h-[42px] sm:min-h-[36px] rounded-xl border border-[#76857D] bg-white px-3 py-1.5 text-base sm:text-xs font-semibold text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
       >
         <option value="">Mọi người nhận</option>
         <option value="mine">Việc của tôi</option>
@@ -854,7 +858,7 @@ export function QueueFilters({ statusFilter, sortParam = 'oldest', changeFilter,
         value={sortParam}
         onChange={(e) => changeFilter('sort', e.target.value === 'oldest' ? '' : e.target.value)}
         aria-label="Sắp xếp theo ngày"
-        className="rounded-xl border border-neutral bg-white px-3 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"
+        className="min-h-[42px] sm:min-h-[36px] rounded-xl border border-[#76857D] bg-white px-3 py-1.5 text-base sm:text-xs font-semibold text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
       >
         <option value="oldest">Chờ lâu nhất</option>
         <option value="newest">Mới nhất</option>

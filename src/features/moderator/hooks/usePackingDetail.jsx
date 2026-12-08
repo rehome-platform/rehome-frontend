@@ -4,7 +4,7 @@ import { usePhase2, useResource } from "./warehouseHooks.jsx";
 
 import { packingService } from "../services/packingApi.js";
 import { inventoryService } from "../services/inventoryApi.js";
-import { canPack, canShip, canEditPackingPhotos, canHandoverToGhn, hasPackingPhotos } from "../models/packingModel.js";
+import { canPack, canShip, canEditPackingPhotos, hasPackingPhotos } from "../models/packingModel.js";
 import { operationReady } from "../config/packingContract.js";
 
 export function usePackingDetail({ orderId, onChanged }) {
@@ -44,7 +44,6 @@ export function usePackingDetail({ orderId, onChanged }) {
   const [wrongItemModalOpen, setWrongItemModalOpen] = useState(false);
   const [wrongItem, setWrongItem] = useState(null);
   const [printModalOpen, setPrintModalOpen] = useState(false);
-  const [handoverLoading, setHandoverLoading] = useState(false);
 
   // Ảnh đóng gói (tối đa 5 ảnh, folder ORDER_PACKING)
   const [packingPhotos, setPackingPhotos] = useState([]);
@@ -264,28 +263,6 @@ export function usePackingDetail({ orderId, onChanged }) {
     }
   };
 
-  const handoverGhn = async () => {
-    if (handoverLoading || lock.current || !canHandoverToGhn(order) || !operationReady('ghnHandover')) return false;
-    lock.current = true;
-    setHandoverLoading(true);
-    try {
-      let ok = false;
-      await resource.mutate(options => packingService.handoverOrder(resolvedOrderId, options), {
-        onSuccess: () => {
-          ok = true;
-          setMessage('Đã xác nhận bàn giao kiện hàng cho GHN.');
-          changed();
-        },
-      });
-      return ok;
-    } finally {
-      lock.current = false;
-      if (alive.current && !signal.aborted) {
-        setHandoverLoading(false);
-      }
-    }
-  };
-
   useEffect(() => {
     if (!lock.current && order?.readEpoch === readEpoch.current &&
         (order.ghnTrackingCode || order.shipmentOutcome === 'NOT_CREATED')) setUncertain(false);
@@ -315,8 +292,6 @@ export function usePackingDetail({ orderId, onChanged }) {
     setCamera,
     message,
     create,
-    handoverGhn,
-    handoverLoading,
 
     scanLogs,
 

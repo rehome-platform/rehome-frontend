@@ -381,4 +381,46 @@ describe('W41 – W44: ReConsignNegotiationPage & EndOfTermPage pending-pricing 
     ).toBeInTheDocument();
     expect(screen.getByText(/Đã quá hạn phản hồi đề xuất giá của Member/i)).toBeInTheDocument();
   });
+
+  it('EndOfTermPage renders status filter tabs with live counts and filters bottom table cleanly', async () => {
+    const items = [
+      { id: 'SKU-1', sku: 'SKU-1', name: 'Quần short Nike đen', status: 'WAREHOUSE', decisionId: 'd-1' },
+      { id: 'SKU-2', sku: 'SKU-2', name: 'Áo polo Routine', status: 'WAREHOUSE', pricingEligible: true, reConsignStatus: 'AWAITING_PRICE' },
+      { id: 'SKU-3', sku: 'SKU-3', name: 'Áo sơ mi Owen', status: 'WITHDRAWN', decision: 'TAKE_BACK', pendingTakeBack: true, takeBackDeadline: '2027-01-07T08:10:00Z' },
+      { id: 'SKU-4', sku: 'SKU-4', name: 'Áo khoác dạ đen', status: 'UNCLAIMED', unclaimedReason: 'END_OF_TERM' },
+      { id: 'SKU-5', sku: 'SKU-5', name: 'Áo len Zara', status: 'WITHDRAWN', takenBackAt: '2026-12-01T10:00:00Z', pendingTakeBack: false },
+    ];
+    vi.spyOn(endTermService, 'list').mockResolvedValue({
+      items,
+      content: items,
+      totalElements: items.length,
+      totalPages: 1,
+    });
+    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([]);
+
+    render(
+      <Wrapper initialEntries={['/moderator/end-of-term']}>
+        <EndOfTermPage />
+      </Wrapper>,
+    );
+
+    expect(await screen.findByText('Quần short Nike đen')).toBeInTheDocument();
+
+    const tablist = screen.getByRole('tablist', { name: 'Lọc trạng thái hàng cuối kỳ' });
+    expect(within(tablist).getByRole('tab', { name: /Tất cả\s*5/i })).toHaveAttribute('aria-selected', 'true');
+    expect(within(tablist).getByRole('tab', { name: /Hết kỳ – chờ xử lý\s*1/i })).toBeInTheDocument();
+    expect(within(tablist).getByRole('tab', { name: /Đang thương lượng\s*1/i })).toBeInTheDocument();
+    expect(within(tablist).getByRole('tab', { name: /Chờ khách đến nhận lại\s*1/i })).toBeInTheDocument();
+    expect(within(tablist).getByRole('tab', { name: /Quá hạn nhận lại\s*1/i })).toBeInTheDocument();
+    expect(within(tablist).getByRole('tab', { name: /Đã hoàn trả người bán\s*1/i })).toBeInTheDocument();
+
+    fireEvent.click(within(tablist).getByRole('tab', { name: /Quá hạn nhận lại/i }));
+    expect(screen.getByText('Áo khoác dạ đen')).toBeInTheDocument();
+    expect(screen.queryByText('Quần short Nike đen')).not.toBeInTheDocument();
+    expect(screen.queryByText('Áo polo Routine')).not.toBeInTheDocument();
+
+    fireEvent.click(within(tablist).getByRole('tab', { name: /Chờ khách đến nhận lại/i }));
+    expect(screen.getByText('Áo sơ mi Owen')).toBeInTheDocument();
+    expect(screen.queryByText('Áo len Zara')).not.toBeInTheDocument();
+  });
 });

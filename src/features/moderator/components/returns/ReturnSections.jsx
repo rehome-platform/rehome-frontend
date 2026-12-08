@@ -1987,8 +1987,11 @@ export function ReturnQueueTable({
 
 export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
   return (
-    <div className="flex flex-wrap gap-2 font-sans">
+    <div role="tablist" aria-label="Trạng thái yêu cầu trả hàng" className="flex flex-wrap gap-2 font-sans">
       <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'PENDING_APPROVAL'}
         onClick={() => setActiveTab('PENDING_APPROVAL')}
         className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${
           activeTab === 'PENDING_APPROVAL'
@@ -1999,6 +2002,9 @@ export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
         Chờ duyệt · {tabCounts.PENDING_APPROVAL}
       </button>
       <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'WAITING_BUYER_DISPATCH'}
         onClick={() => setActiveTab('WAITING_BUYER_DISPATCH')}
         className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${
           activeTab === 'WAITING_BUYER_DISPATCH'
@@ -2009,6 +2015,9 @@ export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
         Chờ người mua gửi · {tabCounts.WAITING_BUYER_DISPATCH}
       </button>
       <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'RETURNING'}
         onClick={() => setActiveTab('RETURNING')}
         className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${
           activeTab === 'RETURNING'
@@ -2019,6 +2028,9 @@ export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
         Đang về điểm ký gửi · {tabCounts.RETURNING}
       </button>
       <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'RECEIVED_INSPECT'}
         onClick={() => setActiveTab('RECEIVED_INSPECT')}
         className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${
           activeTab === 'RECEIVED_INSPECT'
@@ -2029,6 +2041,9 @@ export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
         Hàng đã về, chờ kiểm · {tabCounts.RECEIVED_INSPECT}
       </button>
       <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'PENDING_DISPOSITION'}
         onClick={() => setActiveTab('PENDING_DISPOSITION')}
         className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${
           activeTab === 'PENDING_DISPOSITION'
@@ -2041,6 +2056,9 @@ export function ReturnQueueTabs({ setActiveTab, activeTab, tabCounts }) {
         Chờ xử lý món · {tabCounts.PENDING_DISPOSITION ?? 0}
       </button>
       <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'RESOLVED'}
         onClick={() => setActiveTab('RESOLVED')}
         className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${
           activeTab === 'RESOLVED'

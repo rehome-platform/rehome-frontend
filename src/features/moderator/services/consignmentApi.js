@@ -28,6 +28,55 @@ export const consignmentService = {
     const stage = requested === 'REJECTED' ? undefined : (requested === 'STOCKED' ? 'STOCKED_TODAY' : requested);
     const clientStatus = requested === 'REJECTED' ? 'REJECTED' : null;
 
+    if (requested === 'REJECTED' && !isFixtureMode) {
+      const seenIds = new Set();
+      const collected = [];
+      const maxPages = 5;
+      let fetchPage = 0;
+      let serverTotalPages = 1;
+      while (fetchPage < Math.min(serverTotalPages, maxPages)) {
+        const pageRes = await callBackend(
+          {
+            method: 'get',
+            url: API_ENDPOINTS.MODERATOR.CONSIGNMENT_FORMS,
+            params: { page: fetchPage, size: 100 },
+          },
+          { fallback, signal: options?.signal }
+        );
+        const pageRows = Array.isArray(pageRes)
+          ? pageRes
+          : (pageRes?.content || pageRes?.items || []);
+        let addedOnPage = 0;
+        for (const rawRow of pageRows) {
+          const normalized = normalizeConsignmentForm(rawRow);
+          const rowKey = normalized?.id ?? normalized?.formId;
+          if (rowKey != null) {
+            const strKey = String(rowKey);
+            if (seenIds.has(strKey)) continue;
+            seenIds.add(strKey);
+          }
+          collected.push(normalized);
+          addedOnPage += 1;
+        }
+        serverTotalPages = typeof pageRes?.totalPages === 'number' ? pageRes.totalPages : 1;
+        if (pageRows.length === 0 || addedOnPage === 0 || fetchPage + 1 >= serverTotalPages) break;
+        fetchPage += 1;
+      }
+      const rejectedAll = collected.filter((item) => item.status === 'REJECTED');
+      const pageSize = params?.size || 20;
+      const reqPage = Math.max(0, Number(params?.page) || 0);
+      const sliced = rejectedAll.slice(reqPage * pageSize, (reqPage + 1) * pageSize);
+      const items = await enrichFormBrands(sliced, options);
+      return {
+        content: items,
+        items,
+        page: reqPage,
+        size: pageSize,
+        totalElements: rejectedAll.length,
+        totalPages: Math.max(1, Math.ceil(rejectedAll.length / pageSize)),
+      };
+    }
+
     const res = await callBackend(
       {
         method: 'get',
@@ -71,7 +120,7 @@ export const consignmentService = {
       { key: 'APPROVED', stage: 'APPROVED', size: 1 },
       { key: 'INSPECTING', stage: 'INSPECTING', size: 50 },
       { key: 'STOCKED', stage: 'STOCKED_TODAY', size: 1 },
-      { key: 'REJECTED', stage: undefined, size: 50 },
+      { key: 'REJECTED', stage: undefined, size: 100 },
     ];
 
     const entries = await Promise.all(
@@ -91,7 +140,42 @@ export const consignmentService = {
           );
           const rows = Array.isArray(res) ? res : (res?.content || res?.items || []);
           if (key === 'REJECTED') {
-            return [key, rows.filter((item) => item?.status === 'REJECTED').length];
+            if (isFixtureMode) {
+              return [key, rows.filter((item) => item?.status === 'REJECTED').length];
+            }
+            const seenIds = new Set();
+            let rejectedCount = 0;
+            const consumeRows = (list) => {
+              let added = 0;
+              for (const item of list) {
+                const rowKey = item?.id ?? item?.formId;
+                if (rowKey != null) {
+                  const strKey = String(rowKey);
+                  if (seenIds.has(strKey)) continue;
+                  seenIds.add(strKey);
+                }
+                added += 1;
+                if (item?.status === 'REJECTED') rejectedCount += 1;
+              }
+              return added;
+            };
+            consumeRows(rows);
+            const totalPages = typeof res?.totalPages === 'number' ? res.totalPages : 1;
+            const maxPages = Math.min(totalPages, 5);
+            for (let p = 1; p < maxPages; p += 1) {
+              const nextRes = await callBackend(
+                {
+                  method: 'get',
+                  url: API_ENDPOINTS.MODERATOR.CONSIGNMENT_FORMS,
+                  params: { page: p, size },
+                },
+                { fallback, signal: options?.signal }
+              );
+              const nextRows = Array.isArray(nextRes) ? nextRes : (nextRes?.content || nextRes?.items || []);
+              const added = consumeRows(nextRows);
+              if (nextRows.length === 0 || added === 0) break;
+            }
+            return [key, rejectedCount];
           }
           if (key === 'INSPECTING') {
             const leakedCompleted = rows.filter((item) => isCompletedInspectionItem(item)).length;

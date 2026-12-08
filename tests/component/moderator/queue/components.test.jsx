@@ -185,8 +185,8 @@ describe('receipt and recovery gates', () => {
     vi.spyOn(catalogService, 'list').mockResolvedValue({ categories: [], brands: [] });
     vi.spyOn(inventoryService, 'byReceipt').mockResolvedValue({ sku: 'RECOVERED-SKU' });
     render(<ReceiptPanel receiptId="r1" allowStockIn />, { wrapper: Wrapper });
-    await screen.findByRole('link', { name: /Đã nhập kho · RECOVERED-SKU/ });
-    expect(screen.queryByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' })).not.toBeInTheDocument();
+    await screen.findByRole('link', { name: /Đã nhập điểm ký gửi · RECOVERED-SKU/ });
+    expect(screen.queryByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' })).not.toBeInTheDocument();
   });
 });
 
@@ -718,7 +718,7 @@ describe('ConsignmentDetailPage component behaviors', () => {
       await user.upload(screen.getByLabelText('Ảnh sản phẩm'), file);
       await screen.findByText('shirt.png · Đã tải ảnh gốc');
 
-      const submitBtn = screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' });
+      const submitBtn = screen.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' });
       expect(submitBtn).toBeEnabled();
       await user.click(submitBtn);
 
@@ -765,7 +765,7 @@ describe('ConsignmentDetailPage component behaviors', () => {
       await user.upload(screen.getByLabelText('Ảnh sản phẩm'), file);
       await screen.findByText('jean.jpg · Đã tải ảnh gốc');
 
-      await user.click(screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' }));
+      await user.click(screen.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' }));
 
       expect(
         await screen.findByText(/Khách hàng chưa bấm xác nhận biên nhận trên ứng dụng/),

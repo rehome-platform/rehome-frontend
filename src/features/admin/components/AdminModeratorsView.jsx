@@ -914,11 +914,11 @@ export default function AdminModeratorsView({ onLogAction }) {
                 disabled={togglingStatus}
                 value={toggleStatusReason}
                 onChange={(e) => setToggleStatusReason(e.target.value)}
-                className="w-full p-2.5 border border-[#DDE5D9] rounded-xl text-[#1F2A37] focus:outline-none focus:border-[#006B2C]"
+                className="w-full p-2.5 text-base sm:text-sm border border-[#76857D] rounded-xl text-[#1F2A37] placeholder:text-[#5B6776] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20"
               />
             </div>
           )}
-          <div className="flex justify-end gap-3 pt-2 border-t border-[#DDE5D9]">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-[#DDE5D9]">
             <Button
               size="sm"
               variant="outline"

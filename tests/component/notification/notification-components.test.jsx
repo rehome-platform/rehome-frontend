@@ -402,10 +402,10 @@ describe('Notification UI Components', () => {
       expect(mockNavigate).toHaveBeenCalledWith(`/moderator/consignments/${consignmentUuid}`);
 
       await userEvent.click(item2);
-      expect(mockNavigate).toHaveBeenCalledWith('/moderator/packing');
+      expect(mockNavigate).toHaveBeenCalledWith(`/moderator/packing?orderId=${orderUuid}`);
 
       await userEvent.click(item1);
-      expect(mockNavigate).toHaveBeenCalledWith('/moderator/returns');
+      expect(mockNavigate).toHaveBeenCalledWith(`/moderator/returns?id=${returnUuid}`);
       expect(onClose).toHaveBeenCalledTimes(3);
     });
   });

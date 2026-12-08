@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { safeDocumentUrl } from "../../models/warehouseModel.js";
 import { warehouseDateTime } from "../../models/warehouseTime.js";
-import { Button, ConfirmDialog, Modal, Spinner, ImageLightbox } from "../../../../components/common/index.js";
-import { canPack, canShip, canHandoverToGhn, hasPackingPhotos } from "../../models/packingModel.js";
+import { Button, ConfirmDialog, Spinner, ImageLightbox } from "../../../../components/common/index.js";
+import { canPack, canShip, hasPackingPhotos } from "../../models/packingModel.js";
 import { operationReady } from "../../config/packingContract.js";
 import { formatDeadlineWithCountdown } from "../WarehouseUi.jsx";
 
@@ -150,16 +150,8 @@ export function PackingRecipientPanel({ order, scanLogs }) {
   );
 }
 
-export function PackingShipmentPanel({ order, onOpenPrintModal, onHandover, handoverLoading = false }) {
-  const [confirmHandoverOpen, setConfirmHandoverOpen] = useState(false);
+export function PackingShipmentPanel({ order, onOpenPrintModal }) {
   const isHandedOver = ['SHIPPING', 'DELIVERED', 'COMPLETED'].includes(order?.status);
-  const canConfirmHandover = canHandoverToGhn(order) && typeof onHandover === 'function';
-
-  const handleConfirmHandover = async () => {
-    if (handoverLoading || !onHandover) return;
-    await onHandover();
-    setConfirmHandoverOpen(false);
-  };
 
   return (
     <div className="rounded-2xl border-2 border-[#006B2C] bg-white p-5 space-y-4 shadow-sm animate-in fade-in duration-200">
@@ -198,54 +190,9 @@ export function PackingShipmentPanel({ order, onOpenPrintModal, onHandover, hand
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center justify-end">
         <Button onClick={onOpenPrintModal} disabled={!order.ghnTrackingCode}>In vận đơn A5</Button>
-        {canConfirmHandover && (
-          <Button
-            variant="outline"
-            disabled={handoverLoading || !operationReady('ghnHandover')}
-            onClick={() => setConfirmHandoverOpen(true)}
-            className="border-[#006B2C] text-[#006B2C] hover:bg-[#E8F5E9] font-bold"
-          >
-            {handoverLoading ? 'Đang xác nhận...' : 'Xác nhận bàn giao GHN'}
-          </Button>
-        )}
       </div>
-
-      <Modal
-        isOpen={confirmHandoverOpen}
-        onClose={() => { if (!handoverLoading) setConfirmHandoverOpen(false); }}
-        title="Xác nhận bàn giao đơn cho GHN"
-        size="sm"
-      >
-        <div className="space-y-4 text-xs text-[#5B6776]">
-          <p className="text-sm text-[#191C19] leading-relaxed">
-            Bạn xác nhận đã bàn giao bưu kiện đơn{' '}
-            <strong className="font-mono">{order?.orderNo || order?.orderId || '—'}</strong>{' '}
-            (mã vận đơn <strong className="font-mono">{order?.ghnTrackingCode || '—'}</strong>) cho bưu tá GHN?
-            Đơn hàng sẽ chuyển sang trạng thái <strong>Đang vận chuyển</strong>.
-          </p>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#DDE5D9]">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={handoverLoading}
-              onClick={() => setConfirmHandoverOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              loading={handoverLoading}
-              disabled={handoverLoading}
-              onClick={handleConfirmHandover}
-            >
-              Xác nhận bàn giao
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }
@@ -406,7 +353,7 @@ export function PackingPhotosPanel({
                       e.stopPropagation();
                       setConfirmRemoveIndex(index);
                     }}
-                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-[#191C19]/75 text-white text-xs font-bold flex items-center justify-center hover:bg-[#B42318] transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                    className="absolute top-1 right-1 w-8 h-8 rounded-full bg-[#1F2A37]/80 text-white text-xs font-bold flex items-center justify-center hover:bg-[#B42318] focus:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
                     title="Xóa ảnh"
                   >
                     ×
@@ -629,7 +576,7 @@ export function PackingScanPanel({
               value={sku}
               onChange={(e) => setSku(e.target.value)}
               placeholder="VD: HCM-AT-000103"
-              className="w-full rounded-xl border-2 border-[#2b2b2b] px-3.5 py-2 text-sm font-mono font-bold focus:border-[#006B2C] focus:outline-none"
+              className="w-full min-h-[42px] rounded-xl border-2 border-[#006B2C] px-3.5 py-2 text-base sm:text-sm font-mono font-bold text-[#1F2A37] placeholder:text-[#5B6776] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/25 transition-colors"
               autoComplete="off"
             />
           </div>

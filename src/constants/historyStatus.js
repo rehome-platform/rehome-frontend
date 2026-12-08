@@ -20,8 +20,8 @@ export const HISTORY_ACTION_LABELS = {
   COMPLETE_INSPECTION: 'Hoàn tất kiểm định',
   RETURN_ONSITE: 'Trả hàng tại chỗ',
   CONFIRM_RECEIPT: 'Xác nhận biên nhận',
-  STOCK_IN: 'Nhập kho',
-  STOCK_PRODUCT: 'Nhập kho sản phẩm',
+  STOCK_IN: 'Nhập điểm ký gửi',
+  STOCK_PRODUCT: 'Nhập điểm ký gửi sản phẩm',
 
   // INVENTORY
   CONFIRM_RECONSIGN: 'Xác nhận ký gửi lại',

@@ -1,7 +1,7 @@
 // Mutation routes verified against OrderController and CounterController.
 export const phase4Contract = {
   revision: '1.0',
-  gates: { read: true, scan: true, packingPhotos: true, shipment: true, label: true, handover: true, ghnHandover: true },
+  gates: { read: true, scan: true, packingPhotos: true, shipment: true, label: true, handover: true },
   operations: {
     read: {
       method: 'get',
@@ -13,7 +13,6 @@ export const phase4Contract = {
     shipment: { method: 'post', path: '/orders/:orderId/shipment' },
     label: { method: 'get', path: '/orders/:orderId/shipment/label?size=A5' },
     handover: { method: 'post', path: '/counter/handover' },
-    ghnHandover: { method: 'post', path: '/orders/:orderId/handover' },
   },
 };
 

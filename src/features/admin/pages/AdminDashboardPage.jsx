@@ -519,20 +519,20 @@ export default function AdminDashboardPage() {
                   ariaLabel="Biểu đồ thành viên theo hạng gói"
                 />
 
-                <div className="grid grid-cols-3 gap-3 w-full max-w-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-sm">
                   {tierSegments.map((s) => (
                     <div
                       key={s.key}
-                      className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] px-2 py-2.5 text-center"
+                      className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] px-2.5 py-2.5 text-center"
                     >
                       <span className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#5B6776]">
-                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: s.color }}></span>
-                        {s.label}
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }}></span>
+                        <span>{s.label}</span>
                       </span>
-                      <span className="block mt-1 text-lg font-extrabold text-[#1F2A37] font-heading leading-none">
+                      <span className="block mt-1 text-lg font-extrabold text-[#1F2A37] font-heading tabular-nums leading-none">
                         {tierCountsLoading ? '...' : s.value}
                       </span>
-                      <span className="block mt-0.5 text-[11px] text-[#5B6776]">
+                      <span className="block mt-0.5 text-xs text-[#5B6776] tabular-nums">
                         {tierCountsLoading
                           ? '...'
                           : `${Math.round((s.value / Math.max(1, totalTierMembers)) * 100)}%`}

@@ -167,9 +167,11 @@ describe('ViolationReportsPage UI & Design Tokens', () => {
     expect(submitBtn.className).toContain('bg-[#D92D20]');
     expect(submitBtn.className).toContain('rounded-xl');
 
-    // Back button returns to queue
+    // Back button guards unsaved selection with confirm dialog before returning to queue
     const backBtn = screen.getByTitle('Quay lại danh sách hàng đợi');
     fireEvent.click(backBtn);
+    expect(await screen.findByText(/Thoát khỏi báo cáo đang xử lý\?/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Thoát' }));
     await waitFor(() => {
       expect(screen.getByText('5 báo cáo')).toBeInTheDocument();
     });
@@ -230,6 +232,49 @@ describe('ViolationReportsPage UI & Design Tokens', () => {
 
     await waitFor(() => {
       expect(screen.getByText('5 báo cáo')).toBeInTheDocument();
+    });
+  });
+
+  it('filters violation reports via search input and handles 409 claim conflict without ReferenceError', async () => {
+    vi.mocked(violationReportService.list).mockResolvedValue({
+      data: mockReports,
+      total: 2,
+    });
+    vi.mocked(violationReportService.getDetail).mockImplementation(async (id) =>
+      id === 'REP-01' ? mockDetail : null,
+    );
+    const conflictErr = new Error('QUEUE_ITEM_ALREADY_CLAIMED');
+    conflictErr.status = 409;
+    conflictErr.code = 'QUEUE_ITEM_ALREADY_CLAIMED';
+    vi.mocked(violationReportService.resolveViolation).mockRejectedValueOnce(conflictErr);
+
+    render(
+      <MemoryRouter>
+        <ViolationReportsPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Mái ấm Tình Thương Q7')).toBeInTheDocument();
+    });
+
+    const searchInput = screen.getByLabelText('Tìm kiếm báo cáo vi phạm');
+    fireEvent.change(searchInput, { target: { value: 'Tình Thương' } });
+    expect(screen.getByText('5 báo cáo')).toBeInTheDocument();
+    expect(screen.queryByText('1 báo cáo')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
+    await waitFor(() => {
+      expect(screen.getByText(/Chi tiết báo cáo & quyết định/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('radio', { name: /Bác bỏ/i }));
+    const listCallsBefore = vi.mocked(violationReportService.list).mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: /Bác bỏ báo cáo/i }));
+
+    await waitFor(() => {
+      expect(violationReportService.resolveViolation).toHaveBeenCalledWith('REP-01', 'DISMISS', '');
+      expect(vi.mocked(violationReportService.list).mock.calls.length).toBeGreaterThan(listCallsBefore);
     });
   });
 });

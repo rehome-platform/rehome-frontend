@@ -131,11 +131,11 @@ export function CounterHandoverDialog({
               placeholder={targetSku ? `Nhập ${targetSku}` : 'Nhập Mã hàng hóa...'}
               value={skuInput}
               onChange={(e) => setSkuInput(e.target.value)}
-              className={`flex-1 rounded-lg border-2 px-3 py-2 text-sm font-mono font-bold focus:outline-none ${skuInput.trim()
+              className={`flex-1 min-w-0 min-h-[42px] rounded-xl border-2 px-3 py-2 text-base sm:text-sm font-mono font-bold focus:outline-none focus:ring-2 transition-colors ${skuInput.trim()
                 ? isSkuMatched
-                  ? 'border-[#006B2C] bg-[#E8F5E9]/30 text-[#006B2C]'
-                  : 'border-[#BA1A1A] bg-[#FFEBEE]/30 text-[#BA1A1A]'
-                : 'border-[#2b2b2b] bg-white text-[#191C19]'
+                  ? 'border-[#006B2C] bg-[#E8F5E9]/30 text-[#006B2C] focus:ring-[#006B2C]/25'
+                  : 'border-[#D92D20] bg-[#FEF3F2] text-[#B42318] focus:ring-[#D92D20]/25'
+                : 'border-[#76857D] bg-white text-[#1F2A37] focus:border-[#006B2C] focus:ring-[#006B2C]/25'
                 }`}
             />
           </div>
@@ -1210,7 +1210,7 @@ function resolveCounterTaskPhotos(task) {
                   placeholder="VD: MB000001 hoặc 0901234567"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  className="w-full rounded-lg border-2 border-[#2b2b2b] bg-white px-4 py-3 text-lg font-semibold tracking-wide text-[#191C19] placeholder:text-[#a8a8a8] focus:border-[#006B2C] focus:outline-none"
+                  className="w-full min-h-[48px] rounded-xl border-2 border-[#006B2C] bg-white px-4 py-3 text-base sm:text-lg font-semibold tracking-wide text-[#1F2A37] placeholder:text-[#5B6776] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/25 transition-colors"
                 />
                 <p className="mt-1.5 text-[11px] text-[#5B6776]">
                   Hệ thống tự động nhận diện mã Member (có hoặc không có dấu gạch ngang) hoặc số điện thoại bắt đầu bằng 0.

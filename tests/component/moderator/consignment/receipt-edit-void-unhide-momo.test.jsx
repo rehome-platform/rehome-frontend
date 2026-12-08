@@ -198,7 +198,7 @@ describe('Web Updates (18/11): Receipt Edit/Void, Unhide Campaign, ON_HOLD Reass
     expect(confirmVoidBtn).toBeEnabled();
     fireEvent.click(confirmVoidBtn);
 
-    expect(await screen.findByText('Món đã nhập kho, không huỷ được')).toBeInTheDocument();
+    expect(await screen.findByText('Món đã nhập điểm ký gửi, không huỷ được')).toBeInTheDocument();
 
     // Second attempt succeeds and invokes onReceiptVoided so parent form returns to inspection step
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận huỷ biên nhận' }));
@@ -394,7 +394,7 @@ describe('Web Updates (18/11): Receipt Edit/Void, Unhide Campaign, ON_HOLD Reass
     const { unmount } = renderWithProviders(<WarehouseHomePage />);
     expect(screen.getByText('Việc chờ xử lý').closest('a')).toHaveAttribute('href', '/moderator/queue');
     expect(screen.getByText(/Quá hạn 48h/i).closest('a')).toHaveAttribute('href', '/moderator/queue?overdue=1');
-    expect(screen.getByText('Đơn chờ đóng gói').closest('a')).toHaveAttribute('href', '/moderator/packing');
+    expect(screen.getByText('Đơn chờ đóng gói').closest('a')).toHaveAttribute('href', '/moderator/queue?type=PACKING');
     expect(screen.getByText('Chờ rút hàng').closest('a')).toHaveAttribute('href', '/moderator/queue?type=WITHDRAWAL');
     expect(screen.getByText('Ký gửi lại chờ xử lý').closest('a')).toHaveAttribute('href', '/moderator/end-of-term');
     expect(screen.getByText('Sản phẩm đang bán').closest('a')).toHaveAttribute(

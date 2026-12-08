@@ -21,10 +21,9 @@ export const RETURN_PICKUP_STEPS = [
   { status: 'delivered', label: 'Hàng đã về điểm ký gửi', primary: true },
 ];
 
-/** Gửi lại hàng trả không hợp lệ: điểm ký gửi → người mua. Hai kết cục loại trừ nhau. */
+/** Gửi lại hàng trả không hợp lệ: điểm ký gửi → người mua. */
 export const SHIP_BACK_STEPS = [
   { status: 'delivered', label: 'Đã giao lại cho người mua', primary: true },
-  { status: 'returned', label: 'Giao thất bại · hoàn về điểm ký gửi' },
 ];
 
 let enabledPromise = null;

@@ -14,7 +14,23 @@ export const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_UR
 const moderatorId = (value) => encodeURIComponent(value);
 
 /**
- * Tạo URL hợp lệ cho SockJS client.
+ * Tạo URL WebSocket chuẩn (ws:/wss:) cho STOMP client.
+ * Dùng native WebSocket (/ws) để tránh thư viện SockJS gắn sự kiện deprecated `unload`
+ * (bị chặn bởi Permissions Policy trên trình duyệt Chromium hiện đại).
+ */
+export function getWsUrl(baseUrl = API_BASE_URL, endpoint = "/ws") {
+  if (!baseUrl) return "";
+  const wsUrl = String(baseUrl)
+    .trim()
+    .replace(/^http:\/\//i, "ws://")
+    .replace(/^https:\/\//i, "wss://");
+  const cleanBase = wsUrl.replace(/\/+$/, "");
+  const cleanEndpoint = String(endpoint).startsWith("/") ? endpoint : `/${endpoint}`;
+  return `${cleanBase}${cleanEndpoint}`;
+}
+
+/**
+ * Tạo URL hợp lệ cho SockJS client (giữ tương thích ngược cho hợp đồng cũ).
  * SockJS yêu cầu bắt buộc giao thức http: hoặc https:. Tuyệt đối không dùng ws: hoặc wss:.
  */
 export function getSockJsUrl(baseUrl = API_BASE_URL, endpoint = "/ws") {

@@ -1,17 +1,29 @@
 /**
  * ReHome Core STOMP WebSocket Service
- * Quản lý kết nối STOMP qua SockJS (/ws-sockjs) với xác thực Bearer token qua STOMP CONNECT header
+ * Quản lý kết nối STOMP qua WebSocket chuẩn (/ws) với xác thực Bearer token qua STOMP CONNECT header.
+ * Không dùng sockjs-client để tránh gắn sự kiện deprecated `unload` gây Permissions Policy violation.
  */
 import { Client } from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
-import { getWsSockJsUrl } from '../configs/api.config.js';
+import { getWsUrl } from '../configs/api.config.js';
 import { getToken } from './baseApi.js';
+
+function toNativeWebSocketUrl(url) {
+  return String(url || '')
+    .trim()
+    .replace(/^http:\/\//i, 'ws://')
+    .replace(/^https:\/\//i, 'wss://');
+}
+
+function defaultWebSocketFactory(url) {
+  return new WebSocket(toNativeWebSocketUrl(url));
+}
 
 export class StompClientService {
   constructor(options = {}) {
-    this.getSockJsUrl = options.getSockJsUrl || getWsSockJsUrl;
+    this.getWsUrl = options.getWsUrl || options.getSockJsUrl || getWsUrl;
+    this.getSockJsUrl = this.getWsUrl;
     this.getAccessToken = options.getAccessToken || getToken;
-    this.webSocketFactory = options.webSocketFactory || ((url) => new SockJS(url));
+    this.webSocketFactory = options.webSocketFactory || defaultWebSocketFactory;
     this.onStatusChange = options.onStatusChange || null;
     this.onError = options.onError || null;
 
@@ -20,9 +32,12 @@ export class StompClientService {
     this.subscriptions = new Map(); // destination -> Set<callback>
     this.stompSubscriptions = new Map(); // destination -> StompSubscription
     this.currentAccessToken = null;
+    this._reconnectOnPageShow = false;
 
     this._handleTokenRefreshed = this._handleTokenRefreshed.bind(this);
     this._handleLogout = this._handleLogout.bind(this);
+    this._handlePageHide = this._handlePageHide.bind(this);
+    this._handlePageShow = this._handlePageShow.bind(this);
 
     this._bindEvents();
   }
@@ -32,6 +47,8 @@ export class StompClientService {
       window.addEventListener('auth:token_refreshed', this._handleTokenRefreshed);
       window.addEventListener('auth:logout', this._handleLogout);
       window.addEventListener('auth:expired', this._handleLogout);
+      window.addEventListener('pagehide', this._handlePageHide);
+      window.addEventListener('pageshow', this._handlePageShow);
     }
   }
 
@@ -40,6 +57,23 @@ export class StompClientService {
       window.removeEventListener('auth:token_refreshed', this._handleTokenRefreshed);
       window.removeEventListener('auth:logout', this._handleLogout);
       window.removeEventListener('auth:expired', this._handleLogout);
+      window.removeEventListener('pagehide', this._handlePageHide);
+      window.removeEventListener('pageshow', this._handlePageShow);
+    }
+  }
+
+  _handlePageHide() {
+    const shouldResume = this.status === 'CONNECTED' || this.status === 'CONNECTING';
+    this._reconnectOnPageShow = shouldResume;
+    if (this.client) {
+      this.disconnect();
+    }
+  }
+
+  _handlePageShow(event) {
+    if (event?.persisted && this._reconnectOnPageShow) {
+      this._reconnectOnPageShow = false;
+      this.connect();
     }
   }
 
@@ -55,6 +89,7 @@ export class StompClientService {
   }
 
   _handleLogout() {
+    this._reconnectOnPageShow = false;
     this.disconnect();
   }
 
@@ -82,10 +117,19 @@ export class StompClientService {
       return;
     }
 
-    const sockJsUrl = this.getSockJsUrl?.();
-    if (!sockJsUrl) {
+    const wsUrl = this.getWsUrl?.();
+    if (!wsUrl) {
       this.setStatus('ERROR');
       return;
+    }
+
+    if (this.client) {
+      try {
+        if (this.client.active) {
+          this.client.deactivate();
+        }
+      } catch {}
+      this.client = null;
     }
 
     this.currentAccessToken = token;
@@ -93,7 +137,7 @@ export class StompClientService {
 
     try {
       this.client = new Client({
-        webSocketFactory: () => this.webSocketFactory(sockJsUrl),
+        webSocketFactory: () => this.webSocketFactory(wsUrl),
         connectHeaders: {
           Authorization: `Bearer ${token}`,
         },
@@ -249,6 +293,7 @@ export class StompClientService {
   }
 
   destroy() {
+    this._reconnectOnPageShow = false;
     this._unbindEvents();
     this.disconnect();
     this.subscriptions.clear();

@@ -136,7 +136,7 @@ export default function NotificationToastItem({ toast, onDismiss, userRole }) {
               handleContentClick();
             }
           }}
-          className="flex-1 min-w-0 cursor-pointer text-left focus:outline-none"
+          className="flex-1 min-w-0 cursor-pointer text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40"
         >
           <div className="flex items-center justify-between gap-1">
             <h4 className="text-sm font-bold text-[#1F2A37] truncate">
@@ -149,7 +149,7 @@ export default function NotificationToastItem({ toast, onDismiss, userRole }) {
             </p>
           )}
           {toast.createdAt && (
-            <span className="text-[10px] text-[#586776] mt-1 block">
+            <span className="text-xs text-[#586776] mt-1 block tabular-nums">
               {formatDateTime(toast.createdAt)}
             </span>
           )}

@@ -43,9 +43,9 @@ export const STATUS_META = {
   INSPECTION: { label: 'Đang kiểm định', tone: 'info' },
   WAITING_CONFIRMATION: { label: 'Chờ Member xác nhận', tone: 'warning' },
   AWAIT_MEMBER_CONFIRM: { label: 'Chờ Member xác nhận', tone: 'warning' },
-  WAITING_STOCK_IN: { label: 'Chờ nhập kho', tone: 'warning' },
-  STOCK_IN: { label: 'Chờ nhập kho', tone: 'warning' },
-  STOCKED: { label: 'Đã nhập kho', tone: 'success' },
+  WAITING_STOCK_IN: { label: 'Chờ nhập điểm ký gửi', tone: 'warning' },
+  STOCK_IN: { label: 'Chờ nhập điểm ký gửi', tone: 'warning' },
+  STOCKED: { label: 'Đã nhập điểm ký gửi', tone: 'success' },
 
   // Inventory & lifecycle
   ON_SALE: { label: productStatusLabelByKey('ON_SALE'), tone: 'success' },

@@ -100,28 +100,19 @@ describe('Giả lập GHN cho trả hàng', () => {
       expect(screen.queryByTestId('ghn-simulator-ship-back')).toBeNull();
     });
 
-    it('"Đã giao" và "Giao thất bại" loại trừ nhau: bấm một nút là khoá cả hai', async () => {
+    it('chỉ hiện nút "Đã giao lại cho người mua" (không hiện nút "Giao thất bại") và khoá sau khi bấm', async () => {
       const simulate = vi.spyOn(ghnSimulatorService, 'simulateReturnShipBack')
         .mockResolvedValue({ shipBackStatus: 'DELIVERED', ghnStatus: 'delivered', ghnStatusLabel: 'Đã giao lại hàng cho người mua' });
 
       render(<ReturnShipBackGhnSimulator item={shippingBack} />);
-      fireEvent.click(await screen.findByRole('button', { name: 'Đã giao lại cho người mua' }));
+      const deliveredBtn = await screen.findByRole('button', { name: 'Đã giao lại cho người mua' });
+      expect(screen.queryByRole('button', { name: /Giao thất bại/i })).toBeNull();
+
+      fireEvent.click(deliveredBtn);
       await screen.findByRole('status');
 
       expect(simulate).toHaveBeenCalledWith('ret-2', 'delivered');
       expect(screen.getByRole('button', { name: '✓ Đã giao lại cho người mua' }).disabled).toBe(true);
-      expect(screen.getByRole('button', { name: '✓ Giao thất bại · hoàn về điểm ký gửi' }).disabled).toBe(true);
-    });
-
-    it('bấm "Giao thất bại" gửi returned', async () => {
-      const simulate = vi.spyOn(ghnSimulatorService, 'simulateReturnShipBack')
-        .mockResolvedValue({ shipBackStatus: 'FAILED', ghnStatus: 'returned', ghnStatusLabel: 'Giao lại thất bại, hàng hoàn về điểm ký gửi' });
-
-      render(<ReturnShipBackGhnSimulator item={shippingBack} />);
-      fireEvent.click(await screen.findByRole('button', { name: 'Giao thất bại · hoàn về điểm ký gửi' }));
-      await screen.findByRole('status');
-
-      expect(simulate).toHaveBeenCalledWith('ret-2', 'returned');
     });
 
     it('lỗi thì không khoá, bấm lại được', async () => {

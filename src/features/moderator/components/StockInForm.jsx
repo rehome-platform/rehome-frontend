@@ -536,7 +536,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
   };
 
   return (
-    <Card title="Nhập thông tin sản phẩm và nhập kho">
+    <Card title="Nhập thông tin sản phẩm và nhập điểm ký gửi">
       <ResourceState resource={catalog} />
       <ResourceState resource={verification} />
       <ResourceState resource={{
@@ -791,7 +791,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
             }
           />
           {uncertain && <div role="alert" className="space-y-2 rounded-xl border bg-amber-50 p-4 text-sm">
-            <p>Chưa xác định được kết quả nhập kho. Kiểm tra biên nhận và form trước khi gửi lại để tránh tạo trùng Mã hàng hóa.</p>
+            <p>Chưa xác định được kết quả nhập điểm ký gửi. Kiểm tra biên nhận và form trước khi gửi lại để tránh tạo trùng Mã hàng hóa.</p>
             <Button type="button" variant="outline" onClick={() => { operation.clearActionError(); setUncertain(false); verification.refresh(); }}>Kiểm tra kết quả theo biên nhận</Button>
           </div>}
           {!valid && !operation.busy && disabledReason && (
@@ -811,7 +811,7 @@ export default function StockInForm({ receipt, form, onSuccess }) {
             disabled={!valid || operation.busy}
             loading={operation.busy || isPhotoUploading}
           >
-            {isPhotoUploading ? 'Đang tải ảnh lên...' : 'Nhập kho · tạo Mã hàng hóa'}
+            {isPhotoUploading ? 'Đang tải ảnh lên...' : 'Nhập điểm ký gửi · tạo Mã hàng hóa'}
           </Button>
         </form>
       )}

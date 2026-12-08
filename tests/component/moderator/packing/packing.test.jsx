@@ -160,8 +160,7 @@ it('never auto-retries createWaybill on ECONNABORTED timeout and keeps shipment 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tạo vận đơn GHN' })).toBeDisabled());
 });
 
-it('shows PACKED label and allows confirming handover to GHN, transitioning to SHIPPING with handedOverAt', async () => {
-  const handedOverAt = '2026-11-19T06:30:00.000Z';
+it('shows PACKED label and waybill print action without manual GHN handover button', async () => {
   const order = orderFixture();
   order.status = 'PACKED';
   order.ghnTrackingCode = 'GHN-PACKED-01';
@@ -170,36 +169,15 @@ it('shows PACKED label and allows confirming handover to GHN, transitioning to S
   order.scannedCount = 2;
 
   vi.spyOn(packingService, 'read').mockImplementation(async () => structuredClone(order));
-  const handover = vi.spyOn(packingService, 'handoverOrder').mockImplementation(async () => {
-    order.status = 'SHIPPING';
-    order.handedOverAt = handedOverAt;
-    return { id: order.orderId, status: 'SHIPPING', handedOverAt };
-  });
 
   mount();
   await screen.findByText('GHN-PACKED-01');
   expect(screen.getByText('Đã đóng gói')).toBeInTheDocument();
-
-  const handoverBtn = screen.getByRole('button', { name: 'Xác nhận bàn giao GHN' });
-  expect(handoverBtn).toBeEnabled();
-  fireEvent.click(handoverBtn);
-
-  // Opens confirmation dialog before calling API
-  expect(handover).not.toHaveBeenCalled();
-  expect(screen.getByText('Xác nhận bàn giao đơn cho GHN')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
-  expect(handover).not.toHaveBeenCalled();
-
-  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận bàn giao GHN' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận bàn giao' }));
-
-  await waitFor(() => expect(handover).toHaveBeenCalledTimes(1));
-  await screen.findByText('Đã bàn giao cho GHN');
-  expect(screen.getByText('Đang vận chuyển')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Xác nhận bàn giao GHN' })).not.toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'In vận đơn A5' }).length).toBeGreaterThan(0);
+  expect(screen.queryByRole('button', { name: /bàn giao.*GHN|Đã giao cho GHN/i })).not.toBeInTheDocument();
 });
 
-it('shows already-handed-over badge for SHIPPING orders and hides handover button', async () => {
+it('shows already-handed-over badge for SHIPPING orders without manual handover button', async () => {
   const order = orderFixture();
   order.status = 'SHIPPING';
   order.ghnTrackingCode = 'GHN-SHIP-02';
@@ -211,7 +189,7 @@ it('shows already-handed-over badge for SHIPPING orders and hides handover butto
   mount();
   await screen.findByText('GHN-SHIP-02');
   expect(screen.getByText('Đã bàn giao cho GHN')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Xác nhận bàn giao GHN' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /bàn giao.*GHN|Đã giao cho GHN/i })).not.toBeInTheDocument();
 });
 
 it('does not show handover button when order is not PACKED', async () => {
@@ -224,7 +202,7 @@ it('does not show handover button when order is not PACKED', async () => {
 
   mount();
   await screen.findByText('GHN-PACKING-03');
-  expect(screen.queryByRole('button', { name: 'Xác nhận bàn giao GHN' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /bàn giao.*GHN|Đã giao cho GHN/i })).not.toBeInTheDocument();
 });
 
 it('uses canonical resolved order.id UUID for packing mutations when mounted with non-UUID orderNo', async () => {

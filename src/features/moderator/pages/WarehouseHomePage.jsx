@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Button from '../../../components/common/Button.jsx';
+import Button, { getButtonClasses } from '../../../components/common/Button.jsx';
 import Spinner from '../../../components/common/Spinner.jsx';
 import TableActionButton from '../../../components/common/TableActionButton.jsx';
 import { DASHBOARD_TONES } from '../../../constants/dashboardTheme.js';
@@ -197,11 +197,12 @@ export default function WarehouseHomePage() {
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">refresh</span>
             <span>Tải lại</span>
           </Button>
-          <Link to="/moderator/counter">
-            <Button className="gap-1.5">
-              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">storefront</span>
-              <span>Mở quầy tiếp nhận</span>
-            </Button>
+          <Link
+            to="/moderator/counter"
+            className={getButtonClasses({ variant: 'primary', className: 'gap-1.5 whitespace-nowrap' })}
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">storefront</span>
+            <span>Mở quầy tiếp nhận</span>
           </Link>
         </>
       }
@@ -239,7 +240,7 @@ export default function WarehouseHomePage() {
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Stat label="Việc chờ xử lý" value={pending} icon="pending_actions" tone="info" to="/moderator/queue" />
         <Stat label={`Quá hạn ${OVERDUE_THRESHOLD_HOURS}h`} value={overdue} icon="schedule" tone="alert" to="/moderator/queue?overdue=1" />
-        <Stat label="Đơn chờ đóng gói" value={packingCount} icon="package_2" tone="warning" to="/moderator/packing" />
+        <Stat label="Đơn chờ đóng gói" value={packingCount} icon="package_2" tone="warning" to="/moderator/queue?type=PACKING" />
         <Stat label="Chờ rút hàng" value={withdrawalCount} icon="assignment_return" tone="warning" to="/moderator/queue?type=WITHDRAWAL" />
         <Stat label="Ký gửi lại chờ xử lý" value={reconsignPendingCount} icon="autorenew" tone="warning" to="/moderator/end-of-term" />
         <Stat label="Sản phẩm đang bán" value={countOf(onSale.data)} icon="inventory_2" tone="success" to="/moderator/inventory?status=ON_SALE" />

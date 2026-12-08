@@ -314,13 +314,19 @@ export default function WarehouseInventoryPage() {
     ...PRODUCT_TABS.map(({ label, value }) => ({ label, value })),
   ];
 
+  const OFF_SITE_STATUSES = new Set(['SOLD', 'WITHDRAWN', 'DONATED', 'DESTROYED']);
+  const totalCount = resource.data?.totalElements ?? items.length;
+  const countSuffix = OFF_SITE_STATUSES.has(status) ? 'sản phẩm' : 'sản phẩm tại điểm ký gửi';
+  const isPlatformSubStatus = ['PLATFORM_OWNED', 'DONATED', 'DESTROYED'].includes(status);
+  const isDropdownOnlyStatus = Boolean(status) && !statusTabs.some((t) => t.value === status) && !isPlatformSubStatus;
+
   return (
     <Page
       title={
         <div className="flex items-baseline gap-3">
           <span>Quản lý sản phẩm</span>
           <span className="text-xs font-normal text-[#5f5f5f]">
-            · {resource.data?.totalElements || items.length} sản phẩm tại điểm ký gửi
+            · {totalCount} {countSuffix}
           </span>
         </div>
       }
@@ -341,13 +347,16 @@ export default function WarehouseInventoryPage() {
       {/* 1. KHUNG TÌM KIẾM & BỘ LỌC (TK-01) */}
       <div className="rounded-2xl border border-[#8a8a8a] bg-white p-5 shadow-sm space-y-4">
         {/* Hàng Tab Trạng Thái Nhanh Chuẩn TK-01 */}
-        <div className="flex flex-wrap gap-2 pb-3 border-b border-[#ececec]">
+        <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[#ececec]">
           {statusTabs.map((tab) => {
-            const isActive = (status || '') === tab.value;
+            const isActive =
+              (status || '') === tab.value ||
+              (tab.value === 'PLATFORM_FINAL' && isPlatformSubStatus);
             return (
               <button
                 key={tab.label}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => change('status', tab.value)}
                 className={`text-xs px-3.5 py-1.5 rounded-xl border font-semibold transition-colors ${isActive
                   ? 'bg-[#006B2C] text-white border-[#006B2C]'
@@ -358,6 +367,17 @@ export default function WarehouseInventoryPage() {
               </button>
             );
           })}
+          {isDropdownOnlyStatus && (
+            <button
+              type="button"
+              onClick={() => change('status', '')}
+              title="Bỏ lọc trạng thái này"
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-[#006B2C] bg-[#ECFDF3] text-[#006B2C] font-semibold"
+            >
+              <span>{INVENTORY_STATUS_LABELS[status] || productStatusLabelByKey(status)}</span>
+              <span aria-hidden="true">✕</span>
+            </button>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">

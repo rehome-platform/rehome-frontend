@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { getSockJsUrl, getWsSockJsUrl, API_ENDPOINTS } from '../../../src/configs/api.config.js';
+import { getSockJsUrl, getWsSockJsUrl, getWsUrl, API_ENDPOINTS } from '../../../src/configs/api.config.js';
 
 describe('WebSocket Config & Events', () => {
   it('declares UNREAD_COUNT and MARK_ALL_READ in API_ENDPOINTS.NOTIFICATIONS', () => {
@@ -13,6 +13,13 @@ describe('WebSocket Config & Events', () => {
     expect(getSockJsUrl('http://localhost:8080/', '/ws-sockjs')).toBe('http://localhost:8080/ws-sockjs');
     // Backward compatibility with Phase 2 contract default:
     expect(getSockJsUrl('https://example.test')).toBe('https://example.test/ws');
+  });
+
+  it('should return native /ws with ws/wss scheme when using getWsUrl', () => {
+    expect(getWsUrl('https://api.rehome.vn')).toBe('wss://api.rehome.vn/ws');
+    expect(getWsUrl('http://localhost:8080/')).toBe('ws://localhost:8080/ws');
+    expect(getWsUrl('wss://api.rehome.vn/')).toBe('wss://api.rehome.vn/ws');
+    expect(getWsUrl('')).toBe('');
   });
 
   it('should dispatch auth:token_refreshed event on window when token is refreshed', () => {

@@ -267,7 +267,7 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       // Hiển thị nhãn tiếng Việt chuẩn cho các việc "Cần làm ngay"
       expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
       expect(screen.getByText('Chờ Member xác nhận')).toBeInTheDocument();
-      expect(screen.getByText('Chờ nhập kho')).toBeInTheDocument();
+      expect(screen.getByText('Chờ nhập điểm ký gửi')).toBeInTheDocument();
 
       // U9: Mở rộng "Món khác của khách" để kiểm tra món ON_SALE & mã SKU
       await user.click(screen.getByRole('button', { name: /Món khác của khách/i }));
@@ -327,7 +327,7 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
 
       const confirmedStatuses = await screen.findAllByText(/xác nhận/i);
       expect(confirmedStatuses.length).toBeGreaterThan(0);
-      expect(screen.getByText(/Nhập thông tin sản phẩm và nhập kho/i)).toBeInTheDocument();
+      expect(screen.getByText(/Nhập thông tin sản phẩm và nhập điểm ký gửi/i)).toBeInTheDocument();
     });
   });
 
@@ -458,7 +458,7 @@ describe('Luồng 2 - Bước 3: Quầy tiếp nhận, Kiểm định tại qu�
       );
 
       expect(await screen.findByText(/Sản phẩm đã tồn tại · prod-existing-99/i)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Nhập kho · tạo Mã hàng hóa/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Nhập điểm ký gửi · tạo Mã hàng hóa/i })).not.toBeInTheDocument();
       expect(createSpy).not.toHaveBeenCalled();
     });
 

@@ -172,7 +172,7 @@ export function ReturnEvidence({
                 }}
                 aria-label={`Xóa ảnh bằng chứng ${index + 1}`}
                 title="Xóa ảnh"
-                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white text-xs font-bold flex items-center justify-center hover:bg-[#D92D20] disabled:opacity-50 cursor-pointer transition-colors"
+                className="absolute top-1 right-1 w-8 h-8 rounded-full bg-black/75 text-white text-xs font-bold flex items-center justify-center hover:bg-[#D92D20] focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50 cursor-pointer transition-colors"
               >
                 ×
               </button>
