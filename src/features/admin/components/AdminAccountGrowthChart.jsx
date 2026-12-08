@@ -205,7 +205,7 @@ export default function AdminAccountGrowthChart({ footerNote }) {
             aria-label="Lọc vai trò tăng trưởng"
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            className="rounded-xl border border-[#DDE5D9] bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#006B2C]/30"
+            className="min-h-[42px] sm:min-h-[38px] rounded-xl border border-[#76857D] bg-white px-3 py-2 text-base sm:text-xs text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/25 transition-colors"
           >
             {ROLE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -302,23 +302,34 @@ export default function AdminAccountGrowthChart({ footerNote }) {
               )}
 
               {coords.map(({ x, y, pt }, idx) => (
-                <circle
+                <g
                   key={pt.label}
-                  cx={x}
-                  cy={y}
-                  r={hoveredIdx === idx ? 5.5 : 3.5}
-                  fill={hoveredIdx === idx ? '#FEA619' : '#006B2C'}
-                  stroke="#FFFFFF"
-                  strokeWidth="1.5"
                   role="button"
                   tabIndex={0}
                   aria-label={`${pt.label}: ${pt.count} tài khoản`}
                   onMouseEnter={() => setHoveredIdx(idx)}
                   onMouseLeave={() => setHoveredIdx(null)}
+                  onClick={() => setHoveredIdx((prev) => (prev === idx ? null : idx))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setHoveredIdx((prev) => (prev === idx ? null : idx));
+                    }
+                  }}
                   onFocus={() => setHoveredIdx(idx)}
                   onBlur={() => setHoveredIdx(null)}
-                  className="cursor-pointer outline-none chart-fade-in"
-                />
+                  className="cursor-pointer focus:outline-none chart-fade-in"
+                >
+                  <circle cx={x} cy={y} r={14} fill="transparent" />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={hoveredIdx === idx ? 5.5 : 3.5}
+                    fill={hoveredIdx === idx ? '#FEA619' : '#006B2C'}
+                    stroke={hoveredIdx === idx ? '#006B2C' : '#FFFFFF'}
+                    strokeWidth={hoveredIdx === idx ? 2 : 1.5}
+                  />
+                </g>
               ))}
 
               {labelIndices.map((idx) => {

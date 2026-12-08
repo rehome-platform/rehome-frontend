@@ -9,10 +9,10 @@ const FOCUSABLE_SELECTOR =
   'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
 
 const FILTER_SELECT_CLASS =
-  'w-full sm:w-auto min-h-[42px] px-3 py-2 text-base sm:text-sm rounded-xl border border-[#94A39B] bg-white text-[#1F2A37] font-medium outline-none hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors';
+  'w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-xl border border-[#76857D] bg-white text-[#1F2A37] font-medium outline-none hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors';
 
 const PAGINATION_BTN_CLASS =
-  'min-h-[40px] px-3.5 py-2 text-sm font-medium rounded-xl border border-[#94A39B] bg-white text-[#1F2A37] hover:bg-[#F6F9F4] hover:border-[#006B2C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/30 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-[#94A39B] transition-colors';
+  'min-h-[40px] px-3.5 py-2 text-sm font-medium rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:bg-[#F6F9F4] hover:border-[#006B2C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/30 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-[#76857D] transition-colors';
 
 function getRoleMeta(role) {
   const normalized = String(role || '').trim().toUpperCase();
@@ -59,7 +59,7 @@ function getStatusMeta(status) {
   };
 }
 
-function useIsMobile(query = '(max-width: 767px)') {
+function useIsMobile(query = '(max-width: 1023px)') {
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return false;
@@ -794,7 +794,7 @@ function AccountsFilters({
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
             placeholder="Tìm theo tên, email hoặc số điện thoại..."
-            className="w-full min-h-[42px] pl-10 pr-4 py-2 text-base sm:text-sm rounded-xl border border-[#94A39B] bg-[#F6F9F4]/60 text-[#1F2A37] placeholder:text-[#5B6776] focus:bg-white focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 outline-none transition-all"
+            className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-4 py-2 text-base sm:text-sm rounded-xl border border-[#76857D] bg-[#F6F9F4]/60 text-[#1F2A37] placeholder:text-[#5B6776] focus:bg-white focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 outline-none transition-all"
           />
         </div>
 
@@ -1280,7 +1280,7 @@ function LockAccountModal({
               className={`w-full p-3 text-base sm:text-sm rounded-xl border outline-none transition-all ${
                 lockError
                   ? 'border-[#B91C1C] bg-[#FFF5F5] focus:ring-2 focus:ring-[#B91C1C]/20'
-                  : 'border-[#94A39B] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20'
+                  : 'border-[#76857D] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20'
               }`}
             />
             {lockError && (

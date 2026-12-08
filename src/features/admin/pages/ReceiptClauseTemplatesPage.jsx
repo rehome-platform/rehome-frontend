@@ -626,7 +626,7 @@ export default function ReceiptClauseTemplatesPage() {
         </div>
 
         {/* Cột phải: Biên nhận mẫu cập nhật live */}
-        <div className="lg:col-span-5 lg:sticky lg:top-4">
+        <div className="lg:col-span-5 lg:sticky lg:top-20 self-start">
           <ReceiptPreviewPanel clauses={previewClauses} highlightId={highlightId} />
         </div>
       </div>

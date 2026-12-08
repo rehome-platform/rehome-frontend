@@ -639,15 +639,15 @@ export default function AdminWarehousesView({ onLogAction }) {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-[#F0F4EE] text-center">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4 pt-4 border-t border-[#F0F4EE] text-center">
                   <div className="p-2.5 rounded-xl bg-[#F6F9F4] border border-[#DDE5D9]">
-                    <p className="text-[10px] text-[#5B6776]">Nhân sự</p>
-                    <p className="text-sm font-bold text-[#1F2A37] mt-0.5">{w.moderatorCount} người</p>
+                    <p className="text-xs text-[#5B6776]">Nhân sự</p>
+                    <p className="text-sm font-bold text-[#1F2A37] tabular-nums mt-0.5">{w.moderatorCount} người</p>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[#F6F9F4] border border-[#DDE5D9]">
-                    <p className="text-[10px] text-[#5B6776]">Sản phẩm tồn</p>
+                    <p className="text-xs text-[#5B6776]">Sản phẩm tồn</p>
                     <p
-                      className={`text-sm font-bold mt-0.5 ${
+                      className={`text-sm font-bold tabular-nums mt-0.5 ${
                         w.inventoryCount > 0 ? 'text-[#006B2C]' : 'text-[#5B6776]'
                       }`}
                     >
@@ -655,8 +655,8 @@ export default function AdminWarehousesView({ onLogAction }) {
                     </p>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[#F6F9F4] border border-[#DDE5D9]">
-                    <p className="text-[10px] text-[#5B6776]">Đơn đang xử lý</p>
-                    <p className="text-sm font-bold text-[#D97706] mt-0.5">{w.activeOrders} đơn</p>
+                    <p className="text-xs text-[#5B6776]">Đơn đang xử lý</p>
+                    <p className="text-sm font-bold text-[#B54708] tabular-nums mt-0.5">{w.activeOrders} đơn</p>
                   </div>
                 </div>
               </div>
@@ -749,7 +749,7 @@ export default function AdminWarehousesView({ onLogAction }) {
                     value={formData.provinceId}
                     onChange={handleProvinceChange}
                     disabled={loadingProvinces}
-                    className="w-full px-3 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-white text-[#1F2A37] focus:outline-none focus:border-[#006B2C]"
+                    className="w-full min-h-[42px] px-3 py-2.5 text-base sm:text-xs rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
                   >
                     <option value="">-- Chọn Tỉnh / Thành phố --</option>
                     {provinces.map((p) => (
@@ -770,7 +770,7 @@ export default function AdminWarehousesView({ onLogAction }) {
                     value={formData.wardCode}
                     onChange={handleWardChange}
                     disabled={loadingWards || !formData.provinceId}
-                    className="w-full px-3 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-white text-[#1F2A37] focus:outline-none focus:border-[#006B2C] disabled:bg-[#F5F5F5] disabled:text-[#9E9E9E]"
+                    className="w-full min-h-[42px] px-3 py-2.5 text-base sm:text-xs rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 disabled:bg-[#F5F5F5] disabled:text-[#5B6776] disabled:opacity-60 transition-colors"
                   >
                     <option value="">
                       {loadingWards
@@ -798,7 +798,7 @@ export default function AdminWarehousesView({ onLogAction }) {
                     value={formData.streetAddress}
                     onChange={(e) => setFormData({ ...formData, streetAddress: e.target.value })}
                     placeholder="Ví dụ: 123 Nguyễn Thị Thập"
-                    className="w-full px-3 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-white text-[#1F2A37] focus:outline-none focus:border-[#006B2C]"
+                    className="w-full min-h-[42px] px-3 py-2.5 text-base sm:text-xs rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
                   />
                 </div>
 
@@ -837,9 +837,9 @@ export default function AdminWarehousesView({ onLogAction }) {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-medium text-[#5B6776] block mb-1">
+                  <label className="text-xs font-medium text-[#5B6776] block mb-1">
                     Vĩ độ (Latitude)
                   </label>
                   <input
@@ -849,11 +849,11 @@ export default function AdminWarehousesView({ onLogAction }) {
                     value={formData.latitude}
                     onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
                     placeholder="10.7769"
-                    className="w-full px-3 py-2.5 text-xs font-mono rounded-xl border border-[#DDE5D9] bg-white text-[#1F2A37] focus:outline-none focus:border-[#006B2C]"
+                    className="w-full min-h-[42px] px-3 py-2.5 text-base sm:text-xs font-mono rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-[#5B6776] block mb-1">
+                  <label className="text-xs font-medium text-[#5B6776] block mb-1">
                     Kinh độ (Longitude)
                   </label>
                   <input
@@ -863,7 +863,7 @@ export default function AdminWarehousesView({ onLogAction }) {
                     value={formData.longitude}
                     onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
                     placeholder="106.7009"
-                    className="w-full px-3 py-2.5 text-xs font-mono rounded-xl border border-[#DDE5D9] bg-white text-[#1F2A37] focus:outline-none focus:border-[#006B2C]"
+                    className="w-full min-h-[42px] px-3 py-2.5 text-base sm:text-xs font-mono rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
                   />
                 </div>
               </div>

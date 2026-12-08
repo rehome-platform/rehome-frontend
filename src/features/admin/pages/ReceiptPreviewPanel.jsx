@@ -133,13 +133,13 @@ export default function ReceiptPreviewPanel({ clauses, highlightId }) {
         </ClauseBlock>
 
         <ClauseBlock no={2} title="ĐIỀU 2 — GIÁ BÁN VÀ HOA HỒNG">
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4]/60 px-3 py-2.5">
-              <p className="text-[11px] text-[#5B6776]">Giá bán niêm yết</p>
+              <p className="text-xs text-[#5B6776]">Giá bán niêm yết</p>
               <p className="text-sm font-bold text-[#006B2C] tabular-nums mt-0.5">{SAMPLE.agreedPrice}</p>
             </div>
             <div className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4]/60 px-3 py-2.5">
-              <p className="text-[11px] text-[#5B6776]">Giá sàn</p>
+              <p className="text-xs text-[#5B6776]">Giá sàn</p>
               <p className="text-sm font-bold text-[#006B2C] tabular-nums mt-0.5">{SAMPLE.floorPrice}</p>
             </div>
           </div>
