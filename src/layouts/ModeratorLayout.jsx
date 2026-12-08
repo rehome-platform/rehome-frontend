@@ -183,6 +183,7 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
           subItem: true,
           active: onPath('/moderator/end-of-term'),
           badge: endOfTermPendingCount,
+          badgeTitle: `${endOfTermPendingCount} yêu cầu ký gửi lại chờ chốt giá mới`,
         },
       ],
     },
@@ -300,6 +301,8 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
                   {item.badge > 0 && (
                     <span
                       data-testid={`sidebar-badge-${item.to}`}
+                      title={item.badgeTitle || undefined}
+                      aria-label={item.badgeTitle || undefined}
                       className={`${isSidebarCollapsed
                         ? 'ml-auto lg:ml-0 lg:absolute lg:top-1 lg:right-1.5'
                         : 'ml-auto'
@@ -419,8 +422,8 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
           </div>
         </header>
 
-        <main className={`flex-1 ${fullWidth ? 'p-4 sm:p-5 lg:px-6 lg:py-6' : 'p-4 sm:p-6 lg:p-8'}`}>
-          <div className={`w-full ${fullWidth ? 'max-w-[1600px]' : 'max-w-7xl'} mx-auto space-y-6`}>
+        <main className={`flex-1 min-w-0 ${fullWidth ? 'p-4 sm:p-5 lg:px-6 lg:py-6' : 'p-4 sm:p-6 lg:p-8'}`}>
+          <div className={`w-full min-w-0 ${fullWidth ? 'max-w-[1600px]' : 'max-w-7xl'} mx-auto space-y-6`}>
             {children}
           </div>
         </main>
