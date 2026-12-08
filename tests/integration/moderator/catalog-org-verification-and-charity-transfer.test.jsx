@@ -104,7 +104,8 @@ describe('W6: Persist product color/description and brand country (B8)', () => {
       </Wrapper>,
     );
 
-    fireEvent.change(screen.getByLabelText(/Màu sắc/i), { target: { value: 'Xanh rêu' } });
+    fireEvent.change(screen.getByLabelText(/Màu sắc/i), { target: { value: 'Khác' } });
+    fireEvent.change(screen.getByLabelText(/Nhập màu sắc khác/i), { target: { value: 'Xanh rêu' } });
     fireEvent.change(screen.getByLabelText(/Mô tả bán hàng/i), { target: { value: 'Vải cotton mềm' } });
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }));
 

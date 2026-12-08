@@ -590,7 +590,7 @@ export default function ConfigPage() {
 
       {/* Cảnh báo thay đổi chưa lưu */}
       {hasChanges && !saving && (
-        <div className="sticky top-2 z-20 p-3.5 bg-[#FFFBEB] border border-[#F59E0B] text-[#92400E] rounded-2xl text-xs shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+        <div className="sticky top-20 z-10 p-3.5 bg-[#FFFBEB] border border-[#F59E0B] text-[#92400E] rounded-2xl text-xs shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
           <div className="flex items-start gap-2">
             <span className="material-symbols-outlined text-lg shrink-0">warning</span>
             <div>

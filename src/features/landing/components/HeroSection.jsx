@@ -69,7 +69,7 @@ export default function HeroSection({ products = [], stats = {}, onOpenInfoModal
               <span>{HERO_COPY.eyebrow}</span>
             </div>
 
-            <h1 className="hero-stagger landing-text-balance text-[2.15rem] sm:text-[2.85rem] xl:text-[3.35rem] font-extrabold tracking-[-0.03em] leading-[1.08] text-[#071D12]">
+            <h1 className="hero-stagger landing-text-balance text-[2.15rem] sm:text-[2.85rem] xl:text-[3.35rem] font-extrabold tracking-[-0.03em] leading-[1.18] text-[#071D12]">
               {HERO_COPY.headlineLead}
               <span className="text-[#006B2C]"> {HERO_COPY.headlineAccent}</span>
             </h1>
@@ -126,24 +126,24 @@ export default function HeroSection({ products = [], stats = {}, onOpenInfoModal
             </div>
 
             {/* Dải số liệu chứng thực */}
-            <div className="hero-stagger pt-6 border-t border-[#071D12]/10 grid grid-cols-3 gap-4 sm:gap-6">
-              <div>
-                <p className="text-xl sm:text-2xl font-extrabold text-[#071D12] tabular-nums tracking-tight">
+            <div className="hero-stagger pt-6 border-t border-[#071D12]/10 grid grid-cols-3 gap-3 sm:gap-6">
+              <div className="min-w-0">
+                <p className="text-lg sm:text-2xl font-extrabold text-[#071D12] tabular-nums tracking-tight">
                   90%
                 </p>
-                <p className="text-xs font-medium text-[#46564C] mt-0.5">Doanh thu về ví</p>
+                <p className="text-xs font-medium text-[#46564C] mt-0.5 leading-snug">Doanh thu về ví</p>
               </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-extrabold text-[#071D12] tabular-nums tracking-tight">
+              <div className="min-w-0">
+                <p className="text-lg sm:text-2xl font-extrabold text-[#071D12] tabular-nums tracking-tight">
                   6 bước
                 </p>
-                <p className="text-xs font-medium text-[#46564C] mt-0.5">Kiểm định tem Mã hàng hóa</p>
+                <p className="text-xs font-medium text-[#46564C] mt-0.5 leading-snug">Kiểm định tem Mã hàng hóa</p>
               </div>
-              <div>
-                <p className="text-xl sm:text-2xl font-extrabold text-[#071D12] tabular-nums tracking-tight">
-                  {hasWarehousesCount ? `${stats.warehousesTotal} điểm ký gửi` : '3 ngày'}
+              <div className="min-w-0">
+                <p className="text-lg sm:text-2xl font-extrabold text-[#071D12] tabular-nums tracking-tight">
+                  {hasWarehousesCount ? `${stats.warehousesTotal} điểm` : '3 ngày'}
                 </p>
-                <p className="text-xs font-medium text-[#46564C] mt-0.5">
+                <p className="text-xs font-medium text-[#46564C] mt-0.5 leading-snug">
                   {hasWarehousesCount ? 'Tiếp nhận trực tiếp' : 'Bảo vệ đổi trả'}
                 </p>
               </div>

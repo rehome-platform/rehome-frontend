@@ -3,7 +3,7 @@ import React from 'react';
 const YEAR_CHOICES = 6; // năm hiện tại và 5 năm trước đó
 
 const INPUT_CLASS =
-  'rounded-xl border border-[#DDE5D9] bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#006B2C]/30 disabled:opacity-50';
+  'min-h-[42px] sm:min-h-[38px] rounded-xl border border-[#76857D] bg-white px-3 py-2 text-base sm:text-xs text-[#1F2A37] hover:border-[#006B2C] focus:border-[#006B2C] focus:outline-none focus:ring-2 focus:ring-[#006B2C]/25 disabled:opacity-50 transition-colors';
 
 /**
  * Bộ lọc khoảng thời gian dùng chung của các trang Admin (xem useAdminPeriod).

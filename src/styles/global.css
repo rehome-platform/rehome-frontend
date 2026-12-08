@@ -21,6 +21,8 @@
   --surface: #FFFFFF;
   --text: #1F2A37;
   --textSecondary: #5B6776;
+  --text-muted: #4B5563;
+  --input-border: #76857D;
   --error: #D92D20;
   --success: #006B2C;
 
@@ -141,6 +143,7 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-/* Keep form controls and code identifiers in the same typeface as the application. */
+/* Keep form controls in the application typeface while preserving real monospace for SKU/code/timestamps. */
 button, input, select, textarea { font-family: inherit; }
-code, pre, kbd, samp, .font-mono, .font-serif { font-family: var(--font-system); }
+.font-serif { font-family: var(--font-system); }
+code, pre, kbd, samp, .font-mono { font-variant-numeric: tabular-nums; }

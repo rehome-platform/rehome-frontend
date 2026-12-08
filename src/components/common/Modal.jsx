@@ -126,17 +126,24 @@ export default function Modal({
   if (!isOpen) return null;
 
   const modalContent = (
-    <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
+    <div
+      className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !preventClose) {
+          onClose?.();
+        }
+      }}
+    >
       <div
         ref={panel}
         tabIndex={-1}
-        className={`w-full ${effectiveMaxWidth} bg-white rounded-2xl shadow-2xl border border-neutral overflow-hidden`}
+        className={`w-full ${effectiveMaxWidth} max-h-[90dvh] flex flex-col bg-white rounded-2xl shadow-2xl border border-neutral overflow-hidden`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral bg-[#FAFBF9]">
-          <h3 id={titleId} className="text-base sm:text-lg font-bold text-[#191C19]">
+        <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-neutral bg-[#FAFBF9] shrink-0">
+          <h3 id={titleId} className="text-base sm:text-lg font-bold text-[#1F2A37] leading-snug">
             {title}
           </h3>
           {showCloseButton && (
@@ -147,14 +154,14 @@ export default function Modal({
                 if (preventClose) return;
                 onClose?.();
               }}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#5B6776] hover:text-[#191C19] hover:bg-[#EBF1E8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#EBF1E8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
               aria-label="Đóng"
             >
               ✕
             </button>
           )}
         </div>
-        <div data-modal-body className="p-6 max-h-[80vh] overflow-y-auto text-sm text-[#414942]">
+        <div data-modal-body className="p-5 sm:p-6 overflow-y-auto flex-1 text-sm text-[#1F2A37]">
           {children}
         </div>
       </div>

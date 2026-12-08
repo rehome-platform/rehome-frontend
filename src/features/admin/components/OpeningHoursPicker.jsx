@@ -83,26 +83,26 @@ export default function OpeningHoursPicker({ value, onChange }) {
       </div>
 
       {/* Chọn khung giờ */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <span className="text-[11px] text-[#5B6776] block mb-1">Giờ mở cửa</span>
+          <span className="text-xs text-[#5B6776] block mb-1">Giờ mở cửa</span>
           <div className="relative">
             <input
               type="time"
               value={openTime}
               onChange={handleOpenTimeChange}
-              className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-[#DDE5D9] bg-white text-[#1F2A37] focus:outline-none focus:border-[#006B2C]"
+              className="w-full min-h-[42px] px-3 py-2 text-base sm:text-xs font-semibold rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
             />
           </div>
         </div>
         <div>
-          <span className="text-[11px] text-[#5B6776] block mb-1">Giờ đóng cửa</span>
+          <span className="text-xs text-[#5B6776] block mb-1">Giờ đóng cửa</span>
           <div className="relative">
             <input
               type="time"
               value={closeTime}
               onChange={handleCloseTimeChange}
-              className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-[#DDE5D9] bg-white text-[#1F2A37] focus:outline-none focus:border-[#006B2C]"
+              className="w-full min-h-[42px] px-3 py-2 text-base sm:text-xs font-semibold rounded-xl border border-[#76857D] bg-white text-[#1F2A37] hover:border-[#006B2C] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors"
             />
           </div>
         </div>

@@ -59,7 +59,7 @@ describe('Ảnh đóng gói đơn hàng (ORDER_PACKING + PUT /orders/{id}/pack/p
 
     // Hiển thị ảnh đóng gói đã có từ server
     expect(await screen.findByText(/Ảnh đóng gói đơn hàng/i)).toBeInTheDocument();
-    expect(screen.getByText('1 / 5 ảnh')).toBeInTheDocument();
+    expect(await screen.findByText('1 / 5 ảnh')).toBeInTheDocument();
     expect(screen.getByAltText('Ảnh đóng gói 1')).toHaveAttribute(
       'src',
       'https://storage.rehome.test/order-packing/existing-1.jpg'

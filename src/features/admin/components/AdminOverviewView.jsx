@@ -226,20 +226,20 @@ export default function AdminOverviewView({ onNavigateToAudit }) {
             />
 
             {/* Chú giải */}
-            <div className="grid grid-cols-3 gap-3 w-full max-w-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-sm">
               {roleSegments.map((seg) => (
                 <div
                   key={seg.key}
-                  className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] px-2 py-2.5 text-center"
+                  className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] px-2.5 py-2.5 text-center"
                 >
                   <span className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#5B6776]">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: seg.color }}></span>
-                    {seg.label}
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: seg.color }}></span>
+                    <span>{seg.label}</span>
                   </span>
-                  <span className="block mt-1 text-lg font-extrabold text-[#1F2A37] font-heading leading-none">
+                  <span className="block mt-1 text-lg font-extrabold text-[#1F2A37] font-heading tabular-nums leading-none">
                     {seg.value}
                   </span>
-                  <span className="block mt-0.5 text-[11px] text-[#5B6776]">
+                  <span className="block mt-0.5 text-xs text-[#5B6776] tabular-nums">
                     {Math.round((seg.value / totalForPct) * 100)}%
                   </span>
                 </div>
@@ -258,8 +258,9 @@ export default function AdminOverviewView({ onNavigateToAudit }) {
             </h3>
           </div>
           <button
+            type="button"
             onClick={onNavigateToAudit}
-            className="text-xs font-semibold text-[#006B2C] hover:text-[#005523] hover:underline flex items-center gap-1"
+            className="text-xs font-semibold text-[#006B2C] hover:text-[#005523] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 rounded-lg px-2 py-1 flex items-center gap-1"
           >
             <span>Xem toàn bộ nhật ký</span>
             <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -305,7 +306,7 @@ export default function AdminOverviewView({ onNavigateToAudit }) {
                           {actorDisplay}
                         </span>
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${roleBadge.color}`}
+                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold ${roleBadge.color}`}
                         >
                           {roleBadge.label}
                         </span>

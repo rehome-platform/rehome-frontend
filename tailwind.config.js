@@ -21,6 +21,8 @@ export default {
         "surface": "#FFFFFF",
         "text": "#1F2A37",
         "textSecondary": "#5B6776",
+        "text-muted": "#4B5563",
+        "input-border": "#76857D",
         "error": "#D92D20",
         "error-light": "#FEE4E2",
         "success": "#006B2C",
@@ -54,10 +56,41 @@ export default {
         "elevated": "0 12px 32px -4px rgba(0, 107, 44, 0.12)",
       },
       fontFamily: {
-        mono: ["'Be Vietnam Pro'", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
         serif: ["'Be Vietnam Pro'", "sans-serif"],
         sans: ["'Be Vietnam Pro'", "sans-serif"],
         heading: ["'Be Vietnam Pro'", "sans-serif"],
+      },
+      zIndex: {
+        "sticky-sub": "10",
+        "header": "20",
+        "backdrop": "30",
+        "sidebar": "40",
+        "dropdown": "50",
+        "drawer": "55",
+        "modal": "60",
+        "modal-top": "70",
+        "toast": "80",
+      },
+      keyframes: {
+        fadeIn: {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
+        slideLeft: {
+          "0%": { transform: "translateX(100%)" },
+          "100%": { transform: "translateX(0)" },
+        },
+        shake: {
+          "0%, 100%": { transform: "translateX(0)" },
+          "20%, 60%": { transform: "translateX(-4px)" },
+          "40%, 80%": { transform: "translateX(4px)" },
+        },
+      },
+      animation: {
+        fadeIn: "fadeIn 180ms ease-out both",
+        slideLeft: "slideLeft 240ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        shake: "shake 320ms ease-in-out",
       }
     }
   },

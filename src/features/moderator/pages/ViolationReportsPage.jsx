@@ -927,7 +927,7 @@ export default function ViolationReportsPage() {
 
                 {/* ================= CỘT PHẢI (5 cols): Chọn hành động xử lý ================= */}
                 <div className="lg:col-span-5 space-y-4">
-                  <div className="border border-neutral rounded-2xl p-5 bg-surface space-y-4 shadow-xs sticky top-4">
+                  <div className="border border-neutral rounded-2xl p-5 bg-surface space-y-4 shadow-xs lg:sticky lg:top-20">
                     <div className="flex items-center justify-between border-b border-neutral pb-2.5">
                       <div className="text-xs font-bold font-heading text-text uppercase tracking-wider">
                         Quyết định xử lý (Moderator)

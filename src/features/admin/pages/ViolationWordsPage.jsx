@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Badge, Button, ConfirmDialog, Modal, Table, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { useDebouncedSearch } from '../../../hooks/useDebouncedSearch.js';
@@ -302,37 +301,23 @@ export default function ViolationWordsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white p-6 rounded-xl border border-[#DDE5D9] space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-xl border border-[#DDE5D9] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             {totalElements > 0 && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E8F5E9] text-[#006B2C]">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E8F5E9] text-[#006B2C]">
                 {totalElements} từ khóa
               </span>
             )}
           </div>
-          <Button variant="primary" onClick={handleOpenCreate} className="gap-1.5">
+          <Button variant="primary" onClick={handleOpenCreate} className="gap-1.5 self-start sm:self-auto">
             <span className="material-symbols-outlined text-base">add</span>
             <span>Thêm từ khóa</span>
           </Button>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#F6F9F4] border border-[#006B2C]/20 text-xs text-[#1F2A37] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <span>
-            <strong>2 luồng xử lý:</strong> Bài viết &amp; Bình luận chứa từ vi phạm sẽ bị{' '}
-            <strong>ẩn và chuyển chờ Admin xử lý</strong>; riêng tin nhắn <strong>Chat</strong> được{' '}
-            <strong>che ***</strong> để giữ luồng trò chuyện mượt mà.
-          </span>
-          <Link
-            to="/admin/content-reviews"
-            className="text-[#006B2C] font-semibold hover:underline shrink-0"
-          >
-            Kiểm duyệt nội dung →
-          </Link>
-        </div>
-
         {/* Filters */}
-        <div className="flex flex-wrap items-end gap-3 pt-2 border-t border-[#DDE5D9]">
+        <div className="flex flex-wrap items-end gap-3 pt-4 border-t border-[#DDE5D9]">
           <div>
             <label htmlFor="vw-keyword" className="block text-xs font-medium text-[#5B6776] mb-1">
               Từ khóa

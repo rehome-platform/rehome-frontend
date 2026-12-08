@@ -16,7 +16,9 @@ export default function Table({
 
   return (
     <div
-      className={`w-full overflow-x-auto rounded-2xl border border-outline-variant bg-surface-container-lowest transition-opacity duration-150 ${
+      tabIndex={0}
+      aria-label="Bảng dữ liệu có thể cuộn ngang"
+      className={`w-full overflow-x-auto rounded-2xl border border-outline-variant bg-surface-container-lowest transition-opacity duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
         isBackgroundRefreshing ? 'opacity-60 pointer-events-none' : ''
       }`}
     >

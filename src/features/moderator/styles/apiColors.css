@@ -8,14 +8,10 @@
 .moderator-api-colors[class~="bg-[#2b2b2b]"] { background-color: #006B2C; }
 .moderator-api-colors [class~="bg-[#BA1A1A]"],
 .moderator-api-colors[class~="bg-[#BA1A1A]"] { background-color: #D92D20; }
-.moderator-api-colors [class~="bg-[#E8F5E9]"],
-.moderator-api-colors[class~="bg-[#E8F5E9]"] { background-color: #F6F9F4; }
 .moderator-api-colors [class~="bg-[#E8F5E9]/30"],
-.moderator-api-colors[class~="bg-[#E8F5E9]/30"] { background-color: rgb(246 249 244 / 0.3); }
+.moderator-api-colors[class~="bg-[#E8F5E9]/30"] { background-color: rgb(236 253 243 / 0.35); }
 .moderator-api-colors [class~="bg-[#E8F5E9]/50"],
-.moderator-api-colors[class~="bg-[#E8F5E9]/50"] { background-color: rgb(246 249 244 / 0.5); }
-.moderator-api-colors [class~="bg-[#F0F5EE]"],
-.moderator-api-colors[class~="bg-[#F0F5EE]"] { background-color: #F6F9F4; }
+.moderator-api-colors[class~="bg-[#E8F5E9]/50"] { background-color: rgb(236 253 243 / 0.55); }
 .moderator-api-colors [class~="bg-[#F8FAF8]"],
 .moderator-api-colors[class~="bg-[#F8FAF8]"] { background-color: #F6F9F4; }
 .moderator-api-colors [class~="bg-[#FAFCF9]"],
@@ -95,8 +91,8 @@
 .moderator-api-colors[class~="hover:bg-[#005523]"]:hover,
 .moderator-api-colors [class~="hover:bg-[#2b2b2b]"]:hover,
 .moderator-api-colors[class~="hover:bg-[#2b2b2b]"]:hover {
-  background-color: #005523 !important;
-  color: #FFFFFF !important;
+  background-color: #005523;
+  color: #FFFFFF;
 }
 
 /* Danger Button Hover: Darker red #B42318 with white text #FFFFFF */
@@ -106,8 +102,8 @@
 .moderator-api-colors[class~="hover:bg-[#BA1A1A]"]:hover,
 .moderator-api-colors [class~="hover:bg-[#b91c1c]"]:hover,
 .moderator-api-colors[class~="hover:bg-[#b91c1c]"]:hover {
-  background-color: #B42318 !important;
-  color: #FFFFFF !important;
+  background-color: #B42318;
+  color: #FFFFFF;
 }
 
 /* Secondary Button / Row Hover: Light background #F6F9F4 with dark text #1F2A37 */
@@ -133,16 +129,16 @@
 /* Secondary Button Hover Border: #006B2C */
 .moderator-api-colors [class~="hover:border-[#006B2C]"]:hover,
 .moderator-api-colors[class~="hover:border-[#006B2C]"]:hover {
-  border-color: #006B2C !important;
+  border-color: #006B2C;
 }
 
 .moderator-api-colors [class~="hover:text-white"]:hover,
 .moderator-api-colors[class~="hover:text-white"]:hover {
-  color: #FFFFFF !important;
+  color: #FFFFFF;
 }
 .moderator-api-colors [class~="hover:text-[#006B2C]"]:hover,
 .moderator-api-colors[class~="hover:text-[#006B2C]"]:hover {
-  color: #006B2C !important;
+  color: #006B2C;
 }
 .moderator-api-colors [class~="hover:text-[#191C19]"]:hover,
 .moderator-api-colors[class~="hover:text-[#191C19]"]:hover {

@@ -149,7 +149,7 @@ describe('Phase 2 No-Shelf Regression', () => {
     expect(screen.queryByRole('columnheader', { name: /kệ|vị trí/i })).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    const searchInput = screen.getByPlaceholderText(/RH-M4T19B/i);
+    const searchInput = screen.getByPlaceholderText(/Nhập Mã hàng hóa hoặc tên sản phẩm/i);
     await user.type(searchInput, 'Q7-AO-001');
 
     await waitFor(() => {
@@ -174,7 +174,7 @@ describe('Phase 2 No-Shelf Regression', () => {
     const callsAfterMount = listSpy.mock.calls.length;
 
     const user = userEvent.setup();
-    const searchInput = screen.getByPlaceholderText(/RH-M4T19B/i);
+    const searchInput = screen.getByPlaceholderText(/Nhập Mã hàng hóa hoặc tên sản phẩm/i);
     await user.type(searchInput, 'R');
 
     expect(screen.getByText('Nhập ít nhất 2 ký tự để tìm kiếm')).toBeInTheDocument();

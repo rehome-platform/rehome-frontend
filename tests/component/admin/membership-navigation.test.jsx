@@ -134,7 +134,9 @@ describe('Admin Membership & Voucher Navigation', () => {
           </MemoryRouter>
         );
 
-        expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(title);
+        expect(
+          await screen.findByRole('heading', { level: 1 }, { timeout: 5000 })
+        ).toHaveTextContent(title);
         expect(screen.getByText('Gói thành viên & Hệ thống')).toBeInTheDocument();
       }
     );

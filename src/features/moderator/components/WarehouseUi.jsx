@@ -189,7 +189,7 @@ export function Field({ label, error, children, ...props }) {
   const id = useId();
   const isRequired = Boolean(props.required || children?.props?.required);
   const controlClass =
-    'w-full rounded-xl border border-neutral bg-white px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
+    'w-full min-h-[44px] sm:min-h-[40px] rounded-xl border border-[#76857D] bg-white px-3 py-2 text-base sm:text-sm hover:border-[#006B2C] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors';
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-0.5 text-sm font-medium">
