@@ -575,7 +575,7 @@ const send = (event) => {
               </Card>
 
               <p className="rounded-xl border border-dashed border-neutral p-4 text-sm text-textSecondary">
-                Hàng vẫn được lưu kho. Khi Member xác nhận biên nhận mới, kỳ ký gửi bắt đầu lại từ kỳ 1 với giá bán mới.
+                Hàng vẫn được lưu tại điểm ký gửi. Khi Member xác nhận biên nhận mới, kỳ ký gửi bắt đầu lại từ kỳ 1 với giá bán mới.
               </p>
             </div>
 

@@ -58,7 +58,7 @@ export default function BrandQuickAddModal({ isOpen, onClose, existingBrands = [
     >
       <div className="space-y-4">
         <p className="text-xs text-[#5f5f5f] leading-relaxed">
-          Dùng khi thương hiệu của món chưa có trong danh mục. Không chặn luồng nhập kho — lưu xong quay lại form ngay.
+          Dùng khi thương hiệu của món chưa có trong danh mục. Không chặn luồng nhập điểm ký gửi — lưu xong quay lại form ngay.
         </p>
 
         {error && (

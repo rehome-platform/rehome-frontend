@@ -299,7 +299,7 @@ export const inventoryService = {
 
     if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (isFixtureMode) return fallback();
-    throw new Phase2Error('Backend chưa hỗ trợ thêm ảnh cho sản phẩm đã nhập kho.', 501, 'OPERATION_UNSUPPORTED');
+    throw new Phase2Error('Backend chưa hỗ trợ thêm ảnh cho sản phẩm đã nhập điểm ký gửi.', 501, 'OPERATION_UNSUPPORTED');
   },
 
   // API 39: GET /products/{id}/sku-label

@@ -278,13 +278,12 @@ export function useReturnProcessing() {
   const isResolvedStatus = (status) =>
     ['RESOLVED', 'VALID', 'INVALID', 'LOST', 'CANCELLED', 'REJECTED', 'COMPLETED'].includes(status);
 
-  const tabCounts = {
-    PENDING_APPROVAL: returnRequests.filter((r) => r.status === 'PENDING_APPROVAL').length,
-    WAITING_BUYER_DISPATCH: returnRequests.filter((r) => r.status === 'WAITING_BUYER_DISPATCH').length,
-    RETURNING: returnRequests.filter((r) => r.status === 'RETURNING').length,
-    RECEIVED_INSPECT: returnRequests.filter((r) => r.status === 'RECEIVED_INSPECT').length,
-    PENDING_DISPOSITION: returnRequests.filter((r) => isPendingDisposition(r)).length,
-    RESOLVED: returnRequests.filter((r) => isResolvedStatus(r.status) && !isPendingDisposition(r)).length,
+  const isResolvedThisWeek = (item) => {
+    const rawTs = item?.resolvedAt || item?.updatedAt || item?.createdAt;
+    if (!rawTs) return true;
+    const parsed = Date.parse(rawTs);
+    if (!Number.isFinite(parsed)) return true;
+    return Date.now() - parsed <= 7 * 24 * 60 * 60 * 1000;
   };
 
   const sortReturnsNewestFirst = (
@@ -316,21 +315,33 @@ export function useReturnProcessing() {
     );
   };
 
+  const searchMatchedRequests = returnRequests.filter(matchesReturnSearch);
+
+  const tabCounts = {
+    PENDING_APPROVAL: searchMatchedRequests.filter((r) => r.status === 'PENDING_APPROVAL').length,
+    WAITING_BUYER_DISPATCH: searchMatchedRequests.filter((r) => r.status === 'WAITING_BUYER_DISPATCH').length,
+    RETURNING: searchMatchedRequests.filter((r) => r.status === 'RETURNING').length,
+    RECEIVED_INSPECT: searchMatchedRequests.filter((r) => r.status === 'RECEIVED_INSPECT').length,
+    PENDING_DISPOSITION: searchMatchedRequests.filter((r) => isPendingDisposition(r)).length,
+    RESOLVED: searchMatchedRequests.filter(
+      (r) => isResolvedStatus(r.status) && !isPendingDisposition(r) && isResolvedThisWeek(r)
+    ).length,
+  };
+
   const filteredRequests = sortReturnsNewestFirst(
-    returnRequests.filter((r) => {
+    searchMatchedRequests.filter((r) => {
       if (activeTab === 'PENDING_DISPOSITION') {
-        if (!isPendingDisposition(r)) return false;
-      } else if (activeTab === 'RESOLVED') {
-        if (!isResolvedStatus(r.status) || isPendingDisposition(r)) return false;
-      } else {
-        if (r.status !== activeTab) return false;
+        return isPendingDisposition(r);
       }
-      return matchesReturnSearch(r);
+      if (activeTab === 'RESOLVED') {
+        return isResolvedStatus(r.status) && !isPendingDisposition(r) && isResolvedThisWeek(r);
+      }
+      return r.status === activeTab;
     })
   );
 
   const historyRequests = sortReturnsNewestFirst(
-    returnRequests.filter((r) => isResolvedStatus(r.status) && !isPendingDisposition(r) && matchesReturnSearch(r)),
+    searchMatchedRequests.filter((r) => isResolvedStatus(r.status) && !isPendingDisposition(r)),
     (item) => item?.resolvedAt || item?.createdAt,
   );
 
@@ -601,6 +612,17 @@ export function useReturnProcessing() {
     }
     setViewMode('QUEUE');
     setSelectedItem(null);
+    if (searchParams.has('id') || searchParams.has('tab')) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete('id');
+          next.delete('tab');
+          return next;
+        },
+        { replace: true },
+      );
+    }
   };
 
   const handleOpenDegradedCaseView = async (item) => {

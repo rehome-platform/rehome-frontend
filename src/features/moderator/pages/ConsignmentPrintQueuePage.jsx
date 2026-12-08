@@ -216,7 +216,7 @@ export default function ConsignmentPrintQueuePage() {
                   <th className="py-2 pr-2">Mã hàng hóa</th>
                   <th className="py-2 pr-2">Sản phẩm</th>
                   <th className="py-2 pr-2">Trạng thái</th>
-                  <th className="py-2">Nhập kho lúc</th>
+                  <th className="py-2">Nhập điểm ký gửi lúc</th>
                 </tr>
               </thead>
               <tbody>
@@ -246,7 +246,7 @@ export default function ConsignmentPrintQueuePage() {
                     </td>
                     <td className="py-3 pr-2 font-mono font-semibold whitespace-nowrap">
                       {item.sku}
-                      {item.sku === focusedSku && <span className="block font-sans text-primary">Vừa nhập kho</span>}
+                      {item.sku === focusedSku && <span className="block font-sans text-primary">Vừa nhập điểm ký gửi</span>}
                     </td>
                     <td className="py-3 pr-2">
                       <p className="font-medium text-text">{item.name || item.productName || '—'}</p>

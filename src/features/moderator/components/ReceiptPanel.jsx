@@ -221,7 +221,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
           },
           onError: (normalized) => {
             if (normalized.status === 409 && normalized.code === 'RECEIPT_HAS_PRODUCT') {
-              setVoidError('Món đã nhập kho, không huỷ được');
+              setVoidError('Món đã nhập điểm ký gửi, không huỷ được');
             } else {
               setVoidError(normalized.message || 'Không thể huỷ biên nhận.');
             }
@@ -482,7 +482,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
               {data.productSku && (
                 <div className="space-y-3">
                   <Link className="block text-primary underline font-bold text-xs" to={`/moderator/inventory/${encodeURIComponent(data.productSku)}`}>
-                    Đã nhập kho · {data.productSku}
+                    Đã nhập điểm ký gửi · {data.productSku}
                   </Link>
                   <Link className="inline-block rounded-xl bg-primary p-3 text-sm font-semibold text-white" to={`/moderator/consignments/print-queue?sku=${encodeURIComponent(data.productSku)}`}>
                     Đến hàng đợi in tem

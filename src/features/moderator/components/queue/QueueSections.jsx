@@ -830,11 +830,15 @@ export function QueueFilters({ statusFilter, sortParam = 'oldest', changeFilter,
       >
         <option value="">Mọi trạng thái</option>
         <option value="PENDING">Chờ duyệt</option>
-        <option value="PENDING_APPROVAL">Chờ duyệt rút hàng</option>
+        <option value="PENDING_APPROVAL">Chờ duyệt yêu cầu</option>
         <option value="PENDING_PICKUP">Chờ nhận tại quầy</option>
-        <option value="PROCESSING">Đang xử lý </option>
-        <option value="APPROVED">Đã duyệt </option>
-        <option value="INSPECTING">Đang kiểm định </option>
+        <option value="PROCESSING">Đang xử lý</option>
+        <option value="APPROVED">Đã duyệt</option>
+        <option value="INSPECTING">Đang kiểm định</option>
+        <option value="PACKED">Đã đóng gói, chờ bàn giao GHN</option>
+        <option value="COUNTER_OFFERED">Member trả giá ký gửi lại</option>
+        <option value="PAID">Đã trả phí gửi lại</option>
+        <option value="RECEIVED_INSPECT">Hàng đã về, chờ kiểm</option>
       </select>
 
       {/* Bộ lọc người nhận */}

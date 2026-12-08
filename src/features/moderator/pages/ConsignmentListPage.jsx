@@ -10,7 +10,7 @@ import {
   formatDateTimeNoSeconds,
 } from '../components/WarehouseUi.jsx';
 import { STATUS_TONES } from '../config/statusTheme.js';
-import Button from '../../../components/common/Button.jsx';
+import Button, { getButtonClasses } from '../../../components/common/Button.jsx';
 import Modal from '../../../components/common/Modal.jsx';
 import TableActionButton from '../../../components/common/TableActionButton.jsx';
 import ImageLightbox from '../../../components/common/ImageLightbox.jsx';
@@ -276,7 +276,6 @@ export default function ConsignmentListPage() {
 
   const activeTabCount = useMemo(() => {
     if (!resource.data) return null;
-    if (currentStatus === 'REJECTED') return sortedItems.length;
     if (currentStatus === 'INSPECTING' && filteredItems.length !== rawItems.length) {
       const removed = rawItems.length - filteredItems.length;
       const baseTotal = typeof resource.data?.totalElements === 'number' ? resource.data.totalElements : rawItems.length;
@@ -388,8 +387,11 @@ export default function ConsignmentListPage() {
       subtitle="Kiểm định & nhập điểm ký gửi · Điểm ký gửi ReHome"
       actions={
         <div className="flex gap-2">
-          <Link to="/moderator/queue">
-            <Button variant="outline">Hàng đợi công việc</Button>
+          <Link
+            to="/moderator/queue"
+            className={getButtonClasses({ variant: 'outline', className: 'whitespace-nowrap' })}
+          >
+            Hàng đợi công việc
           </Link>
           <Button
             variant="outline"

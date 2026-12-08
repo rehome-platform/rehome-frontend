@@ -103,7 +103,7 @@ export default function BarcodePrintModal({ isOpen, onClose, item, onMarkedPrint
         )}
 
         <p className="text-xs text-textSecondary leading-relaxed">
-          Dùng chức năng in của trình xem PDF để in ra máy in mã vạch. Nếu liên kết hết hạn, bấm "Tải lại tem"; không cần nhập kho lại.
+          Dùng chức năng in của trình xem PDF để in ra máy in mã vạch. Nếu liên kết hết hạn, bấm "Tải lại tem"; không cần nhập điểm ký gửi lại.
         </p>
 
         <div className="flex justify-end gap-2 pt-2 border-t border-neutral">

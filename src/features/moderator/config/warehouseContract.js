@@ -39,7 +39,7 @@ export const phase2Contract = {
     productRead: { gate: 'C', method: 'get', path: '/products/:sku' },
     productPhotos: {
       gate: 'C', method: 'post', path: null, supported: false,
-      reason: 'Backend chưa hỗ trợ thêm ảnh vào sản phẩm đã nhập kho.',
+      reason: 'Backend chưa hỗ trợ thêm ảnh vào sản phẩm đã nhập điểm ký gửi.',
     },
     photoUpload: { gate: 'C', method: 'post', path: '/uploads', params: { folder: 'PRODUCTS' } },
     skuLabel: { gate: 'C', method: 'get', path: '/products/:sku/sku-label', responseType: 'blob' },

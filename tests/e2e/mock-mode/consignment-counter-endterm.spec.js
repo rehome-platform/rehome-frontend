@@ -113,7 +113,7 @@ test('inspect → wait Member → stock-in → SKU → detail (fixtures)', async
         'base64',
       ),
     });
-  await page.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' }).click();
+  await page.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' }).click();
 
   // After stock-in, navigate via SPA sidebar (preserving in-memory fixtures) to inventory detail
   await expect(page).toHaveURL(/\/moderator\/(consignments\/print-queue|inventory)/);

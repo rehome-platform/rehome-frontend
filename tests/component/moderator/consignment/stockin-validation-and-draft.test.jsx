@@ -61,7 +61,7 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
       { wrapper: Wrapper },
     );
 
-    const submitBtn = screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' });
+    const submitBtn = screen.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' });
     const reason = await screen.findByTestId('stockin-disabled-reason');
     await waitFor(() => {
       expect(reason).toHaveTextContent(/Tên sản phẩm/);
@@ -142,7 +142,7 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
       'https://cdn.rehome.test/restored-jacket.jpg',
     );
 
-    const submitBtn = screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' });
+    const submitBtn = screen.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' });
     await waitFor(() => expect(submitBtn).toBeEnabled());
     await user.click(submitBtn);
 
@@ -328,7 +328,7 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
     // Hoàn tất tải -> nút sáng lại
     resolveFirst({ url: 'https://cdn.rehome.test/upload1.jpg' });
     await screen.findByText('upload1.jpg · Đã tải ảnh gốc');
-    const readyBtn = screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' });
+    const readyBtn = screen.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' });
     await waitFor(() => expect(readyBtn).toBeEnabled());
 
     // 3. Tải ảnh thứ 2 bị lỗi -> viền đỏ + nút "Thử lại" / "Xoá" + khung cảnh báo riêng
@@ -350,7 +350,7 @@ describe('StockInForm required-field indicators, missing-field hint, and reload 
     await user.click(deleteBtn);
     await waitFor(() => {
       expect(screen.queryByTestId('stockin-disabled-reason')).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' })).toBeEnabled();
     });
   });
 });

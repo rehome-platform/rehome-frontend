@@ -521,6 +521,8 @@ export default function DonationsPage() {
                     setCampaignView('ACTIVE');
                     setCampaignPage(0);
                     setSelectedCampaignId('');
+                    setCampaignFilter('');
+                    setSelectedIds([]);
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     campaignView === 'ACTIVE'
@@ -538,6 +540,8 @@ export default function DonationsPage() {
                     setCampaignView('HISTORY');
                     setCampaignPage(0);
                     setSelectedCampaignId('');
+                    setCampaignFilter('');
+                    setSelectedIds([]);
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     campaignView === 'HISTORY'
@@ -589,13 +593,13 @@ export default function DonationsPage() {
             {campaigns.length > 0 && (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {campaigns.map((c) => {
-                  const isSelected = String(c.id) === String(effectiveCampaignId);
+                  const isFiltered = Boolean(campaignFilter) && String(c.id) === String(campaignFilter);
                   const active = isCampaignActive(c);
                   return (
                     <div
                       key={c.id}
                       className={`rounded-xl border p-3 text-xs space-y-2 transition-colors ${
-                        isSelected ? 'border-[#006B2C] bg-[#F6F9F4]' : 'border-neutral bg-white'
+                        isFiltered ? 'border-[#006B2C] bg-[#F6F9F4]' : 'border-neutral bg-white'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -648,15 +652,21 @@ export default function DonationsPage() {
                           <button
                             type="button"
                             aria-label={`Chọn ${c.title}`}
+                            aria-pressed={isFiltered}
                             onClick={() => {
-                              setSelectedCampaignId(String(c.id));
-                              setCampaignFilter(String(c.id));
+                              if (isFiltered) {
+                                setSelectedCampaignId('');
+                                setCampaignFilter('');
+                              } else {
+                                setSelectedCampaignId(String(c.id));
+                                setCampaignFilter(String(c.id));
+                              }
                               setSelectedIds([]);
                               if (recordError) setRecordError(null);
                             }}
                             className="text-[11px] font-bold text-[#006B2C] hover:underline cursor-pointer"
                           >
-                            Chọn chiến dịch
+                            {isFiltered ? 'Đang lọc · Bỏ chọn' : 'Chọn chiến dịch'}
                           </button>
                         </div>
                       </div>
@@ -904,6 +914,7 @@ export default function DonationsPage() {
                   value={campaignFilter}
                   onChange={(e) => {
                     setCampaignFilter(e.target.value);
+                    setSelectedCampaignId(e.target.value);
                     setSelectedIds([]);
                   }}
                   className="rounded-xl border border-neutral bg-white px-3 py-1.5 text-xs font-semibold text-text focus:border-[#006B2C] focus:outline-none"

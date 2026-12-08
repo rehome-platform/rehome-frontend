@@ -252,7 +252,7 @@ describe('Phase 2 No-Shelf Regression', () => {
     await user.upload(screen.getByLabelText('Ảnh sản phẩm'), file);
     await screen.findByText('shirt.png · Đã tải ảnh gốc');
 
-    await user.click(screen.getByRole('button', { name: 'Nhập kho · tạo Mã hàng hóa' }));
+    await user.click(screen.getByRole('button', { name: 'Nhập điểm ký gửi · tạo Mã hàng hóa' }));
 
     await waitFor(() => {
       expect(createSpy).toHaveBeenCalledTimes(1);
