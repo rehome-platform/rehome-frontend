@@ -1,7 +1,7 @@
 import React from 'react';
 
 const BASE_BUTTON_STYLES =
-  'inline-flex items-center justify-center font-semibold rounded-xl transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 enabled:motion-safe:active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+  'inline-flex items-center justify-center font-semibold rounded-xl transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 enabled:motion-safe:active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
 const BUTTON_VARIANTS = {
   primary: 'bg-[#006B2C] text-white hover:bg-[#005523] hover:text-white focus:ring-[#006B2C]/30 shadow-sm hover:shadow',
@@ -16,9 +16,9 @@ const BUTTON_VARIANTS = {
 };
 
 const BUTTON_SIZES = {
-  sm: 'px-3 py-1.5 text-xs rounded-xl',
-  md: 'px-4 py-2.5 text-sm rounded-xl',
-  lg: 'px-6 py-3 text-base rounded-xl',
+  sm: 'min-h-[38px] sm:min-h-[34px] px-3 py-1.5 text-xs rounded-xl',
+  md: 'min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm rounded-xl',
+  lg: 'min-h-[48px] px-6 py-3 text-base rounded-xl',
 };
 
 export function getButtonClasses({ variant = 'primary', size = 'md', className = '' } = {}) {

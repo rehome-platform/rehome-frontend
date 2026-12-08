@@ -78,7 +78,7 @@ export default function NotificationDropdown({ onClose, userRole, className = ''
     <div
       ref={containerRef}
       data-testid="notification-dropdown"
-      className={`w-80 sm:w-96 bg-white border border-[#DDE5D9] rounded-2xl shadow-xl font-sans overflow-hidden z-50 text-[#1F2A37] flex flex-col ${className}`}
+      className={`w-full max-w-sm sm:w-96 bg-white border border-[#DDE5D9] rounded-2xl shadow-xl font-sans overflow-hidden z-50 text-[#1F2A37] flex flex-col ${className}`}
       role="region"
       aria-label="Hộp thoại thông báo"
     >
@@ -139,7 +139,7 @@ export default function NotificationDropdown({ onClose, userRole, className = ''
       <div className="max-h-96 overflow-y-auto divide-y divide-[#E2E8E0]">
         {filteredNotifications.length === 0 ? (
           <div className="py-12 px-4 text-center">
-            <span className="material-symbols-outlined text-4xl text-[#717971] mb-2 block">
+            <span className="material-symbols-outlined text-4xl text-[#5B6776] mb-2 block">
               notifications_off
             </span>
             <p className="text-sm font-medium text-[#586776]">
@@ -166,7 +166,7 @@ export default function NotificationDropdown({ onClose, userRole, className = ''
                 }}
                 role="button"
                 tabIndex={0}
-                className={`p-3.5 transition-colors cursor-pointer flex items-start gap-3 hover:bg-[#F0F5EE] text-left focus:outline-none ${
+                className={`p-3.5 transition-colors cursor-pointer flex items-start gap-3 hover:bg-[#F0F5EE] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#006B2C] ${
                   isUnread ? 'bg-[#F6F9F4]' : 'bg-white'
                 }`}
               >
@@ -210,7 +210,7 @@ export default function NotificationDropdown({ onClose, userRole, className = ''
                     </p>
                   )}
                   {item.createdAt && (
-                    <span className="text-[10px] text-[#586776] mt-1 block">
+                    <span className="text-xs text-[#5B6776] mt-1 block tabular-nums">
                       {formatDateTime(item.createdAt)}
                     </span>
                   )}

@@ -67,10 +67,11 @@ export default function NotificationBell({ userRole, className = '' }) {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 z-50">
+        <div className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 z-50">
           <NotificationDropdown
             onClose={() => setIsOpen(false)}
             userRole={userRole}
+            className="w-full sm:w-96"
           />
         </div>
       )}

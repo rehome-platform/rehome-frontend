@@ -61,19 +61,19 @@ export default function UserAccountDropdown({
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <div
+      <button
+        type="button"
         onClick={() => setShowDropdown((prev) => !prev)}
-        className="flex items-center gap-2.5 p-1 pl-2.5 rounded-xl hover:bg-[#F6F9F4] cursor-pointer transition-colors border border-transparent hover:border-[#DDE5D9] select-none"
-        role="button"
-        aria-expanded={showDropdown}
-        aria-controls={dropdownId}
-        tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             setShowDropdown((prev) => !prev);
           }
         }}
+        className="flex items-center gap-2.5 min-h-[40px] p-1 pl-2.5 rounded-xl hover:bg-[#F6F9F4] cursor-pointer transition-colors border border-transparent hover:border-[#DDE5D9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/30 select-none"
+        aria-haspopup="menu"
+        aria-expanded={showDropdown}
+        aria-controls={dropdownId}
       >
         <div className="w-8 h-8 rounded-full bg-[#ECFDF3] text-[#006B2C] font-bold text-xs flex items-center justify-center shrink-0 border border-[#ABEFC6] overflow-hidden">
           {avatarSrc ? (
@@ -86,7 +86,7 @@ export default function UserAccountDropdown({
           <p className="text-xs font-bold text-[#1F2A37] leading-tight truncate max-w-[140px]">
             {displayName}
           </p>
-          <p className="text-[10px] text-[#5B6776] leading-tight truncate max-w-[140px]">
+          <p className="text-[11px] text-[#5B6776] leading-tight truncate max-w-[140px]">
             {displaySubtitle}
           </p>
         </div>
@@ -98,18 +98,18 @@ export default function UserAccountDropdown({
         >
           arrow_drop_down
         </span>
-      </div>
+      </button>
 
       {showDropdown && (
         <div
           id={dropdownId}
-          className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-elevated border border-[#DDE5D9] py-1 z-50 animate-fadeIn"
+          className="absolute right-0 mt-1.5 w-60 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-elevated border border-[#DDE5D9] py-1 z-50 animate-fadeIn"
         >
           <div className="px-4 py-2.5 border-b border-[#DDE5D9]">
             <p className="text-xs font-bold text-[#1F2A37] truncate">{displayName}</p>
-            <p className="text-[11px] text-[#5B6776] truncate">{displayEmail}</p>
+            <p className="text-xs text-[#5B6776] truncate">{displayEmail}</p>
             <div className="mt-1.5">
-              <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}`}>
+              <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeStyle}`}>
                 {resolvedRoleLabel}
               </span>
             </div>
@@ -119,7 +119,7 @@ export default function UserAccountDropdown({
             <Link
               to={profilePath}
               onClick={() => setShowDropdown(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#1F2A37] hover:bg-[#F6F9F4] hover:text-[#006B2C] transition-colors"
+              className="flex items-center gap-2.5 min-h-[40px] px-4 py-2 text-xs font-medium text-[#1F2A37] hover:bg-[#F6F9F4] hover:text-[#006B2C] focus:outline-none focus-visible:bg-[#F6F9F4] focus-visible:text-[#006B2C] transition-colors"
             >
               <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-[#5B6776]">
                 manage_accounts
@@ -134,7 +134,7 @@ export default function UserAccountDropdown({
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-[#D92D20] hover:bg-[#FEF3F2] transition-colors disabled:opacity-50"
+            className="w-full flex items-center gap-2.5 min-h-[40px] px-4 py-2 text-xs font-semibold text-[#D92D20] hover:bg-[#FEF3F2] focus:outline-none focus-visible:bg-[#FEF3F2] transition-colors disabled:opacity-50"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
               logout

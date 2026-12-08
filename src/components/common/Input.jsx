@@ -31,10 +31,10 @@ const Input = React.forwardRef(function Input(
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error || helperText ? feedbackId : undefined}
-        className={`w-full px-3.5 py-2.5 text-sm bg-white border rounded-xl focus:outline-none focus:ring-2 transition-all ${
+        className={`w-full min-h-[44px] sm:min-h-[40px] px-3.5 py-2.5 text-base sm:text-sm bg-white border rounded-xl focus:outline-none focus:ring-2 transition-all ${
           error
             ? 'border-[#D92D20] bg-[#FFF5F5] focus:ring-[#D92D20]/20 text-[#D92D20]'
-            : 'border-[#DDE5D9] hover:border-[#006B2C]/50 focus:border-[#006B2C] focus:ring-[#006B2C]/15 text-[#1F2A37]'
+            : 'border-[#76857D] hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-[#006B2C]/15 text-[#1F2A37]'
         } ${className}`}
         {...props}
       />

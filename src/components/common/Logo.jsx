@@ -33,7 +33,7 @@ export default function Logo({
         className={`${wordmarkHeights[size] || wordmarkHeights.md} w-auto max-w-full object-contain shrink-0`}
       />
       {subtitle && (
-        <span className="mt-1 text-[10px] font-semibold text-[#5B6776] tracking-wide uppercase leading-none">
+        <span className="mt-1 text-[11px] font-semibold text-[#5B6776] tracking-wide uppercase leading-none">
           {subtitle}
         </span>
       )}
@@ -53,7 +53,7 @@ export default function Logo({
     return (
       <Link
         to={to}
-        className="group inline-flex items-center"
+        className="group inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40"
         aria-label="ReHome - Trang chủ"
       >
         {content}
