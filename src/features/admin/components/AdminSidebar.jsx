@@ -209,7 +209,7 @@ export default function AdminSidebar({
             >
               <p
                 data-sidebar-label
-                className={`px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-textSecondary/80 ${
+                className={`px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-textSecondary ${
                   isCollapsed ? 'lg:hidden' : ''
                 }`}
               >
@@ -227,11 +227,11 @@ export default function AdminSidebar({
                       if (onSelectTab) onSelectTab(item.id);
                       if (onCloseMobile) onCloseMobile();
                     }}
-                    className={`group flex items-center min-h-[38px] ${
+                    className={`group flex items-center min-h-[40px] ${
                       isCollapsed
                         ? 'lg:justify-center lg:px-0 px-3.5 py-2 text-xs'
                         : 'px-3.5 py-2 text-xs'
-                    } rounded-xl font-semibold transition-all duration-150 ${
+                    } rounded-xl font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 ${
                       active
                         ? 'bg-[#006B2C] text-white shadow-sm'
                         : 'text-text hover:bg-[#F6F9F4] hover:text-[#006B2C]'

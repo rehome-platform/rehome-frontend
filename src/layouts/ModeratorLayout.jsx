@@ -259,7 +259,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
             <div key={group.label} className={groupIndex > 0 && isSidebarCollapsed ? 'lg:pt-3 lg:border-t lg:border-neutral/70 space-y-1' : 'space-y-1'}>
               <p
                 data-sidebar-label
-                className={`px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-textSecondary/80 ${isSidebarCollapsed ? 'lg:hidden' : ''}`}
+                className={`px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-textSecondary ${isSidebarCollapsed ? 'lg:hidden' : ''}`}
               >
                 {group.label}
               </p>
@@ -270,12 +270,12 @@ export default function ModeratorLayout({ children, apiColors = true }) {
                   aria-current={item.active ? 'page' : undefined}
                   title={item.label}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`relative group flex items-center min-h-[38px] ${isSidebarCollapsed
+                  className={`relative group flex items-center min-h-[40px] ${isSidebarCollapsed
                     ? 'lg:justify-center lg:px-0 px-3.5 py-2 text-xs'
                     : item.subItem
-                      ? 'pl-7 pr-3 py-1.5 text-[11px]'
+                      ? 'pl-7 pr-3 py-1.5 text-xs'
                       : 'px-3.5 py-2 text-xs'
-                    } rounded-xl font-semibold transition-all duration-150 ${item.active
+                    } rounded-xl font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 ${item.active
                       ? 'bg-[#006B2C] text-white shadow-sm'
                       : 'text-text hover:bg-[#F6F9F4] hover:text-[#006B2C]'
                     }`}
@@ -419,7 +419,7 @@ export default function ModeratorLayout({ children, apiColors = true }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="w-full max-w-7xl mx-auto space-y-6">
             {children}
           </div>
