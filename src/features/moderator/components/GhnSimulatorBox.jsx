@@ -22,11 +22,10 @@ function saveDoneIndex(storageKey, index) {
 }
 
 /**
- * Khung "Giả lập GHN" dùng chung cho mọi chiều vận chuyển (đơn mua, hàng trả về kho, gửi lại hàng trả).
+ * Khung "Giả lập GHN" dùng chung cho mọi chiều vận chuyển (đơn mua, hàng trả về điểm ký gửi, gửi lại hàng trả).
  * Mỗi nút gửi về BE đúng dữ liệu GHN sẽ gửi qua webhook. Chỉ hiện khi BE bật APP_DEMO_GHN_SIMULATOR.
  *
  * - `steps`: các bước theo thứ tự; bấm một bước thì bước đó và các bước trước nó bị khoá (✓).
- * - `exclusive`: các bước loại trừ nhau (vd "Đã giao" / "Giao thất bại") → bấm một bước là khoá hết.
  * - `active`: vận đơn còn đang chạy; hết chạy thì khoá hết nhưng vẫn hiện nếu đã từng giả lập.
  * - `minDoneIndex`: bước đã xảy ra theo dữ liệu thật (vd người mua tự xác nhận bàn giao).
  */
@@ -37,7 +36,6 @@ export function GhnSimulatorBox({
   trackingLabel = 'vận đơn',
   active,
   steps,
-  exclusive = false,
   minDoneIndex = -1,
   run,
   onSimulated,
@@ -66,8 +64,7 @@ export function GhnSimulatorBox({
   const simulatedBefore = storedIndex >= 0 || Boolean(result);
   if (!enabled || !storageKey || !trackingCode || (!active && !simulatedBefore)) return null;
 
-  const isDone = (index) =>
-    !active || index <= doneIndex || (exclusive && doneIndex >= 0);
+  const isDone = (index) => !active || index <= doneIndex;
 
   const simulate = async (status, index) => {
     if (running || isDone(index)) return;

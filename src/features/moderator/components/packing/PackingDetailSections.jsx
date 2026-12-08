@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { safeDocumentUrl } from "../../models/warehouseModel.js";
 import { warehouseDateTime } from "../../models/warehouseTime.js";
-import { Button, ConfirmDialog, Modal, Spinner, ImageLightbox } from "../../../../components/common/index.js";
-import { canPack, canShip, canHandoverToGhn, hasPackingPhotos } from "../../models/packingModel.js";
+import { Button, ConfirmDialog, Spinner, ImageLightbox } from "../../../../components/common/index.js";
+import { canPack, canShip, hasPackingPhotos } from "../../models/packingModel.js";
 import { operationReady } from "../../config/packingContract.js";
 import { formatDeadlineWithCountdown } from "../WarehouseUi.jsx";
 
@@ -150,16 +150,8 @@ export function PackingRecipientPanel({ order, scanLogs }) {
   );
 }
 
-export function PackingShipmentPanel({ order, onOpenPrintModal, onHandover, handoverLoading = false }) {
-  const [confirmHandoverOpen, setConfirmHandoverOpen] = useState(false);
+export function PackingShipmentPanel({ order, onOpenPrintModal }) {
   const isHandedOver = ['SHIPPING', 'DELIVERED', 'COMPLETED'].includes(order?.status);
-  const canConfirmHandover = canHandoverToGhn(order) && typeof onHandover === 'function';
-
-  const handleConfirmHandover = async () => {
-    if (handoverLoading || !onHandover) return;
-    await onHandover();
-    setConfirmHandoverOpen(false);
-  };
 
   return (
     <div className="rounded-2xl border-2 border-[#006B2C] bg-white p-5 space-y-4 shadow-sm animate-in fade-in duration-200">
@@ -198,54 +190,9 @@ export function PackingShipmentPanel({ order, onOpenPrintModal, onHandover, hand
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center justify-end">
         <Button onClick={onOpenPrintModal} disabled={!order.ghnTrackingCode}>In vận đơn A5</Button>
-        {canConfirmHandover && (
-          <Button
-            variant="outline"
-            disabled={handoverLoading || !operationReady('ghnHandover')}
-            onClick={() => setConfirmHandoverOpen(true)}
-            className="border-[#006B2C] text-[#006B2C] hover:bg-[#E8F5E9] font-bold"
-          >
-            {handoverLoading ? 'Đang xác nhận...' : 'Xác nhận bàn giao GHN'}
-          </Button>
-        )}
       </div>
-
-      <Modal
-        isOpen={confirmHandoverOpen}
-        onClose={() => { if (!handoverLoading) setConfirmHandoverOpen(false); }}
-        title="Xác nhận bàn giao đơn cho GHN"
-        size="sm"
-      >
-        <div className="space-y-4 text-xs text-[#5B6776]">
-          <p className="text-sm text-[#191C19] leading-relaxed">
-            Bạn xác nhận đã bàn giao bưu kiện đơn{' '}
-            <strong className="font-mono">{order?.orderNo || order?.orderId || '—'}</strong>{' '}
-            (mã vận đơn <strong className="font-mono">{order?.ghnTrackingCode || '—'}</strong>) cho bưu tá GHN?
-            Đơn hàng sẽ chuyển sang trạng thái <strong>Đang vận chuyển</strong>.
-          </p>
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#DDE5D9]">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={handoverLoading}
-              onClick={() => setConfirmHandoverOpen(false)}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              loading={handoverLoading}
-              disabled={handoverLoading}
-              onClick={handleConfirmHandover}
-            >
-              Xác nhận bàn giao
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

@@ -63,10 +63,6 @@ export function canShip(order, scope, now = Date.now(), packingPhotos) {
   );
 }
 
-export function canHandoverToGhn(order) {
-  return Boolean(order && order.status === 'PACKED' && order.ghnTrackingCode);
-}
-
 function isHandoverTask(task, scope) {
   return !(
     task?.context !== 'END_OF_TERM_TAKE_BACK' ||

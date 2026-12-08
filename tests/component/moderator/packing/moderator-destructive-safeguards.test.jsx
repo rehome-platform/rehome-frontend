@@ -162,7 +162,7 @@ describe('P0.3b Moderator destructive action safeguards', () => {
   });
 
   describe('2. PackingDetailSections photo delete & GHN waybill confirmation', () => {
-    it('enlarges photo delete button to w-7 h-7 and gates onRemove behind ConfirmDialog', async () => {
+    it('enlarges photo delete button to at least w-8 h-8 and gates onRemove behind ConfirmDialog', async () => {
       const onRemove = vi.fn().mockResolvedValue(undefined);
       render(
         <PackingPhotosPanel
@@ -177,8 +177,8 @@ describe('P0.3b Moderator destructive action safeguards', () => {
       );
 
       const deleteBtn = screen.getByRole('button', { name: 'Xóa ảnh đóng gói 1' });
-      expect(deleteBtn.className).toContain('w-7');
-      expect(deleteBtn.className).toContain('h-7');
+      expect(deleteBtn.className).toContain('w-8');
+      expect(deleteBtn.className).toContain('h-8');
 
       fireEvent.click(deleteBtn);
       expect(onRemove).not.toHaveBeenCalled();

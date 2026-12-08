@@ -3,6 +3,7 @@ import { TABLE_COLUMN_LABELS } from '../../../constants/tableColumns.js';
 import React, { useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, ConfirmDialog, Tooltip } from '../../../components/common/index.js';
+import { getButtonClasses } from '../../../components/common/Button.jsx';
 import QRScannerModal from '../../../components/QRScannerModal.jsx';
 import { Page, ResourceState } from "../components/WarehouseUi.jsx";
 import { usePhase2, useResource } from '../hooks/warehouseHooks.jsx';
@@ -141,8 +142,6 @@ export function PackingDetail({ orderId, onChanged }) {
               <PackingShipmentPanel
                 order={model.order}
                 onOpenPrintModal={() => model.setPrintModalOpen(true)}
-                onHandover={model.handoverGhn}
-                handoverLoading={model.handoverLoading}
               />
             )}
 
@@ -295,13 +294,14 @@ export default function PackingOrdersPage() {
   return (
     <Page
       title="Đóng gói đơn hàng"
-      subtitle="Các đơn hàng bạn đã nhận đóng gói — đối chiếu đủ Mã hàng hóa, tạo vận đơn và xác nhận bàn giao GHN."
+      subtitle="Các đơn hàng bạn đã nhận đóng gói — đối chiếu đủ Mã hàng hóa và tạo vận đơn GHN."
       actions={
         <div className="flex gap-2">
-          <Link to="/moderator/queue?type=PACKING">
-            <Button variant="outline" className="whitespace-nowrap">
-              Hàng đợi công việc
-            </Button>
+          <Link
+            to="/moderator/queue?type=PACKING"
+            className={getButtonClasses({ variant: 'outline', className: 'whitespace-nowrap' })}
+          >
+            Hàng đợi công việc
           </Link>
           <Button variant="outline" onClick={queue.refresh} className="gap-1.5 whitespace-nowrap">
             <span aria-hidden="true" className="material-symbols-outlined text-[16px]">refresh</span>
