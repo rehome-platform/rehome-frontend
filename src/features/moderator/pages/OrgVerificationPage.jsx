@@ -279,6 +279,14 @@ export default function OrgVerificationPage() {
     }
   };
 
+  const handleRequestLeaveDetail = () => {
+    if (isDirty) {
+      setConfirmLeaveOpen(true);
+    } else {
+      leaveDetail();
+    }
+  };
+
   useModerationShortcuts({
     enabled: model.viewMode === 'DETAIL' && !confirmApproveOpen && !confirmLeaveOpen,
     onApprove:
@@ -288,15 +296,28 @@ export default function OrgVerificationPage() {
     onReject: isDetailPending && !model.approvingOrg ? () => model.setIsRejectModalOpen(true) : undefined,
     onEscape:
       !model.viewingDoc && !model.sections?.VerificationRejectDialog?.isRejectModalOpen
-        ? () => {
-            if (isDirty) {
-              setConfirmLeaveOpen(true);
-            } else {
-              leaveDetail();
-            }
-          }
+        ? handleRequestLeaveDetail
         : undefined,
   });
+
+  const headerMeta =
+    model.activeMainTab === 'LEGAL_CHANGES'
+      ? {
+          title: 'Yêu cầu đổi thông tin pháp lý',
+          subtitle:
+            'Đối chiếu thông tin cũ/mới và giấy tờ đính kèm trước khi áp dụng thay đổi pháp lý cho tổ chức.',
+        }
+      : model.activeMainTab === 'EXISTING_ORGS'
+        ? {
+            title: 'Tổ chức từ thiện hiện hữu',
+            subtitle:
+              'Danh sách các tổ chức đã được xác minh và đang hoạt động trên nền tảng ReHome.',
+          }
+        : {
+            title: 'Hồ sơ tổ chức chờ xác minh',
+            subtitle:
+              'Xác minh sai một hồ sơ là một tổ chức giả được phép kêu gọi quyên góp. Không có hạn gấp — làm kỹ hơn làm nhanh.',
+          };
 
   return (
     <ModeratorLayout>
@@ -309,11 +330,11 @@ export default function OrgVerificationPage() {
               <div>
                 <div className="flex items-center space-x-2">
                   <h1 className="text-2xl font-bold font-heading text-text">
-                    Hồ sơ tổ chức chờ xác minh
+                    {headerMeta.title}
                   </h1>
                 </div>
                 <p className="text-xs text-textSecondary mt-1">
-                  Xác minh sai một hồ sơ là một tổ chức giả được phép kêu gọi quyên góp. Không có hạn gấp — làm kỹ hơn làm nhanh.
+                  {headerMeta.subtitle}
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -403,7 +424,7 @@ export default function OrgVerificationPage() {
                 <ExistingOrganizationsSection
                   loading={model.loadingExisting}
                   existingOrgs={model.existingOrgs}
-                  onRefresh={() => model.fetchExistingOrgs()}
+                  onRefresh={() => model.fetchExistingOrgs({}, { force: true })}
                 />
               </div>
             )}
@@ -417,7 +438,7 @@ export default function OrgVerificationPage() {
             <div className="flex items-center gap-3 border-b border-neutral pb-3">
               <button
                 type="button"
-                onClick={() => model.setViewMode('LIST')}
+                onClick={handleRequestLeaveDetail}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold hover:bg-background text-text transition-colors whitespace-nowrap cursor-pointer"
                 title="Quay lại danh sách"
               >

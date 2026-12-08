@@ -153,6 +153,7 @@ export default function ViolationReportsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmDestructiveOpen, setConfirmDestructiveOpen] = useState(false);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const listCacheRef = useRef({});
 
   // Tải danh sách báo cáo từ API thật GET /violation-reports (có cache theo tab/filter)
@@ -300,16 +301,20 @@ export default function ViolationReportsPage() {
 
   const isResolvedOrDismissed = selectedReport?.status === 'RESOLVED' || selectedReport?.status === 'DISMISSED';
 
+  const handleRequestBackToQueue = () => {
+    const isDirty = !isResolvedOrDismissed && Boolean(selectedAction || actionReason.trim());
+    if (isDirty) {
+      setConfirmLeaveOpen(true);
+    } else {
+      handleBackToQueue();
+    }
+  };
+
   useModerationShortcuts({
     enabled: !lightboxState && viewMode === 'DETAIL' && !confirmDestructiveOpen && !confirmLeaveOpen,
     onEscape: () => {
       if (viewMode === 'DETAIL' && !confirmDestructiveOpen && !confirmLeaveOpen) {
-        const isDirty = !isResolvedOrDismissed && Boolean(selectedAction || actionReason.trim());
-        if (isDirty) {
-          setConfirmLeaveOpen(true);
-        } else {
-          handleBackToQueue();
-        }
+        handleRequestBackToQueue();
       }
     },
   });
@@ -359,7 +364,7 @@ export default function ViolationReportsPage() {
           delete detailsCacheRef.current[selectedReport.id];
           await loadDetail(selectedReport.id);
         }
-        await loadReports(statusFilter, typeFilter, { force: true, silent: true });
+        await fetchReports({ force: true });
       } else {
         toast.error(err?.message || 'Có lỗi xảy ra khi xử lý báo cáo.');
       }
@@ -416,6 +421,40 @@ export default function ViolationReportsPage() {
     }
   }
 
+  const getReportSubjectName = (rep) => {
+    const snapshot = snapshotsById[rep.id];
+    return (
+      snapshot?.organizationDisplayName ||
+      snapshot?.organizationLegalName ||
+      snapshot?.campaignTitle ||
+      rep.organizationName ||
+      rep.targetName ||
+      '—'
+    );
+  };
+
+  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+  const filteredReports = normalizedSearchQuery
+    ? reports.filter((rep) => {
+        const snapshot = snapshotsById[rep.id];
+        const typeLabel = TARGET_TYPE_MAP[rep.targetType]?.label || rep.targetType || '';
+        const haystack = [
+          getReportSubjectName(rep),
+          snapshot?.organizationLegalName,
+          snapshot?.campaignTitle,
+          snapshot?.postContent,
+          rep.targetId,
+          rep.id,
+          rep.sampleReason,
+          typeLabel,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(normalizedSearchQuery);
+      })
+    : reports;
+
   return (
     <ModeratorLayout>
       <div className="space-y-6">
@@ -462,22 +501,51 @@ export default function ViolationReportsPage() {
               </div>
             </div>
 
-            {/* Thanh điều khiển phụ: Lọc theo loại đối tượng */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-textSecondary whitespace-nowrap">
-                Loại đối tượng:
-              </span>
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-neutral bg-surface text-xs font-semibold text-text focus:outline-none focus:border-primary cursor-pointer shadow-xs"
-              >
-                {TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+            {/* Thanh điều khiển phụ: Lọc theo loại đối tượng & tìm kiếm */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-textSecondary whitespace-nowrap">
+                  Loại đối tượng:
+                </span>
+                <select
+                  value={typeFilter}
+                  onChange={(e) => setTypeFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-neutral bg-surface text-xs font-semibold text-text focus:outline-none focus:border-primary cursor-pointer shadow-xs"
+                >
+                  {TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="relative w-full sm:w-72">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-textSecondary text-base absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                >
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm theo tên tổ chức, chiến dịch, mã..."
+                  aria-label="Tìm kiếm báo cáo vi phạm"
+                  className="w-full rounded-xl border border-neutral bg-surface pl-9 pr-8 py-1.5 text-xs text-text placeholder:text-textSecondary focus:outline-none focus:border-primary shadow-xs"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Xóa từ khóa tìm kiếm"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-textSecondary hover:text-text font-bold px-1 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Bảng Hàng đợi VP-01 */}
@@ -513,30 +581,38 @@ export default function ViolationReportsPage() {
                       </tr>
                     )}
 
-                    {!loading && !error && reports.length === 0 && (
+                    {!loading && !error && filteredReports.length === 0 && (
                       <tr>
                         <td colSpan="5" className="py-12 text-center text-textSecondary">
-                          Không có báo cáo vi phạm nào khớp với bộ lọc hiện tại.
+                          {normalizedSearchQuery ? (
+                            <div className="space-y-2">
+                              <p>
+                                Không tìm thấy báo cáo nào khớp với từ khóa "<strong className="text-text">{searchQuery.trim()}</strong>".
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                              >
+                                Xóa từ khóa tìm kiếm
+                              </button>
+                            </div>
+                          ) : (
+                            'Không có báo cáo vi phạm nào khớp với bộ lọc hiện tại.'
+                          )}
                         </td>
                       </tr>
                     )}
 
                     {!loading &&
                       !error &&
-                      reports.map((rep) => {
+                      filteredReports.map((rep) => {
                         const isHighPriority = rep.reportCount >= 3;
                         const typeInfo = TARGET_TYPE_MAP[rep.targetType] || {
                           label: rep.targetType,
                           color: 'bg-neutral-light text-textSecondary',
                         };
-                        const snapshot = snapshotsById[rep.id];
-                        const subjectName =
-                          snapshot?.organizationDisplayName ||
-                          snapshot?.organizationLegalName ||
-                          snapshot?.campaignTitle ||
-                          rep.organizationName ||
-                          rep.targetName ||
-                          '—';
+                        const subjectName = getReportSubjectName(rep);
 
                         return (
                           <tr
@@ -606,7 +682,7 @@ export default function ViolationReportsPage() {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={handleBackToQueue}
+                  onClick={handleRequestBackToQueue}
                   className="w-9 h-9 flex items-center justify-center rounded-xl border border-neutral text-sm hover:bg-background text-text transition-colors cursor-pointer"
                   aria-label="Quay lại danh sách hàng đợi"
                   title="Quay lại danh sách hàng đợi"

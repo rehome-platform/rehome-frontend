@@ -211,4 +211,43 @@ describe('CategoryBrandPage - Multi-dimensional Filter (DM-01)', () => {
     expect(screen.queryByText('Quần jeans')).not.toBeInTheDocument();
     expect(screen.queryByText('Đầm dạ hội')).not.toBeInTheDocument();
   });
+
+  it('renders bordered search input, filter empty reset, and preserves slot/country on unhide', async () => {
+    catalogService.list.mockResolvedValue({
+      categories: [
+        { id: 'c-none', name: 'Túi vải', slot: 'NONE', tryonSlot: 'NONE', hidden: false, status: 'HIDDEN' },
+      ],
+      brands: [
+        { id: 'b-hidden', name: 'Muji', country: 'Nhật Bản', hidden: true, status: 'HIDDEN' },
+      ],
+    });
+
+    render(<CategoryBrandPage />, { wrapper: Wrapper });
+
+    await screen.findByText('Túi vải');
+
+    // Search input must have visible border class
+    const searchInput = screen.getByPlaceholderText(/Tìm danh mục/i);
+    expect(searchInput.className).toContain('border ');
+
+    // Item with status === 'HIDDEN' renders Hiện lại button even if boolean hidden is false
+    const unhideBtn = screen.getByRole('button', { name: /Hiện lại/i });
+    fireEvent.click(unhideBtn);
+    await waitFor(() => {
+      expect(catalogService.save).toHaveBeenCalledWith(
+        'category',
+        'c-none',
+        expect.objectContaining({ name: 'Túi vải', tryonSlot: 'NONE', status: 'ACTIVE' }),
+        expect.anything()
+      );
+    });
+
+    // Filtering by slot with 0 matches shows reset filter button
+    const slotSelect = screen.getByLabelText(/Lọc slot thử đồ|Slot thử đồ AI/i);
+    fireEvent.change(slotSelect, { target: { value: 'DRESS' } });
+    expect(screen.getByText(/Không có danh mục nào khớp với bộ lọc hiện tại/i)).toBeInTheDocument();
+    const resetBtns = screen.getAllByRole('button', { name: /Đặt lại bộ lọc/i });
+    fireEvent.click(resetBtns[resetBtns.length - 1]);
+    expect(screen.getByText('Túi vải')).toBeInTheDocument();
+  });
 });

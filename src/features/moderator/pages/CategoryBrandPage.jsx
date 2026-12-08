@@ -80,20 +80,32 @@ export default function CategoryBrandPage() {
     });
   }, [rawItems, keyword, slotFilter, statusFilter, isCategory]);
 
+  const hasActiveFilters = Boolean(
+    keyword.trim() || (isCategory && slotFilter !== 'ALL') || statusFilter !== 'ALL'
+  );
+
+  const resetFilters = () => {
+    setKeyword('');
+    setSlotFilter('ALL');
+    setStatusFilter('ALL');
+  };
+
   const handleUnhide = (item) => {
+    const payload = isCategory
+      ? {
+          name: item.name,
+          tryonSlot: item.slot || item.tryonSlot || 'NONE',
+          slot: item.slot || item.tryonSlot || 'NONE',
+          status: 'ACTIVE',
+        }
+      : {
+          name: item.name,
+          ...(item.country !== undefined ? { country: item.country } : {}),
+          status: 'ACTIVE',
+        };
+
     resource.mutate(
-      (opts) =>
-        catalogService.save(
-          kind,
-          item.id,
-          {
-            name: item.name,
-            tryonSlot: item.slot || item.tryonSlot || 'TOP',
-            slot: item.slot || item.tryonSlot || 'TOP',
-            status: 'ACTIVE',
-          },
-          opts,
-        ),
+      (opts) => catalogService.save(kind, item.id, payload, opts),
       {
         onSuccess: () => {
           toast.success(`Đã kích hoạt lại ${isCategory ? 'danh mục' : 'thương hiệu'} "${item.name}".`);
@@ -236,7 +248,7 @@ export default function CategoryBrandPage() {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={`Tìm ${isCategory ? 'danh mục' : 'thương hiệu'}...`}
-              className="w-full rounded-xl border-[#8a8a8a] text-xs py-2 pl-3 pr-8 focus:border-[#2b2b2b] focus:ring-1 focus:ring-[#2b2b2b]"
+              className="w-full rounded-xl border border-[#8a8a8a] bg-white text-xs py-2 pl-3 pr-8 focus:border-[#006B2C] focus:outline-none focus:ring-1 focus:ring-[#006B2C]/30"
             />
             {keyword && (
               <Tooltip content="Xóa từ khóa tìm kiếm" className="absolute right-2 top-1/2 -translate-y-1/2">
@@ -293,15 +305,11 @@ export default function CategoryBrandPage() {
             </select>
           </div>
 
-          {(keyword || slotFilter !== 'ALL' || statusFilter !== 'ALL') && (
+          {hasActiveFilters && (
             <button
               type="button"
-              onClick={() => {
-                setKeyword('');
-                setSlotFilter('ALL');
-                setStatusFilter('ALL');
-              }}
-              className="text-xs font-bold text-primary hover:underline ml-auto"
+              onClick={resetFilters}
+              className="text-xs font-bold text-primary hover:underline ml-auto cursor-pointer"
             >
               Đặt lại bộ lọc
             </button>
@@ -309,18 +317,26 @@ export default function CategoryBrandPage() {
         </div>
       </div>
 
-      <ResourceState resource={resource} empty={!items.length && !keyword} />
+      <ResourceState resource={resource} empty={!items.length && !hasActiveFilters} />
 
-      {/* Empty search results state */}
-      {!items.length && !!keyword && (
+      {/* Empty search / filter results state */}
+      {!resource.loading && !resource.error && !items.length && hasActiveFilters && (
         <div className="rounded-2xl border border-dashed border-[#8a8a8a] bg-white p-8 text-center text-xs text-[#5f5f5f]">
-          Không tìm thấy {isCategory ? 'danh mục' : 'thương hiệu'} nào khớp với từ khóa "<strong>{keyword}</strong>".
+          {keyword.trim() ? (
+            <>
+              Không tìm thấy {isCategory ? 'danh mục' : 'thương hiệu'} nào khớp với từ khóa "<strong>{keyword.trim()}</strong>" và bộ lọc hiện tại.
+            </>
+          ) : (
+            <>
+              Không có {isCategory ? 'danh mục' : 'thương hiệu'} nào khớp với bộ lọc hiện tại.
+            </>
+          )}
           <button
             type="button"
-            onClick={() => setKeyword('')}
-            className="block mx-auto mt-2 text-primary font-bold underline"
+            onClick={resetFilters}
+            className="block mx-auto mt-2 text-primary font-bold underline cursor-pointer"
           >
-            Xóa tìm kiếm
+            Đặt lại bộ lọc
           </button>
         </div>
       )}
@@ -344,7 +360,7 @@ export default function CategoryBrandPage() {
               </thead>
               <tbody className="divide-y divide-[#e0e0e0]">
                 {items.map((item) => {
-                  const isHidden = !!item.hidden;
+                  const isHidden = !!item.hidden || item.status === 'HIDDEN';
                   const slotConfig = isCategory ? formatTryOnSlot(item.slot || item.tryonSlot) : null;
                   return (
                     <tr
