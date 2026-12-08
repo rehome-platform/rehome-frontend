@@ -58,6 +58,21 @@ export default {
         serif: ["'Be Vietnam Pro'", "sans-serif"],
         sans: ["'Be Vietnam Pro'", "sans-serif"],
         heading: ["'Be Vietnam Pro'", "sans-serif"],
+
+      },
+      keyframes: {
+        fadeIn: {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
+        slideLeft: {
+          "0%": { transform: "translateX(100%)" },
+          "100%": { transform: "translateX(0)" },
+        },
+      },
+      animation: {
+        fadeIn: "fadeIn 180ms ease-out both",
+        slideLeft: "slideLeft 240ms cubic-bezier(0.16, 1, 0.3, 1) both",
       }
     }
   },

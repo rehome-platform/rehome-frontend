@@ -1,18 +1,100 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import AdminPeriodFilter from './AdminPeriodFilter.jsx';
 import { Button, ConfirmDialog, Spinner, TableActionButton } from '../../../components/common/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import adminApi from '../services/adminApi.js';
 
+const FOCUSABLE_SELECTOR =
+  'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
+
+const FILTER_SELECT_CLASS =
+  'w-full sm:w-auto min-h-[42px] px-3 py-2 text-base sm:text-sm rounded-xl border border-[#94A39B] bg-white text-[#1F2A37] font-medium outline-none hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 transition-colors';
+
+const PAGINATION_BTN_CLASS =
+  'min-h-[40px] px-3.5 py-2 text-sm font-medium rounded-xl border border-[#94A39B] bg-white text-[#1F2A37] hover:bg-[#F6F9F4] hover:border-[#006B2C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/30 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-[#94A39B] transition-colors';
+
+function getRoleMeta(role) {
+  const normalized = String(role || '').trim().toUpperCase();
+  if (normalized.includes('ORG') || normalized.includes('TỔ CHỨC')) {
+    return {
+      key: 'organizer',
+      label: 'Tổ chức từ thiện',
+      badge: 'bg-[#FFF3E0] text-[#9A3412]',
+    };
+  }
+  if (normalized.includes('MODERATOR') || normalized.includes('STAFF')) {
+    return {
+      key: 'moderator',
+      label: 'Nhân viên ký gửi',
+      badge: 'bg-[#E0F2F1] text-[#005A52]',
+    };
+  }
+  if (normalized.includes('ADMIN')) {
+    return {
+      key: 'admin',
+      label: 'Quản trị viên',
+      badge: 'bg-[#EEF2FF] text-[#3730A3]',
+    };
+  }
+  return {
+    key: 'member',
+    label: 'Thành viên',
+    badge: 'bg-[#E8F5E9] text-[#006B2C]',
+  };
+}
+
+function getStatusMeta(status) {
+  if (status === 'ACTIVE') {
+    return {
+      label: 'Hoạt động',
+      badge: 'bg-[#E8F5E9] text-[#006B2C]',
+      dot: 'bg-[#006B2C]',
+    };
+  }
+  return {
+    label: 'Bị khóa',
+    badge: 'bg-[#FEE2E2] text-[#B91C1C]',
+    dot: 'bg-[#B91C1C]',
+  };
+}
+
+function useIsMobile(query = '(max-width: 767px)') {
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia(query).matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const mql = window.matchMedia(query);
+    const handleChange = (event) => setIsMobile(event.matches);
+    setIsMobile(mql.matches);
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handleChange);
+      return () => mql.removeEventListener('change', handleChange);
+    }
+    if (typeof mql.addListener === 'function') {
+      mql.addListener(handleChange);
+      return () => mql.removeListener(handleChange);
+    }
+    return undefined;
+  }, [query]);
+
+  return isMobile;
+}
+
 /**
  * View Quản lý Tài khoản ReHome
- * Thiết kế chính xác theo Google Stitch (Figma) Prototype:
- * - Bảng danh sách tài khoản chuẩn xác (Member, Organizer, Moderator)
- * - Bộ lọc tìm kiếm theo tên, email, sđt, vai trò, trạng thái
- * - Màn hình Empty State khi tìm kiếm không ra kết quả
+ * - Bảng danh sách tài khoản (Desktop/Tablet) & Card List (Mobile < 768px)
+ * - Bộ lọc tìm kiếm theo tên, email, sđt, vai trò, trạng thái, ngày tạo
+ * - Skeleton loading khi tải lần đầu & Empty State khi lọc không ra kết quả
  * - Side Drawer trượt "Chi tiết tài khoản" với dòng thời gian lịch sử khóa/mở khóa
- * - Modal "Khóa tài khoản này?" với đếm ký tự (0/300) và xác thực lý do
+ * - Modal "Khóa tài khoản này?" với ban preview, đếm ký tự (0/300), xác thực lý do và chuẩn A11y
  * - 100% Real Live API data - hoàn toàn không sử dụng mock data
  */
 
@@ -30,18 +112,17 @@ export default function AdminAccountsView({
   dateError,
 }) {
   const { user: currentUser } = useAuth();
+  const isMobile = useIsMobile();
 
   const [accounts, setAccounts] = useState(
     Array.isArray(remoteAccounts) ? remoteAccounts : []
   );
 
-  if (typeof React.useEffect === 'function') {
-    React.useEffect(() => {
-      if (Array.isArray(remoteAccounts)) {
-        setAccounts(remoteAccounts);
-      }
-    }, [remoteAccounts]);
-  }
+  useEffect(() => {
+    if (Array.isArray(remoteAccounts)) {
+      setAccounts(remoteAccounts);
+    }
+  }, [remoteAccounts]);
 
   const [searchKeyword, setSearchKeyword] = useState('');
   const [selectedRole, setSelectedRole] = useState('ALL');
@@ -58,21 +139,36 @@ export default function AdminAccountsView({
   const [unlockingId, setUnlockingId] = useState(null);
   const [unlockTarget, setUnlockTarget] = useState(null);
 
-  // Bộ lọc dữ liệu
+  const normalizedQuery = searchKeyword.trim().toLowerCase();
+
+  // Bộ lọc dữ liệu trên trang hiện tại (null-safe)
   const filteredAccounts = accounts.filter((acc) => {
+    const name = String(acc?.name || '').toLowerCase();
+    const email = String(acc?.email || '').toLowerCase();
+    const phone = String(acc?.phone || '');
+    const roleMeta = getRoleMeta(acc?.role);
+
     const matchSearch =
-      acc.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-      acc.email.toLowerCase().includes(searchKeyword.toLowerCase()) ||
-      acc.phone.includes(searchKeyword);
+      !normalizedQuery ||
+      name.includes(normalizedQuery) ||
+      email.includes(normalizedQuery) ||
+      phone.includes(searchKeyword.trim());
 
     const matchRole =
-      selectedRole === 'ALL' || acc.role.toLowerCase() === selectedRole.toLowerCase();
+      selectedRole === 'ALL' || roleMeta.key === selectedRole.toLowerCase();
 
     const matchStatus =
-      selectedStatus === 'ALL' || acc.status === selectedStatus;
+      selectedStatus === 'ALL' || acc?.status === selectedStatus;
 
     return matchSearch && matchRole && matchStatus;
   });
+
+  const hasClientFilter = Boolean(
+    normalizedQuery || selectedRole !== 'ALL' || selectedStatus !== 'ALL'
+  );
+
+  const activeCountOnPage = accounts.filter((acc) => acc?.status === 'ACTIVE').length;
+  const lockedCountOnPage = accounts.filter((acc) => acc?.status !== 'ACTIVE').length;
 
   const handleResetFilter = () => {
     setSearchKeyword('');
@@ -163,12 +259,14 @@ export default function AdminAccountsView({
     }
   };
 
+  const resolvedTotalElements = totalElements ?? accounts.length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {dateError && (
         <div
           role="alert"
-          className="px-4 py-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-semibold text-[#B91C1C]"
+          className="px-4 py-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-sm font-semibold text-[#B91C1C]"
         >
           {dateError}
         </div>
@@ -176,25 +274,67 @@ export default function AdminAccountsView({
 
       {/* Filter Bar */}
       <AccountsFilters
-        searchKeyword={searchKeyword} setSearchKeyword={setSearchKeyword}
-        selectedRole={selectedRole} setSelectedRole={setSelectedRole}
-        selectedStatus={selectedStatus} setSelectedStatus={setSelectedStatus} handleResetFilter={handleResetFilter}
+        searchKeyword={searchKeyword}
+        setSearchKeyword={setSearchKeyword}
+        selectedRole={selectedRole}
+        setSelectedRole={setSelectedRole}
+        selectedStatus={selectedStatus}
+        setSelectedStatus={setSelectedStatus}
+        handleResetFilter={handleResetFilter}
         dateFilter={dateFilter}
       />
 
-      {/* Main Table or Empty State */}
-      {filteredAccounts.length === 0 ? (
-        /* Empty State Matching Stitch Specification */
+      {/* Quick Summary Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm text-[#5B6776]">
+        <div className="flex flex-wrap items-center gap-2 tabular-nums">
+          <span>
+            Tổng cộng:{' '}
+            <strong className="text-[#1F2A37]">
+              {resolvedTotalElements.toLocaleString('vi-VN')}
+            </strong>{' '}
+            tài khoản
+          </span>
+          {hasClientFilter && (
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8F5E9] text-[#006B2C]">
+              Khớp lọc: {filteredAccounts.length} / {accounts.length} trên trang này
+            </span>
+          )}
+        </div>
+        {accounts.length > 0 && (
+          <div className="flex items-center gap-3 text-xs tabular-nums">
+            <span className="inline-flex items-center gap-1.5 text-[#006B2C] font-medium">
+              <span className="w-2 h-2 rounded-full bg-[#006B2C]" aria-hidden="true" />
+              Đang hoạt động: <strong>{activeCountOnPage}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#B91C1C] font-medium">
+              <span className="w-2 h-2 rounded-full bg-[#B91C1C]" aria-hidden="true" />
+              Đang bị khóa: <strong>{lockedCountOnPage}</strong>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Main Content: Skeleton / Empty State / Table or Mobile Card List */}
+      {accountsLoading && accounts.length === 0 ? (
+        <AccountsTableSkeleton />
+      ) : filteredAccounts.length === 0 ? (
         <AccountsEmptyState handleResetFilter={handleResetFilter} />
       ) : (
-        /* Accounts Table */
         <AccountsTable
+          isMobile={isMobile}
           filteredAccounts={filteredAccounts}
-          setDrawerAccount={setDrawerAccount} setLockModalAccount={setLockModalAccount}
-          setLockReason={setLockReason} setLockError={setLockError} handleUnlockAccount={setUnlockTarget}
+          pageItemCount={accounts.length}
+          hasClientFilter={hasClientFilter}
+          setDrawerAccount={setDrawerAccount}
+          setLockModalAccount={setLockModalAccount}
+          setLockReason={setLockReason}
+          setLockError={setLockError}
+          handleUnlockAccount={setUnlockTarget}
           unlockingId={unlockingId}
-          page={page} onPageChange={onPageChange}
-          totalElements={totalElements ?? accounts.length} totalPages={totalPages}
+          page={page}
+          onPageChange={onPageChange}
+          totalElements={resolvedTotalElements}
+          totalPages={totalPages}
           accountsLoading={accountsLoading}
         />
       )}
@@ -203,6 +343,7 @@ export default function AdminAccountsView({
       {drawerAccount && (
         <AccountDetailsDrawer
           drawerAccount={drawerAccount}
+          hasBlockingModal={Boolean(lockModalAccount || unlockTarget)}
           setDrawerAccount={setDrawerAccount}
           setLockModalAccount={setLockModalAccount}
           setLockReason={setLockReason}
@@ -212,7 +353,7 @@ export default function AdminAccountsView({
         />
       )}
 
-      {/* Modal: Khóa tài khoản này? (Pixel Perfect theo Stitch) */}
+      {/* Modal: Khóa tài khoản này? */}
       {lockModalAccount && (
         <LockAccountModal
           lockModalAccount={lockModalAccount}
@@ -255,7 +396,8 @@ export default function AdminAccountsView({
 }
 
 function withAccountStatus(account, status, historyEntry) {
-  return { ...account, status, history: [historyEntry, ...account.history] };
+  const prevHistory = Array.isArray(account?.history) ? account.history : [];
+  return { ...account, status, history: [historyEntry, ...prevHistory] };
 }
 
 function AccountActions({
@@ -269,6 +411,7 @@ function AccountActions({
     >
       <TableActionButton
         action="view"
+        className="min-h-[36px]"
         onClick={() => setDrawerAccount(acc)}
       />
       {acc.status === 'ACTIVE' ? (
@@ -277,7 +420,7 @@ function AccountActions({
           icon="lock"
           label="Khóa tài khoản"
           variant="danger-outline"
-          className="w-full"
+          className="w-full min-h-[36px]"
           onClick={() => {
             setLockModalAccount(acc);
             setLockReason('');
@@ -290,7 +433,7 @@ function AccountActions({
           icon="lock_open"
           label={unlockingId === acc.id ? 'Đang mở...' : 'Mở khóa'}
           disabled={unlockingId === acc.id}
-          className="w-full border-[#ABEFC6] text-[#006B2C] hover:bg-[#ECFDF3] hover:border-[#006B2C] hover:text-[#006B2C]"
+          className="w-full min-h-[36px] border-[#006B2C]/40 text-[#006B2C] hover:bg-[#ECFDF3] hover:border-[#006B2C] hover:text-[#006B2C]"
           onClick={() => handleUnlockAccount(acc)}
         />
       )}
@@ -303,80 +446,68 @@ function AccountRow({
   setLockModalAccount, setLockReason, setLockError, handleUnlockAccount,
   unlockingId,
 }) {
+  const roleMeta = getRoleMeta(acc.role);
+  const statusMeta = getStatusMeta(acc.status);
+
   return (
-    <tr
-      key={acc.id}
-      className="hover:bg-[#F6F9F4]/70 transition-colors"
-    >
-      {/* Name */}
-      <td className="py-3.5 px-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+    <tr className="group hover:bg-[#F6F9F4]/80 transition-colors">
+      {/* Account: Avatar + Name + Email */}
+      <td className="py-3.5 px-4">
+        <div className="flex items-center gap-3 min-w-0">
           <div
-            className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-              acc.role === 'Member'
-                ? 'bg-[#E8F5E9] text-[#006B2C]'
-                : acc.role === 'Organizer'
-                ? 'bg-[#FFF3E0] text-[#B45309]'
-                : 'bg-[#E0F2F1] text-[#00685F]'
-            }`}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${roleMeta.badge}`}
           >
             {acc.initials}
           </div>
-          <p className="font-bold text-[#1F2A37] truncate" title={acc.name}>{acc.name}</p>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-sm text-[#1F2A37] truncate" title={acc.name}>
+              {acc.name}
+            </p>
+            <p className="text-xs text-[#5B6776] truncate" title={acc.email}>
+              {acc.email}
+            </p>
+          </div>
         </div>
       </td>
 
-      {/* Email */}
-      <td className="py-3.5 px-3 font-mono text-[#5B6776]">
-        <span className="block truncate" title={acc.email}>{acc.email}</span>
-      </td>
-
       {/* Phone */}
-      <td className="py-3.5 px-3 font-mono text-[#5B6776] whitespace-nowrap">
+      <td className="py-3.5 px-3 text-sm text-[#5B6776] whitespace-nowrap tabular-nums">
         {acc.phone}
       </td>
 
       {/* Role */}
       <td className="py-3.5 px-3 whitespace-nowrap">
         <span
-          className={`inline-block px-2.5 py-1 rounded-xl text-[10px] font-bold ${
-            acc.role === 'Member'
-              ? 'bg-[#E8F5E9] text-[#006B2C]'
-              : acc.role === 'Organizer'
-              ? 'bg-[#FFF3E0] text-[#B45309]'
-              : 'bg-[#E0F2F1] text-[#00685F]'
-          }`}
+          className={`inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-semibold ${roleMeta.badge}`}
         >
-          {acc.role}
+          {roleMeta.label}
         </span>
       </td>
 
       {/* Created Date */}
-      <td className="py-3.5 px-3 text-[#5B6776] whitespace-nowrap font-mono">
-        {acc.createdAt}
+      <td className="py-3.5 px-3 text-sm text-[#5B6776] whitespace-nowrap tabular-nums">
+        {acc.createdAt || acc.joined || '—'}
       </td>
 
       {/* Status */}
       <td className="py-3.5 px-3 whitespace-nowrap">
-        {acc.status === 'ACTIVE' ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#E8F5E9] text-[#006B2C]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#006B2C]"></span>
-            <span>Hoạt động</span>
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FEE2E2] text-[#DC2626]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span>
-            <span>Bị khóa</span>
-          </span>
-        )}
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${statusMeta.badge}`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} aria-hidden="true" />
+          <span>{statusMeta.label}</span>
+        </span>
       </td>
 
-      {/* Actions */}
-      <td className="py-3.5 px-3 text-right align-middle whitespace-nowrap">
+      {/* Actions (sticky right on tablet horizontal scroll) */}
+      <td className="py-3.5 px-4 text-right align-middle whitespace-nowrap sticky right-0 bg-white group-hover:bg-[#F6F9F4] shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.06)] transition-colors">
         <AccountActions
           acc={acc}
-          setDrawerAccount={setDrawerAccount} setLockModalAccount={setLockModalAccount}
-          setLockReason={setLockReason} setLockError={setLockError} handleUnlockAccount={handleUnlockAccount}
+          setDrawerAccount={setDrawerAccount}
+          setLockModalAccount={setLockModalAccount}
+          setLockReason={setLockReason}
+          setLockError={setLockError}
+          handleUnlockAccount={handleUnlockAccount}
           unlockingId={unlockingId}
         />
       </td>
@@ -384,21 +515,141 @@ function AccountRow({
   );
 }
 
-function AccountsPagination({ count, page, onPageChange, totalElements, totalPages }) {
+function AccountsMobileList({
+  filteredAccounts, setDrawerAccount, setLockModalAccount,
+  setLockReason, setLockError, handleUnlockAccount, unlockingId,
+}) {
+  return (
+    <div className="divide-y divide-[#DDE5D9]">
+      {filteredAccounts.map((acc) => {
+        const roleMeta = getRoleMeta(acc.role);
+        const statusMeta = getStatusMeta(acc.status);
+        return (
+          <div key={acc.id} className="p-4 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${roleMeta.badge}`}
+                >
+                  {acc.initials}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-sm text-[#1F2A37] break-words leading-snug">
+                    {acc.name}
+                  </p>
+                  <p className="text-xs text-[#5B6776] break-all mt-0.5">
+                    {acc.email}
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${statusMeta.badge}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} aria-hidden="true" />
+                <span>{statusMeta.label}</span>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#5B6776] tabular-nums">
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg font-semibold ${roleMeta.badge}`}>
+                {roleMeta.label}
+              </span>
+              <span>
+                SĐT: <strong className="text-[#1F2A37] font-semibold">{acc.phone}</strong>
+              </span>
+              <span>Ngày tạo: {acc.createdAt || acc.joined || '—'}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <TableActionButton
+                action="view"
+                className="w-full min-h-[42px]"
+                onClick={() => setDrawerAccount(acc)}
+              />
+              {acc.status === 'ACTIVE' ? (
+                <TableActionButton
+                  action="view"
+                  icon="lock"
+                  label="Khóa tài khoản"
+                  variant="danger-outline"
+                  className="w-full min-h-[42px]"
+                  onClick={() => {
+                    setLockModalAccount(acc);
+                    setLockReason('');
+                    setLockError('');
+                  }}
+                />
+              ) : (
+                <TableActionButton
+                  action="view"
+                  icon="lock_open"
+                  label={unlockingId === acc.id ? 'Đang mở...' : 'Mở khóa'}
+                  disabled={unlockingId === acc.id}
+                  className="w-full min-h-[42px] border-[#006B2C]/40 text-[#006B2C] hover:bg-[#ECFDF3] hover:border-[#006B2C] hover:text-[#006B2C]"
+                  onClick={() => handleUnlockAccount(acc)}
+                />
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function AccountsTableSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Đang tải danh sách tài khoản"
+      className="bg-white rounded-2xl border border-[#DDE5D9] shadow-card overflow-hidden p-4 sm:p-5 space-y-3"
+    >
+      <div className="flex items-center gap-2 text-sm text-[#5B6776] pb-2 border-b border-[#EBF1E8]">
+        <Spinner size="xs" />
+        <span>Đang tải danh sách tài khoản...</span>
+      </div>
+      {Array.from({ length: 5 }).map((_, idx) => (
+        <div key={idx} className="flex items-center justify-between gap-4 py-2.5 animate-pulse">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF1E8] shrink-0" />
+            <div className="space-y-1.5 flex-1 max-w-xs">
+              <div className="h-3.5 bg-[#EBF1E8] rounded w-3/4" />
+              <div className="h-3 bg-[#F6F9F4] rounded w-1/2" />
+            </div>
+          </div>
+          <div className="hidden md:block h-5 w-24 bg-[#EBF1E8] rounded-xl" />
+          <div className="hidden md:block h-5 w-20 bg-[#EBF1E8] rounded-full" />
+          <div className="h-8 w-28 sm:w-44 bg-[#EBF1E8] rounded-xl shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AccountsPagination({
+  count, pageItemCount, hasClientFilter, page, onPageChange, totalElements, totalPages,
+}) {
   const currentPage = page ?? 0;
   return (
-    <div className="p-4 border-t border-[#DDE5D9] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#5B6776]">
-      <span>
+    <div className="p-4 border-t border-[#DDE5D9] flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-[#5B6776] tabular-nums">
+      <span className="text-center sm:text-left">
+        {hasClientFilter && (
+          <>
+            Hiển thị <strong className="text-[#1F2A37]">{count}</strong> / {pageItemCount} trên trang này
+            {' · '}
+          </>
+        )}
         Trang <strong className="text-[#1F2A37]">{currentPage + 1}</strong> / {Math.max(totalPages || 1, 1)}
         {' · '}
         Tổng số <strong className="text-[#1F2A37]">{(totalElements ?? count).toLocaleString('vi-VN')}</strong> tài khoản
       </span>
-      <div className="flex items-center gap-1 font-medium">
+      <div className="flex items-center gap-2 font-medium">
         <button
           type="button"
           onClick={() => onPageChange?.(Math.max(0, currentPage - 1))}
           disabled={currentPage <= 0}
-          className="px-2.5 py-1 rounded-lg border border-[#DDE5D9] hover:bg-[#F6F9F4] disabled:opacity-40 disabled:hover:bg-transparent"
+          className={PAGINATION_BTN_CLASS}
         >
           Trước
         </button>
@@ -406,7 +657,7 @@ function AccountsPagination({ count, page, onPageChange, totalElements, totalPag
           type="button"
           onClick={() => onPageChange?.(currentPage + 1)}
           disabled={currentPage + 1 >= (totalPages || 1)}
-          className="px-2.5 py-1 rounded-lg border border-[#DDE5D9] hover:bg-[#F6F9F4] disabled:opacity-40 disabled:hover:bg-transparent"
+          className={PAGINATION_BTN_CLASS}
         >
           Sau
         </button>
@@ -417,24 +668,24 @@ function AccountsPagination({ count, page, onPageChange, totalElements, totalPag
 
 function AccountsEmptyState({ handleResetFilter }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#DDE5D9] p-12 text-center flex flex-col items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+    <div className="bg-white rounded-2xl border border-[#DDE5D9] p-10 sm:p-12 text-center flex flex-col items-center justify-center shadow-card">
       <div className="w-16 h-16 rounded-2xl bg-[#E8F5E9] text-[#006B2C] flex items-center justify-center mb-4">
-        <span className="material-symbols-outlined text-3xl">search_off</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-3xl">search_off</span>
       </div>
       <h3 className="text-base font-bold text-[#1F2A37] font-heading">
         Không tìm thấy tài khoản phù hợp
       </h3>
-      <p className="text-xs text-[#5B6776] max-w-sm mt-1 mb-5">
+      <p className="text-sm text-[#5B6776] max-w-sm mt-1.5 mb-5 leading-relaxed">
         Vui lòng kiểm tra lại từ khóa tìm kiếm hoặc điều chỉnh bộ lọc để xem kết quả.
       </p>
       <Button
         type="button"
         variant="primary"
-        size="sm"
+        size="md"
         onClick={handleResetFilter}
         className="gap-1.5"
       >
-        <span aria-hidden="true" className="material-symbols-outlined text-sm">filter_alt_off</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-base">filter_alt_off</span>
         <span>Xóa bộ lọc</span>
       </Button>
     </div>
@@ -442,53 +693,71 @@ function AccountsEmptyState({ handleResetFilter }) {
 }
 
 function AccountsTable({
+  isMobile,
   filteredAccounts,
+  pageItemCount,
+  hasClientFilter,
   setDrawerAccount,
   setLockModalAccount, setLockReason, setLockError, handleUnlockAccount, unlockingId,
   page, onPageChange, totalElements, totalPages, accountsLoading,
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-[#DDE5D9] shadow-[0_2px_8px_rgba(0,0,0,0.02)] overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px] table-fixed text-left text-xs">
-          <thead className="bg-[#F6F9F4] text-[#5B6776] tracking-wider font-semibold border-b border-[#DDE5D9]">
-            <tr>
-              <th className="py-3 px-3 w-[20%] whitespace-nowrap">Họ tên</th>
-              <th className="py-3 px-3 w-[18%] whitespace-nowrap">Email</th>
-              <th className="py-3 px-3 w-[104px] whitespace-nowrap">Số điện thoại</th>
-              <th className="py-3 px-3 w-[92px] whitespace-nowrap">Vai trò</th>
-              <th className="py-3 px-3 w-[92px] whitespace-nowrap">Ngày tạo</th>
-              <th className="py-3 px-3 w-[100px] whitespace-nowrap">Trạng thái</th>
-              <th className="py-3 px-3 w-[276px] text-right whitespace-nowrap">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#DDE5D9]">
-            {filteredAccounts.map((acc) => (
-              <AccountRow
-                key={acc.id}
-                acc={acc}
-                setDrawerAccount={setDrawerAccount}
-                setLockModalAccount={setLockModalAccount}
-                setLockReason={setLockReason}
-                setLockError={setLockError}
-                handleUnlockAccount={handleUnlockAccount}
-                unlockingId={unlockingId}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div className="bg-white rounded-2xl border border-[#DDE5D9] shadow-card overflow-hidden">
+      {isMobile ? (
+        <AccountsMobileList
+          filteredAccounts={filteredAccounts}
+          setDrawerAccount={setDrawerAccount}
+          setLockModalAccount={setLockModalAccount}
+          setLockReason={setLockReason}
+          setLockError={setLockError}
+          handleUnlockAccount={handleUnlockAccount}
+          unlockingId={unlockingId}
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[980px] text-left text-sm">
+            <thead className="bg-[#F6F9F4] text-[#5B6776] text-xs uppercase tracking-wide font-semibold border-b border-[#DDE5D9]">
+              <tr>
+                <th className="py-3.5 px-4 min-w-[240px] whitespace-nowrap">Tài khoản</th>
+                <th className="py-3.5 px-3 w-[136px] whitespace-nowrap">Số điện thoại</th>
+                <th className="py-3.5 px-3 w-[160px] whitespace-nowrap">Vai trò</th>
+                <th className="py-3.5 px-3 w-[112px] whitespace-nowrap">Ngày tạo</th>
+                <th className="py-3.5 px-3 w-[124px] whitespace-nowrap">Trạng thái</th>
+                <th className="py-3.5 px-4 w-[296px] text-right whitespace-nowrap sticky right-0 bg-[#F6F9F4] shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.06)]">
+                  Thao tác
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#DDE5D9]">
+              {filteredAccounts.map((acc) => (
+                <AccountRow
+                  key={acc.id}
+                  acc={acc}
+                  setDrawerAccount={setDrawerAccount}
+                  setLockModalAccount={setLockModalAccount}
+                  setLockReason={setLockReason}
+                  setLockError={setLockError}
+                  handleUnlockAccount={handleUnlockAccount}
+                  unlockingId={unlockingId}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Phân trang thật theo API 135: Trước/Sau tải đúng trang đó từ server; số liệu không viết cứng */}
       <AccountsPagination
         count={filteredAccounts.length}
+        pageItemCount={pageItemCount}
+        hasClientFilter={hasClientFilter}
         page={page}
         onPageChange={onPageChange}
         totalElements={totalElements}
         totalPages={totalPages}
       />
       {accountsLoading && (
-        <div className="px-4 pb-3 flex items-center gap-2 text-[11px] text-[#5B6776]">
+        <div className="px-4 pb-3 flex items-center gap-2 text-xs text-[#5B6776]" role="status" aria-live="polite">
           <Spinner size="xs" />
           <span>Đang tải trang kế tiếp...</span>
         </div>
@@ -501,104 +770,128 @@ function AccountsFilters({
   searchKeyword, setSearchKeyword, selectedRole, setSelectedRole,
   selectedStatus, setSelectedStatus, handleResetFilter, dateFilter,
 }) {
+  const hasActiveFilter = Boolean(
+    searchKeyword ||
+    selectedRole !== 'ALL' ||
+    selectedStatus !== 'ALL' ||
+    (dateFilter && dateFilter.period !== 'ALL')
+  );
+
   return (
-    <div className="bg-white p-4 rounded-2xl border border-[#DDE5D9] shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-      {/* Search Input */}
-      <div className="relative flex-1">
-        <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B6776] text-lg">
-          search
-        </span>
-        <input
-          type="text"
-          value={searchKeyword}
-          onChange={(e) => setSearchKeyword(e.target.value)}
-          placeholder="Tìm theo tên, email hoặc số điện thoại..."
-          className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-[#F6F9F4]/50 focus:bg-white focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15 outline-none transition-all"
-        />
-      </div>
-
-      {/* Dropdowns */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <select
-          value={selectedRole}
-          onChange={(e) => setSelectedRole(e.target.value)}
-          className="px-3 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-white text-[#5B6776] font-medium outline-none hover:border-[#006B2C]/50 transition-colors"
-        >
-          <option value="ALL">Vai trò: Tất cả</option>
-          <option value="member">Thành viên</option>
-          <option value="organizer">Tổ chức từ thiện</option>
-          <option value="moderator">Nhân viên điểm ký gửi</option>
-        </select>
-
-        <select
-          value={selectedStatus}
-          onChange={(e) => setSelectedStatus(e.target.value)}
-          className="px-3 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-white text-[#5B6776] font-medium outline-none hover:border-[#006B2C]/50 transition-colors"
-        >
-          <option value="ALL">Trạng thái: Tất cả</option>
-          <option value="ACTIVE">Hoạt động</option>
-          <option value="LOCKED">Bị khóa</option>
-        </select>
-
-        {/* Lọc theo ngày tạo tài khoản */}
-        {dateFilter && <AdminPeriodFilter filter={dateFilter} name="tài khoản" label="Ngày tạo" />}
-
-        {(searchKeyword || selectedRole !== 'ALL' || selectedStatus !== 'ALL' || (dateFilter && dateFilter.period !== 'ALL')) && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleResetFilter}
-            className="gap-1 text-[#006B2C] hover:bg-[#E8F5E9]"
+    <div className="bg-white p-4 rounded-2xl border border-[#DDE5D9] shadow-card flex flex-col gap-3">
+      {/* Row 1: Search + Role & Status Selects */}
+      <div className="flex flex-col xl:flex-row xl:items-center gap-3">
+        <div className="relative flex-1 min-w-0 xl:min-w-[260px]">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B6776] text-lg pointer-events-none"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-base">restart_alt</span>
-            <span>Xóa bộ lọc</span>
-          </Button>
-        )}
+            search
+          </span>
+          <input
+            type="search"
+            aria-label="Tìm tài khoản theo tên, email hoặc số điện thoại"
+            value={searchKeyword}
+            onChange={(e) => setSearchKeyword(e.target.value)}
+            placeholder="Tìm theo tên, email hoặc số điện thoại..."
+            className="w-full min-h-[42px] pl-10 pr-4 py-2 text-base sm:text-sm rounded-xl border border-[#94A39B] bg-[#F6F9F4]/60 text-[#1F2A37] placeholder:text-[#5B6776] focus:bg-white focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20 outline-none transition-all"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:flex xl:items-center gap-2.5 shrink-0">
+          <select
+            aria-label="Lọc theo vai trò"
+            value={selectedRole}
+            onChange={(e) => setSelectedRole(e.target.value)}
+            className={FILTER_SELECT_CLASS}
+          >
+            <option value="ALL">Vai trò: Tất cả</option>
+            <option value="member">Thành viên</option>
+            <option value="organizer">Tổ chức từ thiện</option>
+            <option value="moderator">Nhân viên điểm ký gửi</option>
+          </select>
+
+          <select
+            aria-label="Lọc theo trạng thái"
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+            className={FILTER_SELECT_CLASS}
+          >
+            <option value="ALL">Trạng thái: Tất cả</option>
+            <option value="ACTIVE">Hoạt động</option>
+            <option value="LOCKED">Bị khóa</option>
+          </select>
+        </div>
       </div>
+
+      {/* Row 2: Period Filter & Reset Action */}
+      {(dateFilter || hasActiveFilter) && (
+        <div className="flex flex-wrap items-end justify-between gap-3 pt-2.5 border-t border-[#EBF1E8]">
+          {dateFilter ? (
+            <AdminPeriodFilter filter={dateFilter} name="tài khoản" label="Ngày tạo" />
+          ) : (
+            <div />
+          )}
+
+          {hasActiveFilter && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleResetFilter}
+              className="min-h-[38px] gap-1 text-[#006B2C] hover:bg-[#E8F5E9]"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-base">restart_alt</span>
+              <span>Xóa bộ lọc</span>
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 function AccountInformation({ drawerAccount }) {
+  const roleMeta = getRoleMeta(drawerAccount.role);
+
   return (
     <>
-      <div className="space-y-3">
-        <p className="text-[11px] font-bold text-[#5B6776] uppercase tracking-wider">
+      <div className="space-y-2.5">
+        <p className="text-xs font-bold text-[#5B6776] uppercase tracking-wider">
           Thông tin liên hệ
         </p>
-        <div className="bg-white rounded-xl border border-[#DDE5D9] p-3.5 space-y-2 text-xs">
-          <div className="flex justify-between">
-            <span className="text-[#5B6776]">Email:</span>
-            <span className="font-mono font-medium text-[#1F2A37]">
-              {drawerAccount.email}
+        <div className="bg-white rounded-xl border border-[#DDE5D9] p-4 space-y-2.5 text-sm">
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-[#5B6776] shrink-0">Email:</span>
+            <span className="font-medium text-[#1F2A37] text-right break-all min-w-0">
+              {drawerAccount.email || '—'}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[#5B6776]">Số điện thoại:</span>
-            <span className="font-mono font-medium text-[#1F2A37]">
-              {drawerAccount.phone}
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-[#5B6776] shrink-0">Số điện thoại:</span>
+            <span className="font-medium text-[#1F2A37] text-right tabular-nums">
+              {drawerAccount.phone || '—'}
             </span>
           </div>
         </div>
       </div>
 
       {/* Thông tin tài khoản */}
-      <div className="space-y-3">
-        <p className="text-[11px] font-bold text-[#5B6776] uppercase tracking-wider">
+      <div className="space-y-2.5">
+        <p className="text-xs font-bold text-[#5B6776] uppercase tracking-wider">
           Thông tin tài khoản
         </p>
-        <div className="bg-white rounded-xl border border-[#DDE5D9] p-3.5 space-y-2 text-xs">
-          <div className="flex justify-between">
-            <span className="text-[#5B6776]">Vai trò:</span>
-            <span className="font-bold text-[#006B2C]">
-              {drawerAccount.role}
+        <div className="bg-white rounded-xl border border-[#DDE5D9] p-4 space-y-2.5 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[#5B6776] shrink-0">Vai trò:</span>
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold ${roleMeta.badge}`}>
+              {roleMeta.label}
             </span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[#5B6776]">Ngày tạo:</span>
-            <span className="font-mono text-[#1F2A37]">
-              {drawerAccount.createdAt}
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-[#5B6776] shrink-0">Ngày tạo:</span>
+            <span className="text-[#1F2A37] tabular-nums">
+              {drawerAccount.createdAt || drawerAccount.joined || '—'}
             </span>
           </div>
         </div>
@@ -608,42 +901,46 @@ function AccountInformation({ drawerAccount }) {
 }
 
 function AccountHistory({ history }) {
+  const entries = Array.isArray(history) ? history : [];
+
   return (
-    <div className="space-y-3">
-      <p className="text-[11px] font-bold text-[#5B6776] uppercase tracking-wider">
+    <div className="space-y-2.5">
+      <p className="text-xs font-bold text-[#5B6776] uppercase tracking-wider">
         Lịch sử Khóa / Mở khóa
       </p>
-      {history.length === 0 ? (
-        <div className="p-4 bg-[#F6F9F4] rounded-xl text-center text-xs text-[#5B6776]">
+      {entries.length === 0 ? (
+        <div className="p-4 bg-[#F6F9F4] rounded-xl text-center text-sm text-[#5B6776]">
           Chưa ghi nhận lịch sử xử phạt nào.
         </div>
       ) : (
         <div className="border-l-2 border-[#DDE5D9] ml-2 pl-4 space-y-4">
-          {history.map((hist, idx) => (
-            <div key={idx} className="relative text-xs">
-              <span
-                className={`absolute -left-[21px] top-0.5 w-2.5 h-2.5 rounded-full ${
-                  hist.action === 'Khóa' ? 'bg-[#DC2626]' : 'bg-[#006B2C]'
-                }`}
-              />
-              <p className="text-[11px] font-mono text-[#5B6776]">
-                {hist.date} -{' '}
+          {entries.map((hist, idx) => {
+            const isLockAction = hist.action === 'Khóa';
+            return (
+              <div key={`${hist.date || idx}-${hist.action || idx}-${idx}`} className="relative text-sm">
                 <span
-                  className={`font-bold ${
-                    hist.action === 'Khóa'
-                      ? 'text-[#DC2626]'
-                      : 'text-[#006B2C]'
+                  aria-hidden="true"
+                  className={`absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full ${
+                    isLockAction ? 'bg-[#B91C1C]' : 'bg-[#006B2C]'
                   }`}
-                >
-                  {hist.action}
-                </span>{' '}
-                bởi {hist.actor}
-              </p>
-              <p className="mt-1 text-[#5B6776] italic bg-[#F6F9F4] p-2 rounded-lg border border-[#DDE5D9]">
-                Lý do: {hist.reason}
-              </p>
-            </div>
-          ))}
+                />
+                <p className="text-xs text-[#5B6776] tabular-nums">
+                  {hist.date} -{' '}
+                  <span
+                    className={`font-bold ${
+                      isLockAction ? 'text-[#B91C1C]' : 'text-[#006B2C]'
+                    }`}
+                  >
+                    {hist.action}
+                  </span>{' '}
+                  bởi {hist.actor}
+                </p>
+                <p className="mt-1.5 text-xs text-[#414942] bg-[#F6F9F4] p-2.5 rounded-lg border border-[#DDE5D9] break-words leading-relaxed">
+                  Lý do: {hist.reason}
+                </p>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -651,55 +948,83 @@ function AccountHistory({ history }) {
 }
 
 function AccountDetailsDrawer({
-  drawerAccount, setDrawerAccount, setLockModalAccount,
+  drawerAccount, hasBlockingModal, setDrawerAccount, setLockModalAccount,
   setLockReason, setLockError, handleUnlockAccount, unlockingId,
 }) {
+  const closeBtnRef = useRef(null);
+  const titleId = useId();
+  const statusMeta = getStatusMeta(drawerAccount.status);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus?.();
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !hasBlockingModal) {
+        setDrawerAccount(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocus?.focus?.();
+    };
+  }, [hasBlockingModal, setDrawerAccount]);
+
   const drawer = (
-    <div className="fixed inset-0 !m-0 !mt-0 z-[60] overflow-hidden">
+    <div className="fixed inset-0 !m-0 !mt-0 z-[55] overflow-hidden">
       <div
+        aria-hidden="true"
         onClick={() => setDrawerAccount(null)}
-        className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity animate-fadeIn"
       />
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between border-l border-[#DDE5D9] animate-slideLeft">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
+        <aside
+          aria-labelledby={titleId}
+          className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between border-l border-[#DDE5D9] animate-slideLeft"
+        >
           {/* Drawer Header */}
-          <div className="p-6 border-b border-[#DDE5D9] flex items-center justify-between">
-            <h3 className="text-base font-bold text-[#1F2A37] font-heading">
+          <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-[#DDE5D9] flex items-center justify-between gap-3">
+            <h3 id={titleId} className="text-base font-bold text-[#1F2A37] font-heading">
               Chi tiết tài khoản
             </h3>
             <button
+              ref={closeBtnRef}
+              type="button"
+              aria-label="Đóng chi tiết tài khoản"
               onClick={() => setDrawerAccount(null)}
-              className="p-1.5 rounded-xl text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4]"
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/30 transition-colors shrink-0"
             >
-              <span className="material-symbols-outlined text-xl">close</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-xl">close</span>
             </button>
           </div>
 
           {/* Drawer Content */}
-          <div className="p-6 space-y-6 overflow-y-auto flex-1">
+          <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
             {/* Profile Card */}
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#F6F9F4] border border-[#DDE5D9]">
-              <div className="w-14 h-14 rounded-2xl bg-[#006B2C] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[#F6F9F4] border border-[#DDE5D9]">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#006B2C] text-white flex items-center justify-center font-bold text-base sm:text-lg shadow-sm shrink-0">
                 {drawerAccount.initials}
               </div>
-              <div>
-                <h4 className="text-base font-bold text-[#1F2A37]">
+              <div className="min-w-0 flex-1">
+                <h4 className="text-base font-bold text-[#1F2A37] break-words leading-snug">
                   {drawerAccount.name}
                 </h4>
-                <p className="text-xs text-[#5B6776]">#{drawerAccount.code}</p>
+                <p className="text-xs text-[#5B6776] tabular-nums mt-0.5">#{drawerAccount.code}</p>
                 <span
-                  className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    drawerAccount.status === 'ACTIVE'
-                      ? 'bg-[#E8F5E9] text-[#006B2C]'
-                      : 'bg-[#FEE2E2] text-[#DC2626]'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusMeta.badge}`}
                 >
-                  {drawerAccount.status === 'ACTIVE' ? 'Hoạt động' : 'Bị khóa'}
+                  <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dot}`} aria-hidden="true" />
+                  <span>{statusMeta.label}</span>
                 </span>
               </div>
             </div>
 
-            {/* Thông tin liên hệ */}
+            {/* Thông tin liên hệ & tài khoản */}
             <AccountInformation drawerAccount={drawerAccount} />
 
             {/* Lịch sử khóa / mở khóa (Timeline) */}
@@ -707,18 +1032,18 @@ function AccountDetailsDrawer({
           </div>
 
           {/* Drawer Footer Actions */}
-          <div className="p-6 border-t border-[#DDE5D9] bg-[#F6F9F4]">
+          <div className="p-5 sm:p-6 border-t border-[#DDE5D9] bg-[#F6F9F4]">
             {drawerAccount.status === 'ACTIVE' ? (
               <Button
                 type="button"
                 variant="danger"
-                size="sm"
+                size="md"
                 onClick={() => {
                   setLockModalAccount(drawerAccount);
                   setLockReason('');
                   setLockError('');
                 }}
-                className="w-full py-2.5 gap-2"
+                className="w-full min-h-[42px] gap-2"
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-base">lock</span>
                 <span>Khóa tài khoản này</span>
@@ -727,11 +1052,11 @@ function AccountDetailsDrawer({
               <Button
                 type="button"
                 variant="primary"
-                size="sm"
+                size="md"
                 loading={unlockingId === drawerAccount.id}
                 onClick={() => handleUnlockAccount(drawerAccount)}
                 disabled={unlockingId === drawerAccount.id}
-                className="w-full py-2.5 gap-2"
+                className="w-full min-h-[42px] gap-2"
               >
                 {unlockingId !== drawerAccount.id && (
                   <span aria-hidden="true" className="material-symbols-outlined text-base">lock_open</span>
@@ -740,7 +1065,7 @@ function AccountDetailsDrawer({
               </Button>
             )}
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
@@ -752,11 +1077,52 @@ function LockAccountModal({
   lockModalAccount, lockReason, lockError, isLocking,
   setLockModalAccount, setLockReason, setLockError, handleConfirmLock,
 }) {
-  const roleStr = String(lockModalAccount?.role || '').toUpperCase();
-  const isOrgAccount =
-    roleStr.includes('ORG') || String(lockModalAccount?.role || '').toLowerCase().includes('tổ chức');
+  const panelRef = useRef(null);
+  const textareaRef = useRef(null);
+  const titleId = useId();
+  const reasonId = useId();
+  const errorId = useId();
+
+  const roleMeta = getRoleMeta(lockModalAccount?.role);
+  const isOrgAccount = roleMeta.key === 'organizer';
   const [banPreview, setBanPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    textareaRef.current?.focus?.();
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !isLocking) {
+        setLockModalAccount(null);
+        return;
+      }
+      if (event.key === 'Tab' && panelRef.current) {
+        const focusable = [...panelRef.current.querySelectorAll(FOCUSABLE_SELECTOR)];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first) {
+          event.preventDefault();
+          panelRef.current.focus();
+        } else if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      previousFocus?.focus?.();
+    };
+  }, [isLocking, setLockModalAccount]);
 
   useEffect(() => {
     if (!lockModalAccount?.id) {
@@ -786,128 +1152,166 @@ function LockAccountModal({
   const hasPreviewBody = Boolean(previewMessage || previewEffects.length > 0);
 
   const modalNode = (
-    <div className="fixed inset-0 !m-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-      <div className="w-full max-w-lg bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 sm:p-7 space-y-4">
+    <div
+      className="fixed inset-0 !m-0 !mt-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn"
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isLocking) {
+          setLockModalAccount(null);
+        }
+      }}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-lg max-h-[90dvh] flex flex-col bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl overflow-hidden"
+      >
         {/* Modal Header */}
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-2xl">
+        <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-[#DDE5D9] flex items-start gap-3 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center shrink-0">
+            <span aria-hidden="true" className="material-symbols-outlined text-2xl">
               shield_lock
             </span>
           </div>
-          <div className="flex-1">
-            <h3 className="text-base font-bold text-[#1F2A37] font-heading">
+          <div className="flex-1 min-w-0">
+            <h3 id={titleId} className="text-base font-bold text-[#1F2A37] font-heading">
               Khóa tài khoản này?
             </h3>
-            <p className="text-xs text-[#5B6776] mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#5B6776] mt-1 leading-relaxed">
               Tài khoản{' '}
-              <span className="font-semibold text-[#1F2A37]">
+              <span className="font-semibold text-[#1F2A37] break-words">
                 {lockModalAccount.name}
               </span>{' '}
               sẽ không thể đăng nhập và sử dụng hệ thống ReHome cho
               đến khi được ban quản trị mở khóa thủ công.
             </p>
           </div>
-        </div>
-
-        {/* Target Account Info Badge */}
-        <div className="p-3 bg-[#F6F9F4] rounded-xl border border-[#DDE5D9] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#E9F0E5] text-[#1F2A37] flex items-center justify-center font-bold text-xs">
-              {lockModalAccount.initials}
-            </div>
-            <div>
-              <p className="font-bold text-[#1F2A37]">{lockModalAccount.name}</p>
-              <p className="text-[11px] text-[#5B6776]">{lockModalAccount.email}</p>
-            </div>
-          </div>
-          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#E8F5E9] text-[#006B2C]">
-            {lockModalAccount.role}
-          </span>
-        </div>
-
-        {(previewLoading || hasPreviewBody || (!banPreview && isOrgAccount)) && (
-          <div
-            className={`p-3 rounded-xl border text-xs leading-relaxed ${
-              banPreview?.canBan === false
-                ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
-            }`}
+          <button
+            type="button"
+            aria-label="Đóng"
+            disabled={isLocking}
+            onClick={() => setLockModalAccount(null)}
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/30 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 transition-colors"
           >
-            {previewLoading ? (
-              <span>
-                {isOrgAccount
-                  ? 'Đang kiểm tra báo cáo và lượt quyên góp liên quan...'
-                  : 'Đang kiểm tra tác động của thao tác khóa...'}
-              </span>
-            ) : banPreview ? (
-              <div className="space-y-1">
-                {previewMessage && <p className="font-semibold">{previewMessage}</p>}
-                {previewEffects.length > 0 && (
-                  <ul className="list-disc pl-4 space-y-0.5">
-                    {previewEffects.map((effect) => (
-                      <li key={effect}>{effect}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : (
-              <span>
-                Các báo cáo đang chờ liên quan đến tổ chức sẽ được đóng tự động và các lượt quyên góp chờ lấy sẽ chuyển sang trạng thái tạm giữ.
-              </span>
-            )}
-          </div>
-        )}
+            <span aria-hidden="true" className="material-symbols-outlined text-xl">close</span>
+          </button>
+        </div>
 
-        {/* Textarea Reason */}
-        <div>
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            <label className="font-semibold text-[#1F2A37]">
-              Lý do khóa <span className="text-[#DC2626]">*</span>
-            </label>
-            <span className="text-[11px] text-[#5B6776]">
-              {lockReason.length} / 300
+        {/* Scrollable Modal Body */}
+        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+          {/* Target Account Info Badge */}
+          <div className="p-3.5 bg-[#F6F9F4] rounded-xl border border-[#DDE5D9] flex items-center justify-between gap-3 text-sm">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-[#E9F0E5] text-[#1F2A37] flex items-center justify-center font-bold text-xs shrink-0">
+                {lockModalAccount.initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-sm text-[#1F2A37] truncate" title={lockModalAccount.name}>
+                  {lockModalAccount.name}
+                </p>
+                <p className="text-xs text-[#5B6776] truncate" title={lockModalAccount.email}>
+                  {lockModalAccount.email}
+                </p>
+              </div>
+            </div>
+            <span className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold shrink-0 ${roleMeta.badge}`}>
+              {roleMeta.label}
             </span>
           </div>
-          <textarea
-            rows="4"
-            maxLength={300}
-            value={lockReason}
-            onChange={(e) => {
-              setLockReason(e.target.value);
-              if (lockError) setLockError('');
-            }}
-            placeholder="Nhập lý do khóa tài khoản chi tiết..."
-            className={`w-full p-3 text-xs rounded-xl border outline-none transition-all ${
-              lockError
-                ? 'border-[#DC2626] bg-[#FFF5F5] focus:ring-2 focus:ring-[#DC2626]/20'
-                : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
-            }`}
-          />
-          {lockError && (
-            <p className="text-xs text-[#DC2626] mt-1 flex items-center gap-1 font-medium">
-              <span className="material-symbols-outlined text-sm">error</span>
-              <span>{lockError}</span>
-            </p>
+
+          {(previewLoading || hasPreviewBody || (!banPreview && isOrgAccount)) && (
+            <div
+              className={`p-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed ${
+                banPreview?.canBan === false
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                  : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+              }`}
+            >
+              {previewLoading ? (
+                <span>
+                  {isOrgAccount
+                    ? 'Đang kiểm tra báo cáo và lượt quyên góp liên quan...'
+                    : 'Đang kiểm tra tác động của thao tác khóa...'}
+                </span>
+              ) : banPreview ? (
+                <div className="space-y-1.5">
+                  {previewMessage && <p className="font-semibold">{previewMessage}</p>}
+                  {previewEffects.length > 0 && (
+                    <ul className="list-disc pl-4 space-y-0.5">
+                      {previewEffects.map((effect) => (
+                        <li key={effect}>{effect}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : (
+                <span>
+                  Các báo cáo đang chờ liên quan đến tổ chức sẽ được đóng tự động và các lượt quyên góp chờ lấy sẽ chuyển sang trạng thái tạm giữ.
+                </span>
+              )}
+            </div>
           )}
+
+          {/* Textarea Reason */}
+          <div>
+            <div className="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+              <label htmlFor={reasonId} className="font-semibold text-[#1F2A37]">
+                Lý do khóa <span className="text-[#B91C1C]">*</span>
+              </label>
+              <span className="text-xs text-[#5B6776] tabular-nums">
+                {lockReason.length} / 300
+              </span>
+            </div>
+            <textarea
+              ref={textareaRef}
+              id={reasonId}
+              rows="4"
+              maxLength={300}
+              value={lockReason}
+              aria-invalid={Boolean(lockError)}
+              aria-describedby={lockError ? errorId : undefined}
+              onChange={(e) => {
+                setLockReason(e.target.value);
+                if (lockError) setLockError('');
+              }}
+              placeholder="Nhập lý do khóa tài khoản chi tiết..."
+              className={`w-full p-3 text-base sm:text-sm rounded-xl border outline-none transition-all ${
+                lockError
+                  ? 'border-[#B91C1C] bg-[#FFF5F5] focus:ring-2 focus:ring-[#B91C1C]/20'
+                  : 'border-[#94A39B] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20'
+              }`}
+            />
+            {lockError && (
+              <p
+                id={errorId}
+                role="alert"
+                className="text-xs sm:text-sm text-[#B91C1C] mt-1.5 flex items-center gap-1 font-medium"
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-base">error</span>
+                <span>{lockError}</span>
+              </p>
+            )}
+          </div>
+
+          {/* Notice Footer */}
+          <div className="p-3 bg-[#FFF3E0] border border-[#FFE0B2] text-[#855300] rounded-xl text-xs flex items-center gap-2">
+            <span aria-hidden="true" className="material-symbols-outlined text-base text-[#B45309] shrink-0">
+              info
+            </span>
+            <span>
+              Thông tin này sẽ được lưu vào nhật ký kiểm toán hệ thống.
+            </span>
+          </div>
         </div>
 
-        {/* Notice Footer */}
-        <div className="p-3 bg-[#FFF3E0] border border-[#FFE0B2] text-[#855300] rounded-xl text-[11px] flex items-center gap-2">
-          <span className="material-symbols-outlined text-base text-[#FEA619] shrink-0">
-            info
-          </span>
-          <span>
-            Thông tin này sẽ được lưu vào nhật ký kiểm toán hệ thống.
-          </span>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-2.5 pt-2">
+        {/* Sticky Modal Footer Actions */}
+        <div className="px-5 py-4 sm:px-6 border-t border-[#DDE5D9] bg-[#FAFBF9] flex items-center justify-end gap-2.5 shrink-0">
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() => setLockModalAccount(null)}
             disabled={isLocking}
           >
@@ -916,7 +1320,7 @@ function LockAccountModal({
           <Button
             type="button"
             variant="danger"
-            size="sm"
+            size="md"
             loading={isLocking}
             onClick={() => {
               if (!previewLoading && banPreview?.canBan !== false) handleConfirmLock();
