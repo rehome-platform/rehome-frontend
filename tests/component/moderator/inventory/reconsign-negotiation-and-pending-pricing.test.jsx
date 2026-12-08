@@ -423,4 +423,34 @@ describe('W41 – W44: ReConsignNegotiationPage & EndOfTermPage pending-pricing 
     expect(screen.getByText('Áo sơ mi Owen')).toBeInTheDocument();
     expect(screen.queryByText('Áo len Zara')).not.toBeInTheDocument();
   });
+
+  it('EndOfTermPage renders pending-pricing and inventory action buttons without arrow symbols', async () => {
+    vi.spyOn(endTermService, 'list').mockResolvedValue({
+      items: [
+        { id: 'SKU-A', sku: 'SKU-A', name: 'Áo sơ mi Linen', status: 'WAREHOUSE', pricingEligible: true, reConsignStatus: 'AWAITING_PRICE' },
+      ],
+      totalElements: 1,
+      totalPages: 1,
+    });
+    vi.spyOn(endTermService, 'pendingPricing').mockResolvedValue([
+      { decisionId: 'dec-1', productId: 'SKU-1', productName: 'Áo khoác jean', reConsignStatus: 'COUNTER_OFFERED', previousAgreedPrice: 200000, memberCounterPrice: 180000 },
+      { decisionId: 'dec-2', productId: 'SKU-2', productName: 'Váy hoa nhí', reConsignStatus: 'AWAITING_PRICE', previousAgreedPrice: 250000 },
+      { decisionId: 'dec-3', productId: 'SKU-3', productName: 'Quần kaki be', reConsignStatus: 'PROPOSAL_SENT', previousAgreedPrice: 300000 },
+    ]);
+
+    render(
+      <Wrapper initialEntries={['/moderator/end-of-term']}>
+        <EndOfTermPage />
+      </Wrapper>,
+    );
+
+    const counterBtn = await screen.findByRole('link', { name: 'Phản hồi trả giá' });
+    const priceBtn = screen.getByRole('link', { name: 'Chốt giá mới' });
+    const trackBtn = screen.getByRole('link', { name: 'Theo dõi' });
+    const negotiateBtn = screen.getByRole('link', { name: 'Đàm phán giá' });
+
+    [counterBtn, priceBtn, trackBtn, negotiateBtn].forEach((el) => {
+      expect(el.textContent).not.toMatch(/[→←↗⬇]/);
+    });
+  });
 });
