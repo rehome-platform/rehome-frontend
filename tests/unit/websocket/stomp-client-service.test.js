@@ -250,4 +250,50 @@ describe('StompClientService', () => {
       expect(service.getStatus()).toBe('DISCONNECTED');
     });
   });
+
+  it('never registers a deprecated unload listener and cleans up via pagehide/pageshow', async () => {
+    const addListenerSpy = vi.spyOn(window, 'addEventListener');
+    const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
+
+    service = new StompClientService({
+      getWsUrl: () => 'wss://api.rehome.vn/ws',
+      getAccessToken: () => token,
+      webSocketFactory: (url) => new MockStompSocket(url),
+    });
+
+    const registeredEvents = addListenerSpy.mock.calls.map(([eventName]) => eventName);
+    expect(registeredEvents).not.toContain('unload');
+    expect(registeredEvents).toContain('pagehide');
+    expect(registeredEvents).toContain('pageshow');
+
+    service.connect();
+
+    await vi.waitFor(() => {
+      expect(service.getStatus()).toBe('CONNECTED');
+    });
+
+    // Page hide disconnects cleanly without relying on unload
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.waitFor(() => {
+      expect(service.getStatus()).toBe('DISCONNECTED');
+    });
+
+    // Restoring from bfcache (pageshow with persisted: true) reconnects
+    const pageShowEvent = new Event('pageshow');
+    Object.defineProperty(pageShowEvent, 'persisted', { value: true });
+    window.dispatchEvent(pageShowEvent);
+
+    await vi.waitFor(() => {
+      expect(MockStompSocket.instances.length).toBe(2);
+      expect(service.getStatus()).toBe('CONNECTED');
+    });
+
+    service.destroy();
+    const removedEvents = removeListenerSpy.mock.calls.map(([eventName]) => eventName);
+    expect(removedEvents).toContain('pagehide');
+    expect(removedEvents).toContain('pageshow');
+
+    addListenerSpy.mockRestore();
+    removeListenerSpy.mockRestore();
+  });
 });

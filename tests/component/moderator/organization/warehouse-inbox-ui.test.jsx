@@ -653,4 +653,47 @@ describe('WarehouseInboxPage Crash Resistance & Design Tokens', () => {
     expect(chatHeader.className).toContain('shrink-0');
     expect(composerForm.className).toContain('shrink-0');
   });
+
+  it('balances 3-column responsive widths for conversation list, chat area, and member info panel', async () => {
+    vi.mocked(warehouseInboxService.getConversations).mockResolvedValueOnce({
+      data: [
+        {
+          id: 'conv-layout-1',
+          memberName: 'Nguyễn Văn An',
+          phone: '0900000011',
+          consignCount: 25,
+          shippingCount: 1,
+          returnCount: 1,
+          status: 'UNANSWERED',
+          lastMessage: { content: 'Xin chào', createdAt: '2026-12-08T05:40:00Z' },
+        },
+      ],
+      total: 1,
+    });
+    vi.mocked(warehouseInboxService.getMessages).mockResolvedValueOnce({
+      data: [
+        { id: 'm1', sender: 'member', content: 'Đơn của mình đổi địa chỉ được không ạ?', createdAt: '2026-12-08T05:39:00Z' },
+      ],
+      total: 1,
+    });
+
+    render(
+      <MemoryRouter>
+        <WarehouseInboxPage />
+      </MemoryRouter>
+    );
+
+    const convCol = await screen.findByTestId('inbox-conversations-col');
+    const chatCol = screen.getByTestId('inbox-chat-col');
+    const memberInfoCol = screen.getByTestId('inbox-member-info-col');
+
+    expect(screen.getByRole('heading', { name: 'Hộp thư điểm ký gửi' })).toBeInTheDocument();
+    expect(convCol.className).toContain('xl:w-[clamp(236px,21%,272px)]');
+    expect(chatCol.className).toContain('flex-1');
+    expect(chatCol.className).toContain('min-w-0');
+    expect(memberInfoCol.className).toContain('lg:w-[264px]');
+    expect(memberInfoCol.className).toContain('xl:w-[clamp(272px,25.5%,324px)]');
+    expect(memberInfoCol.className).toContain('lg:border-l');
+    expect(screen.getByText('25 form')).toBeInTheDocument();
+  });
 });

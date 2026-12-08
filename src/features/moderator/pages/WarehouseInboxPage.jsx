@@ -529,10 +529,10 @@ export default function WarehouseInboxPage() {
   };
 
   return (
-    <ModeratorLayout>
-      <div className="space-y-6">
+    <ModeratorLayout fullWidth>
+      <div className="space-y-4 lg:space-y-5">
         {/* Header MC-01 / MC-02 */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral pb-3">
           <div>
             <h1 className="text-2xl font-bold font-heading text-text">
               Hộp thư điểm ký gửi
@@ -546,13 +546,16 @@ export default function WarehouseInboxPage() {
           className="bg-surface border border-neutral rounded-2xl shadow-sm flex flex-col lg:flex-row min-h-[540px] lg:h-[calc(100vh-13rem)] overflow-hidden"
         >
           {/* CỘT 1: DANH SÁCH HỘI THOẠI */}
-          <div className="w-full lg:w-[260px] xl:w-[300px] border-b lg:border-b-0 lg:border-r border-neutral flex flex-col shrink-0 min-w-0 min-h-0 max-h-[240px] lg:max-h-none">
+          <div
+            data-testid="inbox-conversations-col"
+            className="w-full lg:w-[228px] xl:w-[clamp(236px,21%,272px)] border-b lg:border-b-0 lg:border-r border-neutral flex flex-col shrink-0 min-w-0 min-h-0 max-h-[240px] lg:max-h-none"
+          >
             {/* Tabs: Thứ tự Tất cả -> Đã xong -> Chưa trả lời */}
             <div className="flex overflow-x-auto border-b border-neutral text-xs font-semibold bg-background shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('ALL')}
-                className={`py-2.5 px-3.5 transition-all whitespace-nowrap ${
+                className={`py-2.5 px-2.5 xl:px-3 transition-all whitespace-nowrap ${
                   activeTab === 'ALL'
                     ? 'border-b-2 border-primary text-primary font-bold bg-surface'
                     : 'text-textSecondary hover:text-text'
@@ -563,7 +566,7 @@ export default function WarehouseInboxPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('DONE')}
-                className={`py-2.5 px-3.5 transition-all whitespace-nowrap ${
+                className={`py-2.5 px-2.5 xl:px-3 transition-all whitespace-nowrap ${
                   activeTab === 'DONE'
                     ? 'border-b-2 border-primary text-primary font-bold bg-surface'
                     : 'text-textSecondary hover:text-text'
@@ -574,7 +577,7 @@ export default function WarehouseInboxPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('UNANSWERED')}
-                className={`py-2.5 px-3.5 transition-all whitespace-nowrap ${
+                className={`py-2.5 px-2.5 xl:px-3 transition-all whitespace-nowrap ${
                   activeTab === 'UNANSWERED'
                     ? 'border-b-2 border-primary text-primary font-bold bg-surface'
                     : 'text-textSecondary hover:text-text'
@@ -672,14 +675,17 @@ export default function WarehouseInboxPage() {
 
           {/* CỘT 2: KHU VỰC CHAT HOẶC PLACEHOLDER (MC-01 vs MC-02) */}
           {selectedConv ? (
-            <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+            <div
+              data-testid="inbox-chat-col"
+              className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
+            >
               {/* Header phòng chat MC-02 */}
               <div
                 data-testid="inbox-chat-header"
                 className="h-14 border-b border-neutral px-4 flex items-center justify-between gap-3 shrink-0 bg-surface"
               >
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-text truncate block">
+                  <span className="text-sm font-bold text-text truncate block">
                     {selectedConv?.memberName || selectedConv?.counterpart?.displayName || 'Member'}
                   </span>
                 </div>
@@ -782,7 +788,7 @@ export default function WarehouseInboxPage() {
                         className={`flex flex-col ${isMod ? 'items-end' : 'items-start'}`}
                       >
                         <div
-                          className={`max-w-[70%] p-3 rounded-xl text-xs leading-relaxed space-y-2 ${
+                          className={`max-w-[85%] sm:max-w-[80%] xl:max-w-[78%] px-3.5 py-2.5 rounded-xl text-xs leading-relaxed break-words space-y-2 ${
                             isMod
                               ? 'bg-primary text-white border border-primary shadow-sm'
                               : 'bg-surface text-text border border-neutral shadow-sm'
@@ -942,47 +948,50 @@ export default function WarehouseInboxPage() {
             </div>
           )}
 
-          {/* CỘT 3 (264px): THÔNG TIN MEMBER & SKU LIÊN QUAN (MC-02) */}
+          {/* CỘT 3: THÔNG TIN MEMBER & SKU LIÊN QUAN (MC-02) */}
           {selectedConv && showMemberInfo && (
-            <div className="w-full xl:w-[264px] border-t xl:border-t-0 xl:border-l border-neutral p-4 text-xs space-y-4 shrink-0 bg-surface min-w-0 min-h-0 overflow-y-auto">
+            <aside
+              data-testid="inbox-member-info-col"
+              className="w-full lg:w-[264px] xl:w-[clamp(272px,25.5%,324px)] border-t lg:border-t-0 lg:border-l border-neutral p-4 text-xs space-y-4 shrink-0 bg-surface min-w-0 min-h-0 overflow-y-auto"
+            >
               <div>
-                <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider mb-2">
+                <div className="text-[11px] uppercase font-bold text-textSecondary tracking-wider mb-2.5">
                   Thông tin Member
                 </div>
-                <div className="space-y-1.5 divide-y divide-neutral">
-                  <div className="flex justify-between gap-2 py-1">
+                <div className="divide-y divide-neutral">
+                  <div className="flex items-baseline justify-between gap-3 py-2">
                     <span className="text-textSecondary shrink-0">Họ tên</span>
-                    <span className="font-bold text-text text-right truncate">
+                    <span className="font-bold text-text text-right min-w-0 truncate">
                       {selectedConv?.memberName || selectedConv?.counterpart?.displayName || '—'}
                     </span>
                   </div>
-                  <div className="flex justify-between gap-2 py-1">
+                  <div className="flex items-baseline justify-between gap-3 py-2">
                     <span className="text-textSecondary shrink-0">Số điện thoại</span>
-                    <span className="font-bold text-text text-right">
+                    <span className="font-bold text-text text-right whitespace-nowrap tabular-nums">
                       {selectedConv?.phone || selectedConv?.counterpart?.phone || '—'}
                     </span>
                   </div>
-                  <div className="flex justify-between gap-2 py-1">
-                    <span className="text-textSecondary shrink-0">Form ký gửi đang hoạt động</span>
-                    <span className="font-bold text-primary text-right whitespace-nowrap">
+                  <div className="flex items-baseline justify-between gap-3 py-2">
+                    <span className="text-textSecondary min-w-0 leading-snug">Form ký gửi đang hoạt động</span>
+                    <span className="font-bold text-primary text-right shrink-0 whitespace-nowrap tabular-nums">
                       {formatCountDisplay(
                         selectedConv?.consignCount ?? selectedConv?.counterpart?.consignCount,
                         'form'
                       )}
                     </span>
                   </div>
-                  <div className="flex justify-between gap-2 py-1">
-                    <span className="text-textSecondary shrink-0">Đơn đang giao</span>
-                    <span className="font-bold text-text text-right whitespace-nowrap">
+                  <div className="flex items-baseline justify-between gap-3 py-2">
+                    <span className="text-textSecondary min-w-0 leading-snug">Đơn đang giao</span>
+                    <span className="font-bold text-text text-right shrink-0 whitespace-nowrap tabular-nums">
                       {formatCountDisplay(
                         selectedConv?.shippingCount ?? selectedConv?.counterpart?.shippingCount,
                         'đơn'
                       )}
                     </span>
                   </div>
-                  <div className="flex justify-between gap-2 py-1">
-                    <span className="text-textSecondary shrink-0">Yêu cầu trả hàng</span>
-                    <span className="font-bold text-error text-right whitespace-nowrap">
+                  <div className="flex items-baseline justify-between gap-3 py-2">
+                    <span className="text-textSecondary min-w-0 leading-snug">Yêu cầu trả hàng</span>
+                    <span className="font-bold text-error text-right shrink-0 whitespace-nowrap tabular-nums">
                       {formatCountDisplay(
                         selectedConv?.returnCount ?? selectedConv?.counterpart?.returnCount,
                         'yêu cầu'
@@ -994,7 +1003,7 @@ export default function WarehouseInboxPage() {
 
               {selectedConv?.mentionedItem && (
                 <div className="border-t border-neutral pt-3">
-                  <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider mb-2">
+                  <div className="text-[11px] uppercase font-bold text-textSecondary tracking-wider mb-2">
                     Hàng đang nhắc tới
                   </div>
                   <div className="border border-neutral p-2.5 rounded-xl flex items-center gap-2.5 bg-background">
@@ -1025,7 +1034,7 @@ export default function WarehouseInboxPage() {
                   </button>
                 </div>
               )}
-            </div>
+            </aside>
           )}
         </div>
       </div>
