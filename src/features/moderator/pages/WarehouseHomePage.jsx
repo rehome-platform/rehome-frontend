@@ -236,7 +236,7 @@ export default function WarehouseHomePage() {
       )}
       {firstError && <ResourceState resource={firstError} empty={false} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <Stat label="Việc chờ xử lý" value={pending} icon="pending_actions" tone="info" to="/moderator/queue" />
         <Stat label={`Quá hạn ${OVERDUE_THRESHOLD_HOURS}h`} value={overdue} icon="schedule" tone="alert" to="/moderator/queue?overdue=1" />
         <Stat label="Đơn chờ đóng gói" value={packingCount} icon="package_2" tone="warning" to="/moderator/packing" />

@@ -193,20 +193,20 @@ export function ReturnOutcomeDialog({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral pb-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="text-sm font-bold text-[#191C19]">
+              <div className="text-sm font-bold text-[#1F2A37]">
                 {getReturnPrimaryLabel(selectedItem)} · Quyết định xử lý món hàng
               </div>
               {isTermExpired && (
-                <span className="text-[10px] font-extrabold px-2.5 py-0.5 bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89] rounded-full uppercase">
+                <span className="text-xs font-extrabold px-2.5 py-0.5 bg-[#FFFAEB] text-[#B54708] border border-[#FEDF89] rounded-full uppercase">
                   Đã hết kỳ
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-textSecondary mt-0.5">
+            <p className="text-xs text-textSecondary mt-0.5">
               Người mua đã được hoàn tiền. Xác nhận phương án xử lý món hàng bên dưới.
             </p>
           </div>
-          <span className="text-[10px] font-extrabold px-3 py-1 bg-[#E8F5E9] text-[#006B2C] border border-[#A5D6A7] rounded-full tracking-wide uppercase self-start sm:self-auto">
+          <span className="text-xs font-extrabold px-3 py-1 bg-[#E8F5E9] text-[#006B2C] border border-[#A5D6A7] rounded-full tracking-wide uppercase self-start sm:self-auto">
             ĐÃ HOÀN TIỀN NGƯỜI MUA
           </span>
         </div>
@@ -215,9 +215,9 @@ export function ReturnOutcomeDialog({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Cột trái (7 cols): phương án xử lý món hàng trả hợp lệ (chỉ Đăng bán lại / Chuyển xử lý cuối kỳ và Hàng xuống cấp) */}
           <div className="lg:col-span-7 space-y-3">
-            <div className="font-bold text-sm text-[#191C19] flex items-center justify-between">
+            <div className="font-bold text-sm text-[#1F2A37] flex items-center justify-between">
               <span>Món hàng này xử lý thế nào</span>
-              <span className="text-[11px] font-semibold text-textSecondary">Bước 2 / 2</span>
+              <span className="text-xs font-semibold text-textSecondary">Bước 2 / 2</span>
             </div>
 
             {[
@@ -268,12 +268,12 @@ export function ReturnOutcomeDialog({
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`font-bold text-sm ${opt.titleClass}`}>{opt.title}</span>
                           {opt.key === 'RELIST' && isTermExpired && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF0C7] text-[#B54708] border border-[#FEDF89]">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#FEF0C7] text-[#B54708] border border-[#FEDF89]">
                               Hết hạn ký gửi
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-textSecondary mt-0.5 leading-relaxed">{opt.desc}</p>
+                        <p className="text-xs text-textSecondary mt-0.5 leading-relaxed">{opt.desc}</p>
                       </div>
                     </div>
                   </button>
@@ -298,7 +298,7 @@ export function ReturnOutcomeDialog({
                                 aria-label={`Xóa ảnh xuống cấp ${idx + 1}`}
                                 disabled={submitting || uploadingPhotos}
                                 onClick={() => handleRemoveDegradedPhoto(idx)}
-                                className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/75 text-white text-[10px] font-bold flex items-center justify-center hover:bg-[#D92D20]"
+                                className="absolute top-0.5 right-0.5 w-7 h-7 rounded-full bg-black/75 text-white text-xs font-bold flex items-center justify-center hover:bg-[#D92D20] focus:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors"
                               >
                                 ×
                               </button>
@@ -352,7 +352,7 @@ export function ReturnOutcomeDialog({
                           disabled={submitting}
                           onChange={(e) => setDegradedNote(e.target.value)}
                           placeholder="Ví dụ: Phát hiện vết rách ở đường may, sờn vải hoặc hỏng khóa kéo sau khi kiểm tra lại..."
-                          className="w-full p-2.5 rounded-xl border border-[#FECDCA] bg-white text-xs text-[#191C19] focus:outline-none focus:border-[#B42318]"
+                          className="w-full p-2.5 rounded-xl border border-[#FECDCA] bg-white text-base sm:text-xs text-[#191C19] focus:outline-none focus:border-[#B42318] focus:ring-2 focus:ring-[#B42318]/20"
                         />
                       </div>
                     </div>
@@ -378,27 +378,27 @@ export function ReturnOutcomeDialog({
                     showHoverBadge={false}
                   />
                 ) : (
-                  <div className="w-12 h-14 rounded-lg border border-dashed border-neutral bg-background flex items-center justify-center text-[9px] text-textSecondary shrink-0">
+                  <div className="w-12 h-14 rounded-lg border border-dashed border-neutral bg-background flex items-center justify-center text-xs text-textSecondary shrink-0">
                     Ảnh
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-[#191C19]">{itemSku}</div>
-                  <div className="text-[11px] text-textSecondary truncate">{itemName}</div>
+                  <div className="text-xs font-bold font-mono text-[#1F2A37]">{itemSku}</div>
+                  <div className="text-xs text-textSecondary truncate">{itemName}</div>
                 </div>
               </div>
-              <div className="p-3 space-y-1.5 text-[11px]">
+              <div className="p-3 space-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-textSecondary">Kết luận kiểm tra:</span>
                   <span className="font-bold text-primary">Hợp lệ</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-textSecondary">Người ký gửi:</span>
-                  <span className="font-semibold text-[#191C19]">{consignorCode}</span>
+                  <span className="font-semibold text-[#1F2A37]">{consignorCode}</span>
                 </div>
                 <div className="flex justify-between items-center gap-2">
                   <span className="text-textSecondary">Kỳ ký gửi:</span>
-                  <span className="font-bold text-[#191C19] text-right">
+                  <span className="font-bold text-[#1F2A37] text-right">
                     {isTermExpired
                       ? 'Đã hết kỳ'
                       : currentTerm != null
@@ -460,28 +460,28 @@ export function ReturnOutcomeDialog({
 
             {selectedOutcome === 'DEGRADED' && (
               <div className="border-2 border-[#B42318] rounded-xl p-3.5 bg-[#FEF3F2]/50 space-y-2.5">
-                <div className="text-[10px] uppercase font-bold text-[#B42318] tracking-wider">
+                <div className="text-xs uppercase font-bold text-[#B42318] tracking-wider">
                   NẾU CHUYỂN HÀNG XUỐNG CẤP
                 </div>
                 <div className="grid grid-cols-1 gap-2">
                   <div className="p-2.5 rounded-lg border border-[#006B2C] bg-[#E8F5E9]/70 space-y-0.5">
-                    <span className="text-[10px] uppercase font-bold text-[#006B2C]">Phương án 1 · Đền 100%</span>
-                    <p className="text-sm font-extrabold text-[#006B2C]">
+                    <span className="text-xs uppercase font-bold text-[#006B2C]">Phương án 1 · Đền 100%</span>
+                    <p className="text-sm font-extrabold text-[#006B2C] tabular-nums">
                       {fullCompensation != null ? formatCurrencyVND(fullCompensation) : 'Tính theo biên nhận'}
                     </p>
-                    <p className="text-[10px] text-[#5f5f5f]">Không lấy lại đồ. Món thuộc ReHome.</p>
+                    <p className="text-xs text-[#5B6776]">Không lấy lại đồ. Món thuộc ReHome.</p>
                   </div>
                   <div className="p-2.5 rounded-lg border border-[#B54708] bg-[#FFFAEB] space-y-0.5">
-                    <span className="text-[10px] uppercase font-bold text-[#B54708]">
+                    <span className="text-xs uppercase font-bold text-[#B54708]">
                       Phương án 2 · Đền một phần{degradedRatePercent != null ? ` (${degradedRatePercent}%)` : ''} + Nhận lại
                     </span>
-                    <p className="text-sm font-extrabold text-[#B54708]">
+                    <p className="text-sm font-extrabold text-[#B54708] tabular-nums">
                       {halfCompensation != null ? formatCurrencyVND(halfCompensation) : 'Theo tỷ lệ trên biên nhận'}
                     </p>
-                    <p className="text-[10px] text-[#5B6776]">Member nhận tiền đền theo biên nhận và đến quầy lấy đồ.</p>
+                    <p className="text-xs text-[#5B6776]">Member nhận tiền đền theo biên nhận và đến quầy lấy đồ.</p>
                   </div>
                 </div>
-                <p className="text-[10px] text-[#5B6776] leading-relaxed">{DEGRADED_DECISION_POLICY}</p>
+                <p className="text-xs text-[#5B6776] leading-relaxed">{DEGRADED_DECISION_POLICY}</p>
               </div>
             )}
 
@@ -489,7 +489,7 @@ export function ReturnOutcomeDialog({
         </div>
 
         {/* Action Footer */}
-        <div className="pt-3 border-t border-neutral flex items-center justify-end gap-2.5">
+        <div className="pt-3 border-t border-neutral flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
           <Button
             type="button"
             variant="outline"
@@ -564,13 +564,13 @@ export function DegradedCaseModal({
       onClose={onClose}
       title="Hàng xuống cấp, đề xuất đền cho người ký gửi"
     >
-      <div className="space-y-4 text-xs font-sans max-h-[82vh] overflow-y-auto pr-1">
+      <div className="space-y-4 text-xs font-sans">
         {/* Banner lưu ý trách nhiệm */}
-        <div className="p-3 bg-[#f4f4f4] border-2 border-[#2b2b2b] rounded-xl text-text leading-relaxed">
-          <div className="text-[10px] uppercase font-bold text-[#6b6b6b] mb-1">
+        <div className="p-3.5 bg-[#F6F9F4] border-2 border-[#006B2C] rounded-xl text-[#1F2A37] leading-relaxed">
+          <div className="text-[11px] uppercase font-bold text-[#006B2C] mb-1">
             Không phạt người ký gửi
           </div>
-          <p className="text-xs text-[#3a3a3a]">
+          <p className="text-xs text-[#1F2A37]">
             Không phải lỗi người mua, cũng không phải lỗi người ký gửi. Điểm ký gửi sắp xếp vận chuyển nên điểm ký gửi đền. Món hàng bị hư hỏng trong quá trình vận chuyển trả về.
           </p>
         </div>
@@ -600,8 +600,8 @@ export function DegradedCaseModal({
           <span className="font-bold uppercase tracking-wider text-[10px] text-[#5f5f5f]">
             1. Đối chiếu ảnh lúc xuất điểm ký gửi vs ảnh hàng về hư hỏng
           </span>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-2.5 rounded-xl border border-neutral bg-[#fafafa] space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-2.5 rounded-xl border border-neutral bg-[#F6F9F4] space-y-1.5">
               <span className="text-[10px] font-bold text-[#5f5f5f]">Ảnh lúc xuất điểm ký gửi / ban đầu</span>
               {stockPhotos.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
@@ -628,7 +628,7 @@ export function DegradedCaseModal({
                   ))}
                 </div>
               ) : (
-                <p className="text-[11px] text-[#717971] italic">Chưa có ảnh xuất điểm ký gửi lưu trữ</p>
+                <p className="text-xs text-[#5B6776] italic">Chưa có ảnh xuất điểm ký gửi lưu trữ</p>
               )}
             </div>
 
@@ -715,39 +715,39 @@ export function DegradedCaseModal({
             rows={3}
             value={degradedNotes}
             onChange={(e) => setDegradedNotes(e.target.value)}
-            className="w-full p-2.5 rounded-xl border border-neutral text-xs text-[#191C19] bg-white focus:outline-none focus:border-[#006B2C]"
+            className="w-full p-2.5 rounded-xl border border-[#76857D] text-base sm:text-xs text-[#1F2A37] bg-white focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/20"
             placeholder="Thùng móp nặng, khoá kéo gãy và có vết rách ở thân sau. Hỏng phát sinh trong khâu vận chuyển..."
           />
         </div>
 
         {/* Bảng tính mức đền */}
-        <div className="border border-neutral rounded-xl p-3.5 space-y-2.5 bg-[#fafafa]">
-          <span className="text-[10px] uppercase font-bold text-[#6b6b6b]">2. Mức đền cho người ký gửi</span>
-          <p>Mức đền được backend tính từ giá và hoa hồng của đơn hàng, lưu tại thời điểm mở ca.</p>
+        <div className="border border-neutral rounded-xl p-3.5 space-y-2.5 bg-[#F6F9F4]">
+          <span className="text-xs uppercase font-bold text-[#5B6776]">2. Mức đền cho người ký gửi</span>
+          <p className="text-xs text-[#1F2A37]">Mức đền được backend tính từ giá và hoa hồng của đơn hàng, lưu tại thời điểm mở ca.</p>
 
           {/* 2 Lựa chọn Member sẽ thấy */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="p-3 rounded-xl border border-[#006B2C] bg-[#E8F5E9]/60 space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#006B2C]">Phương án 1 · Đền 100%</span>
-              <p className="text-base font-extrabold text-[#006B2C]">{showAmount(fullCompensation)}</p>
-              <p className="text-[10px] text-[#5f5f5f] leading-tight">
+              <span className="text-xs uppercase font-bold text-[#006B2C]">Phương án 1 · Đền 100%</span>
+              <p className="text-base font-extrabold text-[#006B2C] tabular-nums">{showAmount(fullCompensation)}</p>
+              <p className="text-xs text-[#5B6776] leading-snug">
                 Không lấy lại đồ. Hàng thành tài sản nền tảng.
               </p>
             </div>
             <div className="p-3 rounded-xl border border-[#B54708] bg-[#FFFAEB] space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#B54708]">Phương án 2 · Đền một phần + Nhận lại</span>
-              <p className="text-base font-extrabold text-[#B54708]">{showAmount(halfCompensation)}</p>
-              <p className="text-[10px] text-[#5B6776] leading-tight">
+              <span className="text-xs uppercase font-bold text-[#B54708]">Phương án 2 · Đền một phần + Nhận lại</span>
+              <p className="text-base font-extrabold text-[#B54708] tabular-nums">{showAmount(halfCompensation)}</p>
+              <p className="text-xs text-[#5B6776] leading-snug">
                 Member nhận tiền đền theo tỷ lệ trên biên nhận và đến quầy tiếp nhận lấy đồ.
               </p>
             </div>
           </div>
-          <p className="text-[10px] text-[#5B6776]">
+          <p className="text-xs text-[#5B6776]">
             {DEGRADED_DECISION_POLICY}
           </p>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-neutral">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-neutral">
           <Button variant="outline" size="sm" className="rounded-xl border-neutral" disabled={degradedSubmitting} onClick={onClose}>
             Hủy
           </Button>
@@ -847,7 +847,7 @@ export function ReturnRejectDialog({ isRejectModalOpen, setIsRejectModalOpen, re
             className="w-full p-2.5 border border-neutral rounded-xl text-text bg-surface focus:outline-none focus:border-error"
           />
         </div>
-        <div className="flex justify-end gap-2 pt-2 border-t border-neutral">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-neutral">
           <Button size="sm" variant="outline" disabled={rejectingReturn} className="rounded-xl border-neutral" onClick={handleClose}>
             Hủy
           </Button>
@@ -881,7 +881,7 @@ export function ReturnMarkLostDialog({ markLostTarget, onClose, onConfirm, submi
         <p className="text-textSecondary leading-relaxed">
           Hệ thống sẽ hoàn tiền cho người mua và tạo khiếu nại bảo hiểm với đơn vị giao vận.
         </p>
-        <div className="flex justify-end gap-2 pt-2 border-t border-neutral">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-neutral">
           <Button
             size="sm"
             variant="outline"
