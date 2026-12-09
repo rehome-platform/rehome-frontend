@@ -173,7 +173,7 @@ export default function AdminModeratorsView({ onLogAction }) {
     }
 
     if (!formData.warehouseId) {
-      errors.warehouseId = 'Vui lòng chọn địa điểm ký gửi trực thuộc';
+      errors.warehouseId = 'Vui lòng chọn điểm ký gửi trực thuộc';
     }
 
     if (Object.keys(errors).length > 0) {
@@ -281,7 +281,7 @@ export default function AdminModeratorsView({ onLogAction }) {
 
       const targetWarehouse = warehouses.find((w) => w.id === selectedNewWarehouseId);
       const targetWarehouseName = formatWarehouseDisplayName(targetWarehouse?.name);
-      showNotification(`Đã điều chuyển ${changeWarehouseTarget.fullName || changeWarehouseTarget.name} sang địa điểm ký gửi ${targetWarehouseName || ''}`);
+      showNotification(`Đã điều chuyển ${changeWarehouseTarget.fullName || changeWarehouseTarget.name} sang điểm ký gửi ${targetWarehouseName || ''}`);
       setChangeWarehouseTarget(null);
       setSelectedNewWarehouseId('');
 
@@ -356,7 +356,7 @@ export default function AdminModeratorsView({ onLogAction }) {
             onChange={(e) => setWarehouseFilter(e.target.value)}
             className="px-3 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-white text-[#5B6776] font-medium outline-none hover:border-[#006B2C]/50 transition-colors"
           >
-            <option value="ALL">Địa điểm ký gửi: Tất cả</option>
+            <option value="ALL">Điểm ký gửi: Tất cả</option>
             {warehouses.map((w) => (
               <option key={w.id} value={w.id}>
                 {formatWarehouseDisplayName(w.name)}
@@ -627,7 +627,7 @@ export default function AdminModeratorsView({ onLogAction }) {
         );
       })()}
 
-      {/* Modal Chuyển địa điểm ký gửi công tác */}
+      {/* Modal Chuyển điểm ký gửi công tác */}
       <Modal
         isOpen={Boolean(changeWarehouseTarget)}
         onClose={() => { if (!isSubmitting) setChangeWarehouseTarget(null); }}
@@ -638,13 +638,13 @@ export default function AdminModeratorsView({ onLogAction }) {
         {changeWarehouseTarget && (
           <div className="space-y-4">
             <p className="text-xs text-[#5B6776]">
-              Điều chuyển nhân sự <strong className="text-[#1F2A37]">{changeWarehouseTarget.fullName || changeWarehouseTarget.name}</strong> sang địa điểm ký gửi mới.
+              Điều chuyển nhân sự <strong className="text-[#1F2A37]">{changeWarehouseTarget.fullName || changeWarehouseTarget.name}</strong> sang điểm ký gửi mới.
             </p>
 
             <form onSubmit={handleChangeWarehouseSubmit} className="space-y-4">
               <div>
                 <label htmlFor="mod-change-warehouse-select" className="block text-xs font-semibold text-[#1F2A37] mb-1">
-                  Chọn địa điểm ký gửi mới <span className="text-[#D92D20]">*</span>
+                  Chọn điểm ký gửi mới <span className="text-[#D92D20]">*</span>
                 </label>
                 <select
                   id="mod-change-warehouse-select"
@@ -796,7 +796,7 @@ export default function AdminModeratorsView({ onLogAction }) {
               {/* Điểm ký gửi phụ trách */}
               <div>
                 <label htmlFor="mod-create-warehouse" className="block text-xs font-semibold text-[#1F2A37] mb-1">
-                  Địa điểm ký gửi phụ trách <span className="text-[#D92D20]">*</span>
+                  Điểm ký gửi phụ trách <span className="text-[#D92D20]">*</span>
                 </label>
                 <select
                   id="mod-create-warehouse"
@@ -812,7 +812,7 @@ export default function AdminModeratorsView({ onLogAction }) {
                       : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C]'
                   }`}
                 >
-                  <option value="">-- Chọn địa điểm ký gửi --</option>
+                  <option value="">-- Chọn điểm ký gửi --</option>
                   {warehouses.map((w) => (
                     <option key={w.id} value={w.id}>
                       {formatWarehouseDisplayName(w.name)} - {w.address}

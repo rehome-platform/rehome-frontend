@@ -68,8 +68,8 @@ export function PackingRecipientPanel({ order, scanLogs }) {
   return (
     <div className="space-y-5">
       {/* Người nhận hàng */}
-      <div className="rounded-2xl border border-[#8a8a8a] bg-white p-5 shadow-sm space-y-2 text-xs">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-[#717971]">Người nhận hàng</p>
+      <div className="rounded-2xl border border-neutral bg-white p-5 shadow-sm space-y-2 text-xs">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Người nhận hàng</p>
         <p className="text-sm font-bold text-[#191C19]">{recipientName}</p>
         <p className="text-[#5B6776]">{recipientPhone}</p>
         <p className="text-[#5B6776] leading-relaxed">
@@ -77,7 +77,7 @@ export function PackingRecipientPanel({ order, scanLogs }) {
         </p>
         {order.buyerNote && (
           <div className="pt-2 border-t border-[#E2E8E0]">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#717971]">Ghi chú đóng gói của người mua</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Ghi chú đóng gói của người mua</p>
             <p className="text-xs text-[#191C19] mt-0.5">{order.buyerNote}</p>
             <p className="text-[10px] font-semibold text-[#BA1A1A] mt-1">Đơn này không huỷ được nữa</p>
           </div>
@@ -85,13 +85,13 @@ export function PackingRecipientPanel({ order, scanLogs }) {
       </div>
 
       {/* Thanh toán & Vận chuyển */}
-      <div className="rounded-2xl border border-[#8a8a8a] bg-white p-5 shadow-sm space-y-3 text-xs">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-[#717971]">Thanh toán</p>
-        <div className="flex justify-between text-[#5f5f5f]">
+      <div className="rounded-2xl border border-neutral bg-white p-5 shadow-sm space-y-3 text-xs">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Thanh toán</p>
+        <div className="flex justify-between text-textSecondary">
           <span>Tiền hàng</span>
           <span className="font-semibold text-[#191C19]">{subtotalStr}</span>
         </div>
-        <div className="flex justify-between text-[#5f5f5f]">
+        <div className="flex justify-between text-textSecondary">
           <span>Phí vận chuyển</span>
           <span className="font-semibold text-[#191C19]">{shippingFeeStr}</span>
         </div>
@@ -108,13 +108,13 @@ export function PackingRecipientPanel({ order, scanLogs }) {
         {(order.autoCompleteDeadline || order.returnDeadline) && (
           <div className="pt-2 border-t border-[#E2E8E0] space-y-1 text-[11px]">
             {order.autoCompleteDeadline && (
-              <div className="flex justify-between gap-2 text-[#5f5f5f]">
+              <div className="flex justify-between gap-2 text-textSecondary">
                 <span>Hạn tự động hoàn tất:</span>
                 <span className="font-semibold text-[#191C19]">{formatDeadlineWithCountdown(order.autoCompleteDeadline)}</span>
               </div>
             )}
             {order.returnDeadline && (
-              <div className="flex justify-between gap-2 text-[#5f5f5f]">
+              <div className="flex justify-between gap-2 text-textSecondary">
                 <span>Hạn yêu cầu trả hàng:</span>
                 <span className="font-semibold text-[#191C19]">{formatDeadlineWithCountdown(order.returnDeadline)}</span>
               </div>
@@ -123,16 +123,16 @@ export function PackingRecipientPanel({ order, scanLogs }) {
         )}
 
         <div className="pt-3 border-t border-[#E2E8E0] flex justify-between items-center">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#717971]">Đơn vị vận chuyển</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Đơn vị vận chuyển</span>
           <span className="font-bold text-[#006B2C]">GHN Express</span>
         </div>
       </div>
 
       {/* Nhật ký nhập mã SKU (DG-03) */}
-      <div className="rounded-2xl border border-[#8a8a8a] bg-white p-5 shadow-sm space-y-3">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-[#717971]">Nhật ký nhập mã</p>
+      <div className="rounded-2xl border border-neutral bg-white p-5 shadow-sm space-y-3">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Nhật ký nhập mã</p>
         {scanLogs.length === 0 ? (
-          <p className="text-xs text-[#717971]">Chưa có lượt quét nào.</p>
+          <p className="text-xs text-textSecondary">Chưa có lượt quét nào.</p>
         ) : (
           <div className="divide-y divide-[#E2E8E0] text-xs">
             {scanLogs.map((log, i) => (
@@ -170,20 +170,20 @@ export function PackingShipmentPanel({ order, onOpenPrintModal }) {
       </div>
 
       <div className="p-4 rounded-xl border border-[#2b2b2b] bg-[#f9faf9] space-y-2">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-[#717971]">Mã vận đơn GHN</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-textSecondary">Mã vận đơn GHN</p>
         <p className="text-2xl font-mono font-extrabold text-[#191C19] tracking-wider">
           {order?.ghnTrackingCode || 'Chưa có thông tin'}
         </p>
-        <div className="flex justify-between text-xs text-[#5f5f5f] pt-1 border-t border-[#e0e0e0]">
+        <div className="flex justify-between text-xs text-textSecondary pt-1 border-t border-[#e0e0e0]">
           <span>Dự kiến lấy hàng:</span>
           <span className="font-semibold text-[#191C19]">Chưa có thông tin</span>
         </div>
-        <div className="flex justify-between text-xs text-[#5f5f5f]">
+        <div className="flex justify-between text-xs text-textSecondary">
           <span>Dự kiến giao:</span>
           <span className="font-semibold text-[#191C19]">{warehouseDateTime(order?.expectedDeliveryDate)}</span>
         </div>
         {isHandedOver && order?.handedOverAt && (
-          <div className="flex justify-between text-xs text-[#5f5f5f] pt-1 border-t border-[#e0e0e0]">
+          <div className="flex justify-between text-xs text-textSecondary pt-1 border-t border-[#e0e0e0]">
             <span>Thời điểm bàn giao GHN:</span>
             <span className="font-semibold text-[#006B2C]">{warehouseDateTime(order.handedOverAt)}</span>
           </div>
@@ -541,7 +541,7 @@ export function PackingScanPanel({
         <h3 className="text-sm font-bold text-[#191C19]">
           {skuReady ? 'Đã đối chiếu Mã hàng hóa' : 'Quét đối chiếu Mã hàng hóa'}
         </h3>
-        <span className="text-xs text-[#717971]">
+        <span className="text-xs text-textSecondary">
           Chỉ tạo được vận đơn khi đủ {effectiveTotal} / {effectiveTotal} món khớp mã và có ảnh đóng gói
         </span>
       </div>
@@ -696,11 +696,11 @@ export function PackingScanPanel({
 export function PackingItemTable({ items, pickedItems, scannedProductIds, togglePicked }) {
   const [lightboxState, setLightboxState] = useState(null);
   return (
-    <div className="rounded-2xl border border-[#8a8a8a] bg-white overflow-hidden shadow-sm">
+    <div className="rounded-2xl border border-neutral bg-white overflow-hidden shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-xs">
           <thead>
-            <tr className="bg-[#f4f4f4] border-b border-[#8a8a8a] text-[10px] font-bold uppercase tracking-wider text-[#5f5f5f]">
+            <tr className="bg-[#f4f4f4] border-b border-neutral text-[10px] font-bold uppercase tracking-wider text-textSecondary">
               <th className="py-2.5 px-3 w-10 text-center">Lấy</th>
               <th className="py-2.5 px-3 w-14">Ảnh</th>
               <th className="py-2.5 px-3">Mã hàng hóa</th>
@@ -764,7 +764,7 @@ export function PackingItemTable({ items, pickedItems, scannedProductIds, toggle
                   <td className="py-3 px-3">
                     <p className="font-semibold text-[#191C19]">{item.name || item.productId}</p>
                     {(itemBrand || item.condition) && (
-                      <p className="text-[11px] text-[#717971]">{[itemBrand, item.condition].filter(Boolean).join(' · ')}</p>
+                      <p className="text-[11px] text-textSecondary">{[itemBrand, item.condition].filter(Boolean).join(' · ')}</p>
                     )}
                   </td>
                   <td className="py-3 px-3 font-medium text-[#414942]">

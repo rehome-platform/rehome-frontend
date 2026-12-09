@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { formatDate, formatWarehouseDisplayName } from '../../../utils/formatters.js';
-import heroEditorialUrl from '../assets/hero-editorial.jpg';
+import heroEditorialUrl from '../assets/hero-editorial.webp';
 import { CITY_COORDS_PRESETS } from '../constants/landingConstants.js';
 import { isBrokenSeedAssetUrl } from '../services/landingApi.js';
 import {

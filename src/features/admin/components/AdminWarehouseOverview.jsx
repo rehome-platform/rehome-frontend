@@ -213,7 +213,7 @@ export default function AdminWarehouseOverview() {
       iconColor: 'text-[#00685F]',
     },
     {
-      title: 'Địa điểm ký gửi',
+      title: 'Điểm ký gửi',
       value: warehouseCount.toLocaleString('vi-VN'),
       icon: 'warehouse',
       iconBg: 'bg-[#FFF3E0]',

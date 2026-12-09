@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { formatCurrencyVND } from '../../../utils/formatters.js';
-import aiTryonUrl from '../assets/ai-tryon-visual.jpg';
+import aiTryonUrl from '../assets/ai-tryon-visual.webp';
 import apkQrUrl from '../assets/apk-qr.svg';
-import heroEditorialUrl from '../assets/hero-editorial.jpg';
+import heroEditorialUrl from '../assets/hero-editorial.webp';
 import {
   APK_DOWNLOAD_URL,
   APP_METADATA,

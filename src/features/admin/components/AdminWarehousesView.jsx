@@ -491,7 +491,7 @@ export default function AdminWarehousesView({ onLogAction }) {
       } catch (err) {
         console.error('Lỗi mở lại kho:', err);
         const errMsg = err.response?.data?.message || err.message || 'Mở hoạt động điểm ký gửi thất bại.';
-        toast.error(`Mở địa điểm ký gửi thất bại: ${errMsg}`);
+        toast.error(`Mở điểm ký gửi thất bại: ${errMsg}`);
       } finally {
         setTogglingId(null);
       }
@@ -545,7 +545,7 @@ export default function AdminWarehousesView({ onLogAction }) {
           />
         </div>
         <select
-          aria-label="Lọc trạng thái địa điểm ký gửi"
+          aria-label="Lọc trạng thái điểm ký gửi"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="px-3.5 py-2.5 rounded-xl border border-[#DDE5D9] bg-white text-xs font-medium text-[#1F2A37] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15 shadow-xs"
@@ -936,7 +936,7 @@ export default function AdminWarehousesView({ onLogAction }) {
 
             <p className="text-[11px] text-[#5B6776] italic">
               Vui lòng điều chuyển sản phẩm sang điểm ký gửi khác hoặc hoàn tất thanh lý toàn bộ hàng hóa
-              trước khi tiến hành đóng hoặc ẩn địa điểm ký gửi.
+              trước khi tiến hành đóng hoặc ẩn điểm ký gửi.
             </p>
 
             <div className="flex justify-end pt-2">

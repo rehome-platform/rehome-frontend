@@ -20,7 +20,7 @@ import {
 import { ReturnGhnSimulatorPanels } from "../components/returns/ReturnGhnSimulatorPanels.jsx";
 import React from "react";
 import { Button, ConfirmDialog, Tooltip } from '../../../components/common/index.js';
-import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
+import { Page } from '../components/WarehouseUi.jsx';
 
 /**
  * Trang Xử Lý Yêu Cầu Trả Hàng & Kiểm Tra Hàng Về Điểm Ký Gửi
@@ -122,38 +122,35 @@ export default function ReturnProcessingPage() {
   });
 
   return (
-    <ModeratorLayout>
+    <Page
+      title="Yêu cầu trả hàng"
+      subtitle={
+        model.viewMode === 'QUEUE'
+          ? 'Sắp theo hạn xử lý, sắp quá hạn lên trước. Người mua đang chờ tiền — để lâu là một khiếu nại.'
+          : undefined
+      }
+      actions={
+        model.viewMode === 'QUEUE' ? (
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="text-xs text-textSecondary font-medium">
+              Hạn duyệt: 1 ngày làm việc kể từ khi nhận yêu cầu
+            </div>
+            <Button
+              variant="outline"
+              loading={model.loading}
+              onClick={() => model.fetchReturns?.({ force: true })}
+              className="whitespace-nowrap"
+            >
+              Tải lại
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
       <div className="space-y-6 min-w-0">
         {/* VIEW 1: QUEUE (TH-01) */}
         {model.viewMode === 'QUEUE' && (
           <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-neutral pb-4">
-              <div>
-                <div className="flex items-center space-x-2">
-                  <h1 className="text-2xl font-bold font-heading text-text">
-                    Yêu cầu trả hàng
-                  </h1>
-                </div>
-                <p className="text-xs text-textSecondary mt-1">
-                  Sắp theo hạn xử lý, sắp quá hạn lên trước. Người mua đang chờ tiền — để lâu là một khiếu nại.
-                </p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="text-xs text-textSecondary font-medium">
-                  Hạn duyệt: 1 ngày làm việc kể từ khi nhận yêu cầu
-                </div>
-                <Button
-                  variant="outline"
-                  loading={model.loading}
-                  onClick={() => model.fetchReturns?.({ force: true })}
-                  className="whitespace-nowrap"
-                >
-                  Tải lại
-                </Button>
-              </div>
-            </div>
-
             {/* Work / History Tabs + Search Filter */}
             <WarehouseHistoryTabs
               tabListLabel="Công việc và lịch sử trả hàng"
@@ -373,6 +370,6 @@ export default function ReturnProcessingPage() {
           loading={Boolean(model.releasingReturn)}
         />
       </div>
-    </ModeratorLayout>
+    </Page>
   );
 }

@@ -89,9 +89,6 @@ export default function AdminDashboardPage() {
   const prevPlatformRevKey = previousRange
     ? `admin:dashboard:prev-platform-rev:${previousRange.apiFrom || ''}:${previousRange.apiTo || ''}`
     : null;
-  const prevMembershipRevKey = previousRange
-    ? `admin:dashboard:prev-membership-rev:${previousRange.apiFrom || ''}:${previousRange.apiTo || ''}`
-    : null;
 
   const fetchPreviousPlatformRevenue = useCallback(
     (range) => adminApi.getRevenueTrendTotal({ from: range.apiFrom, to: range.apiTo }),
@@ -103,16 +100,6 @@ export default function AdminDashboardPage() {
     [],
     prevPlatformRevKey
   );
-
-  const fetchPreviousMembershipRevenue = useCallback(
-    (range) =>
-      membershipAdminApi
-        .getMembershipStats({ from: range.apiFrom, to: range.apiTo })
-        .then((res) => Number(res?.totalRevenue ?? 0)),
-    []
-  );
-  const { previousTotal: previousMembershipRevenue, loadingPrevious: loadingPreviousMembershipRevenue } =
-    usePreviousTotal(fetchPreviousMembershipRevenue, previousRange, [], prevMembershipRevKey);
 
   const initialDash = cache?.read(dashSummaryKey)?.data || null;
   const initialMembershipStats = cache?.read(membershipStatsKey)?.data ?? null;

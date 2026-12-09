@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { formatCurrencyVND } from '../../../utils/formatters.js';
-import aiTryonUrl from '../assets/ai-tryon-visual.jpg';
+import aiTryonUrl from '../assets/ai-tryon-visual.webp';
 import {
   AI_OUTFIT_COMBOS,
   APK_DOWNLOAD_URL,

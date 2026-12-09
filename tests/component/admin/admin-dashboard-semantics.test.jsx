@@ -523,14 +523,14 @@ describe('Admin dashboard - tab Người dùng', () => {
     expect(screen.getByRole('combobox', { name: 'Khoảng thời gian' })).toHaveValue('MONTH');
   });
 
-  it('shows three account cards and leaves the warehouse count to the Địa điểm ký gửi tab', async () => {
+  it('shows three account cards and leaves the warehouse count to the Điểm ký gửi tab', async () => {
     mountDashboard();
     fireEvent.click(tab(/Người dùng/));
 
     expect(await screen.findByText('Tổng số thành viên')).toBeInTheDocument();
     expect(screen.getByText('Tổ chức đối tác')).toBeInTheDocument();
     expect(screen.getByText('Nhân viên điểm ký gửi', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.queryByText('Địa điểm ký gửi', { selector: 'p' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Điểm ký gửi', { selector: 'p' })).not.toBeInTheDocument();
     expect(adminApi.getWarehouses).not.toHaveBeenCalled();
   });
 });
@@ -615,7 +615,7 @@ describe('Admin dashboard - tab Điểm ký gửi', () => {
   it('shows warehouse count, overdue tasks, service rating, and stock by term', async () => {
     await openWarehouseTab();
 
-    const warehouseTitle = await screen.findByText('Địa điểm ký gửi', { selector: 'p' });
+    const warehouseTitle = await screen.findByText('Điểm ký gửi', { selector: 'p' });
     const warehouseCard = warehouseTitle.closest('div.flex');
     await waitFor(() => expect(within(warehouseCard).getByText('2')).toBeInTheDocument());
     expect(screen.getByText('1 việc')).toBeInTheDocument();

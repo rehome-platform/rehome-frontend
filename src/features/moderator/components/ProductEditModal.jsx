@@ -42,7 +42,7 @@ const CONDITION_LEVEL_OPTIONS = [
 ];
 
 const READONLY_INPUT_CLASS =
-  'w-full rounded-xl border border-[#d4d4d4] bg-[#f3f4f6] px-3 py-2 text-xs text-[#5f5f5f] cursor-not-allowed';
+  'w-full rounded-xl border border-[#d4d4d4] bg-[#f3f4f6] px-3 py-2 text-xs text-textSecondary cursor-not-allowed';
 
 const STATUS_ERROR_FALLBACKS = {
   403: 'Bạn không có quyền chỉnh sửa sản phẩm thuộc điểm ký gửi khác.',
@@ -236,8 +236,8 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
             placeholder="Nhập tên sản phẩm..."
             className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
               !isOnSale
-                ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
-                : 'border-[#8a8a8a] text-[#191C19] focus:border-[#006B2C]'
+                ? 'border-[#d4d4d4] bg-[#f3f4f6] text-textSecondary cursor-not-allowed'
+                : 'border-neutral text-[#191C19] focus:border-[#006B2C]'
             }`}
           />
         </div>
@@ -256,7 +256,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
                   setCategoryId(e.target.value);
                   setCategoryTouched(true);
                 }}
-                className="w-full rounded-xl border border-[#8a8a8a] bg-white px-3 py-2 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none disabled:bg-[#f3f4f6] disabled:text-[#5f5f5f]"
+                className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none disabled:bg-[#f3f4f6] disabled:text-textSecondary"
               >
                 {!canEditCategory ? (
                   <option value={categoryId || ''}>
@@ -298,7 +298,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
           </div>
 
           <div className="space-y-1">
-            <span className="block font-semibold text-[#5f5f5f]">Slot thử đồ AI</span>
+            <span className="block font-semibold text-textSecondary">Slot thử đồ AI</span>
             <div
               data-testid="edit-product-tryon-slot"
               className="rounded-xl border border-[#DDE5D9] bg-[#FAFBF9] px-3 py-1.5 min-h-[34px] flex items-center"
@@ -332,8 +332,8 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
               }}
               className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
                 !isOnSale
-                  ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
-                  : 'border-[#8a8a8a] bg-white text-[#191C19] focus:border-[#006B2C]'
+                  ? 'border-[#d4d4d4] bg-[#f3f4f6] text-textSecondary cursor-not-allowed'
+                  : 'border-neutral bg-white text-[#191C19] focus:border-[#006B2C]'
               }`}
             >
               <option value="">Chọn màu sắc</option>
@@ -356,8 +356,8 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
                 placeholder="Ví dụ: Xanh rêu, Xanh pastel, Bạc ánh kim..."
                 className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
                   !isOnSale
-                    ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
-                    : 'border-[#8a8a8a] bg-white text-[#191C19] focus:border-[#006B2C]'
+                    ? 'border-[#d4d4d4] bg-[#f3f4f6] text-textSecondary cursor-not-allowed'
+                    : 'border-neutral bg-white text-[#191C19] focus:border-[#006B2C]'
                 }`}
               />
             )}
@@ -376,8 +376,8 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
               placeholder="Mô tả chi tiết sản phẩm..."
               className={`w-full rounded-xl border px-3 py-2 text-xs focus:outline-none ${
                 !isOnSale
-                  ? 'border-[#d4d4d4] bg-[#f3f4f6] text-[#5f5f5f] cursor-not-allowed'
-                  : 'border-[#8a8a8a] text-[#191C19] focus:border-[#006B2C]'
+                  ? 'border-[#d4d4d4] bg-[#f3f4f6] text-textSecondary cursor-not-allowed'
+                  : 'border-neutral text-[#191C19] focus:border-[#006B2C]'
               }`}
             />
           </div>
@@ -449,7 +449,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
           )}
 
           <div>
-            <p className="text-[11px] text-[#5f5f5f] mb-1">Thêm ảnh mới (tùy chọn):</p>
+            <p className="text-[11px] text-textSecondary mb-1">Thêm ảnh mới (tùy chọn):</p>
             <PhotoUpload
               key={uploadVersion}
               onChange={onUploadedChange}
@@ -459,13 +459,13 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
         </div>
 
         <div className="pt-2 border-t border-[#e5e7eb] space-y-3">
-          <p className="text-[11px] font-semibold text-[#5f5f5f]">
+          <p className="text-[11px] font-semibold text-textSecondary">
             Thông tin cố định (chỉ đọc)
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label htmlFor="edit-product-sku" className="block font-semibold text-[#5f5f5f]">
+              <label htmlFor="edit-product-sku" className="block font-semibold text-textSecondary">
                 Mã hàng hóa
               </label>
               <input
@@ -479,7 +479,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="edit-product-status" className="block font-semibold text-[#5f5f5f]">
+              <label htmlFor="edit-product-status" className="block font-semibold text-textSecondary">
                 Trạng thái
               </label>
               <input
@@ -493,7 +493,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="edit-product-price" className="block font-semibold text-[#5f5f5f]">
+              <label htmlFor="edit-product-price" className="block font-semibold text-textSecondary">
                 Giá bán
               </label>
               <input
@@ -509,7 +509,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label htmlFor="edit-product-brand" className="block font-semibold text-[#5f5f5f]">
+              <label htmlFor="edit-product-brand" className="block font-semibold text-textSecondary">
                 Thương hiệu
               </label>
               <input
@@ -523,7 +523,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="edit-product-size" className="block font-semibold text-[#5f5f5f]">
+              <label htmlFor="edit-product-size" className="block font-semibold text-textSecondary">
                 Kích cỡ (Size)
               </label>
               <input
@@ -541,7 +541,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
             <div className="space-y-1">
               <label
                 htmlFor="edit-product-condition-level"
-                className="block font-semibold text-[#5f5f5f]"
+                className="block font-semibold text-textSecondary"
               >
                 Mức độ tình trạng
               </label>
@@ -562,7 +562,7 @@ export default function ProductEditModal({ isOpen, onClose, item, onUpdated }) {
             <div className="space-y-1">
               <label
                 htmlFor="edit-product-condition"
-                className="block font-semibold text-[#5f5f5f]"
+                className="block font-semibold text-textSecondary"
               >
                 Ghi chú tình trạng
               </label>
