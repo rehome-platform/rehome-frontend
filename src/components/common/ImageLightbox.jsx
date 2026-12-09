@@ -580,10 +580,27 @@ export function ZoomableImage({
   showHoverBadge = true,
 }) {
   const [open, setOpen] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
 
   if (!src) return null;
 
   const lightboxImages = Array.isArray(images) && images.length > 0 ? images : [{ src, alt }];
+
+  if (imgFailed) {
+    return (
+      <div
+        role="img"
+        aria-label={alt || 'Ảnh không khả dụng'}
+        className={`flex items-center justify-center bg-[#F6F9F4] text-[10px] font-medium text-[#5B6776] border border-[#DDE5D9] ${className}`.trim()}
+      >
+        Lỗi ảnh
+      </div>
+    );
+  }
 
   return (
     <>
@@ -593,11 +610,21 @@ export function ZoomableImage({
           e.stopPropagation();
           setOpen(true);
         }}
-        aria-label={buttonAriaLabel}
+        aria-label={buttonAriaLabel || (alt ? `Phóng to ${alt}` : 'Phóng to ảnh')}
         title="Bấm để xem & phóng to ảnh"
         className={`group relative cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 ${className}`.trim()}
       >
-        <img src={src} alt={alt} className={imgClassName} onError={onError} />
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className={imgClassName}
+          onError={(event) => {
+            setImgFailed(true);
+            onError?.(event);
+          }}
+        />
         {showHoverBadge && (
           <span
             aria-hidden="true"

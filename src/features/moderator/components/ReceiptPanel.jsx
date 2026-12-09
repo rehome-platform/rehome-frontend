@@ -64,6 +64,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
   const [editModeratorNote, setEditModeratorNote] = React.useState('');
   const [editReason, setEditReason] = React.useState('');
   const [editError, setEditError] = React.useState('');
+  const [editTouched, setEditTouched] = React.useState({ price: false, condition: false, reason: false });
   const [savingEdit, setSavingEdit] = React.useState(false);
 
   // Modal Huỷ biên nhận (đã xác nhận, chưa nhập kho)
@@ -73,6 +74,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
   const [voidReason, setVoidReason] = React.useState('');
   const [voidConfirmed, setVoidConfirmed] = React.useState(false);
   const [voidError, setVoidError] = React.useState('');
+  const [voidReasonTouched, setVoidReasonTouched] = React.useState(false);
   const [voiding, setVoiding] = React.useState(false);
 
   React.useEffect(() => {
@@ -137,6 +139,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
     setEditModeratorNote(data?.moderatorNote || '');
     setEditReason('');
     setEditError('');
+    setEditTouched({ price: false, condition: false, reason: false });
     setEditOpen(true);
   };
 
@@ -194,6 +197,7 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
     setVoidReason('');
     setVoidConfirmed(false);
     setVoidError('');
+    setVoidReasonTouched(false);
     setVoidOpen(true);
   };
 
@@ -527,10 +531,17 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
               inputMode="numeric"
               value={formatVndDigits(editAgreedPrice)}
               disabled={savingEdit}
+              aria-invalid={Boolean(editTouched.price && !(Number(editAgreedPrice) >= 1000))}
+              onBlur={() => setEditTouched((prev) => ({ ...prev, price: true }))}
               onChange={(e) => setEditAgreedPrice(parseVndDigits(e.target.value))}
               placeholder="VD: 350.000"
               className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none"
             />
+            {editTouched.price && !(Number(editAgreedPrice) >= 1000) && (
+              <p role="alert" className="text-[11px] font-medium text-[#D92D20] mt-1">
+                Giá chốt tối thiểu phải từ 1.000đ.
+              </p>
+            )}
             {previewFloorPrice != null && (
               <p className="text-[11px] text-[#5B6776] mt-1">
                 Giá sàn tự tính lại (50%): <strong>{money(previewFloorPrice)}</strong>
@@ -547,9 +558,16 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
               rows={2}
               value={editConditionNote}
               disabled={savingEdit}
+              aria-invalid={Boolean(editTouched.condition && !editConditionNote.trim())}
+              onBlur={() => setEditTouched((prev) => ({ ...prev, condition: true }))}
               onChange={(e) => setEditConditionNote(e.target.value)}
               className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none"
             />
+            {editTouched.condition && !editConditionNote.trim() && (
+              <p role="alert" className="text-[11px] font-medium text-[#D92D20] mt-1">
+                Vui lòng nhập ghi chú tình trạng.
+              </p>
+            )}
           </div>
 
           <div>
@@ -575,10 +593,17 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
               rows={2}
               value={editReason}
               disabled={savingEdit}
+              aria-invalid={Boolean(editTouched.reason && !editReason.trim())}
+              onBlur={() => setEditTouched((prev) => ({ ...prev, reason: true }))}
               onChange={(e) => setEditReason(e.target.value)}
               placeholder="Nhập lý do sửa biên nhận (bắt buộc)..."
               className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none"
             />
+            {editTouched.reason && !editReason.trim() && (
+              <p role="alert" className="text-[11px] font-medium text-[#D92D20] mt-1">
+                Vui lòng nhập lý do sửa biên nhận.
+              </p>
+            )}
           </div>
 
           {editError && (
@@ -619,10 +644,17 @@ export default function ReceiptPanel({ receiptId, form, allowStockIn = false, on
               rows={3}
               value={voidReason}
               disabled={voiding}
+              aria-invalid={Boolean(voidReasonTouched && !voidReason.trim())}
+              onBlur={() => setVoidReasonTouched(true)}
               onChange={(e) => setVoidReason(e.target.value)}
               placeholder="Nhập lý do huỷ biên nhận (bắt buộc)..."
               className="w-full rounded-xl border border-neutral bg-white px-3 py-2 text-xs text-[#191C19] focus:border-[#006B2C] focus:outline-none"
             />
+            {voidReasonTouched && !voidReason.trim() && (
+              <p role="alert" className="text-[11px] font-medium text-[#D92D20] mt-1">
+                Vui lòng nhập lý do huỷ biên nhận.
+              </p>
+            )}
           </div>
 
           <label className="flex items-start gap-2 rounded-xl border border-neutral bg-[#F6F9F4] p-2.5 cursor-pointer">

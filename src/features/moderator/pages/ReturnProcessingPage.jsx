@@ -161,7 +161,10 @@ export default function ReturnProcessingPage() {
               tabBarExtra={
                 <div className="relative flex-1 max-w-md min-w-0 w-full sm:min-w-[240px]">
                   <input
-                    type="text"
+                    id="return-queue-search"
+                    name="returnQueueSearch"
+                    type="search"
+                    aria-label="Tìm theo mã đơn, Mã hàng hóa hoặc người mua"
                     value={model.searchQuery}
                     onChange={(e) => model.setSearchQuery(e.target.value)}
                     placeholder="Tìm theo mã đơn (OD-...), Mã hàng hóa hoặc người mua..."

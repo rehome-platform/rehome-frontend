@@ -4,6 +4,7 @@ import { endTermService } from "../services/warehouseApi.js";
 import { orgVerificationService } from "../services/orgVerificationApi.js";
 import { phase2Contract, isFixtureMode } from "../config/warehouseContract.js";
 import { STATIC_STALE_TIME_MS, usePhase2, useResource } from "./warehouseHooks.jsx";
+import { useDebouncedSearch } from "../../../hooks/useDebouncedSearch.js";
 import { validateCharityOrganization, canTransferUnclaimed, normalizeUnclaimedItem } from "../models/warehouseModel.js";
 
 import { packingService } from "../services/packingApi.js";
@@ -56,12 +57,12 @@ export function useEndTermDetail({ sku, listItem = null, onClose, onChanged }) {
   const isDonated = data?.status === 'DONATED';
   const showTransfer = canTransferUnclaimed(data) && !isDonated;
 
-  const trimmedOrgSearch = orgSearch.trim();
+  const { debouncedQuery: debouncedOrgSearch } = useDebouncedSearch(orgSearch, { delay: 350, minLength: 1 });
   const verifiedOrgsResource = useResource(
     async (options) => {
       const res = await orgVerificationService.getExistingOrganizations(
         {
-          ...(trimmedOrgSearch ? { search: trimmedOrgSearch } : {}),
+          ...(debouncedOrgSearch ? { search: debouncedOrgSearch } : {}),
           page: 0,
           size: 20,
         },
@@ -81,10 +82,10 @@ export function useEndTermDetail({ sku, listItem = null, onClose, onChanged }) {
         }))
         .filter((org) => Boolean(org.id));
     },
-    [trimmedOrgSearch, showTransfer],
+    [debouncedOrgSearch, showTransfer],
     {
       enabled: showTransfer,
-      cacheKey: trimmedOrgSearch ? null : 'verifications:verified-orgs:picker',
+      cacheKey: debouncedOrgSearch ? null : 'verifications:verified-orgs:picker',
     },
   );
 

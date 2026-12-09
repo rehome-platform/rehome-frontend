@@ -12,6 +12,7 @@ import { enrichListRows } from './listDetailEnrichment.js';
 import { PLATFORM_FINAL_STATUSES, warehouseReasonOf } from '../../../constants/productStatus.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const inFlightProductReads = new Map();
 
 export const inventoryService = {
   // API 40: GET /inventory
@@ -159,55 +160,75 @@ export const inventoryService = {
 
   // API 41: GET /products/{sku}
   read: async (sku, options) => {
+    if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const fallback = fixtureFallback('productRead', { ids: { sku }, ...options });
+    const cacheKey = String(sku || '').trim().toUpperCase();
 
-    try {
-      const res = await callBackend(
-        {
-          method: 'get',
-          url: API_ENDPOINTS.MODERATOR.PRODUCT_BY_SKU(sku),
-        },
-        { fallback: isFixtureMode ? fallback : undefined, signal: options?.signal }
-      );
-      return inventoryDetail(res, sku);
-    } catch (err) {
-      if (isFixtureMode && fallback) return fallback();
-      const rawKey = String(sku || '').trim();
-      const shouldResolveUuid =
-        rawKey &&
-        UUID_RE.test(rawKey) &&
-        (err?.status === 400 || err?.status === 404) &&
-        !options?.signal?.aborted;
-      if (shouldResolveUuid) {
-        try {
-          const listRes = await callBackend(
-            {
-              method: 'get',
-              url: API_ENDPOINTS.MODERATOR.INVENTORY,
-              params: { page: 0, size: 100 },
-            },
-            { signal: options?.signal }
-          );
-          const rows = Array.isArray(listRes)
-            ? listRes
-            : (listRes?.content || listRes?.items || []);
-          const match = rows.find((item) => String(item?.id || '').toLowerCase() === rawKey.toLowerCase());
-          if (match?.sku) {
-            const detailRes = await callBackend(
+    const executeRead = async () => {
+      try {
+        const res = await callBackend(
+          {
+            method: 'get',
+            url: API_ENDPOINTS.MODERATOR.PRODUCT_BY_SKU(sku),
+          },
+          { fallback: isFixtureMode ? fallback : undefined, signal: isFixtureMode ? options?.signal : undefined }
+        );
+        return inventoryDetail(res, sku);
+      } catch (err) {
+        if (isFixtureMode && fallback) return fallback();
+        const rawKey = String(sku || '').trim();
+        const shouldResolveUuid =
+          rawKey &&
+          UUID_RE.test(rawKey) &&
+          (err?.status === 400 || err?.status === 404) &&
+          !options?.signal?.aborted;
+        if (shouldResolveUuid) {
+          try {
+            const listRes = await callBackend(
               {
                 method: 'get',
-                url: API_ENDPOINTS.MODERATOR.PRODUCT_BY_SKU(match.sku),
+                url: API_ENDPOINTS.MODERATOR.INVENTORY,
+                params: { page: 0, size: 100 },
               },
               { signal: options?.signal }
             );
-            return inventoryDetail(detailRes, match.sku);
+            const rows = Array.isArray(listRes)
+              ? listRes
+              : (listRes?.content || listRes?.items || []);
+            const match = rows.find((item) => String(item?.id || '').toLowerCase() === rawKey.toLowerCase());
+            if (match?.sku) {
+              const detailRes = await callBackend(
+                {
+                  method: 'get',
+                  url: API_ENDPOINTS.MODERATOR.PRODUCT_BY_SKU(match.sku),
+                },
+                { signal: options?.signal }
+              );
+              return inventoryDetail(detailRes, match.sku);
+            }
+          } catch {
+            // Fall through to rethrow original error
           }
-        } catch {
-          // Fall through to rethrow original error
         }
+        throw err;
       }
-      throw err;
+    };
+
+    if (isFixtureMode || !cacheKey) {
+      return executeRead();
     }
+    let promise = inFlightProductReads.get(cacheKey);
+    if (!promise) {
+      promise = executeRead().finally(() => {
+        if (inFlightProductReads.get(cacheKey) === promise) {
+          inFlightProductReads.delete(cacheKey);
+        }
+      });
+      inFlightProductReads.set(cacheKey, promise);
+    }
+    const result = await promise;
+    if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    return result;
   },
 
   byReceipt: async (receiptId, options) => {

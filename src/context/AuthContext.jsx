@@ -160,6 +160,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
+    const activeToken = getToken();
     window.dispatchEvent(new CustomEvent('auth:logout'));
     // Phản hồi tức thì trên UI bằng cách xoá token & session state ngay trước khi chờ API logout
     removeTokens();
@@ -167,7 +168,7 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     try {
       const { default: authService } = await loadAuthService();
-      await authService.logout();
+      await authService.logout(activeToken);
     } catch {
       // Ignore logout network error since local session is already cleared
     } finally {

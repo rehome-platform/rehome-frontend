@@ -159,14 +159,18 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
           to: '/moderator/queue',
           label: 'Hàng đợi công việc',
           icon: 'pending_actions',
-          active: onPath('/moderator/queue'),
+          active: onPath('/moderator/queue', '/moderator/consignments/queue'),
         },
         { to: '/moderator/counter', label: 'Quầy tiếp nhận', icon: 'storefront', active: onPath('/moderator/counter') },
         {
           to: '/moderator/consignments',
           label: 'Kiểm định & nhập điểm ký gửi',
           icon: 'fact_check',
-          active: location.pathname === '/moderator/consignments' || (location.pathname.startsWith('/moderator/consignments/') && !location.pathname.includes('print-queue')),
+          active:
+            location.pathname === '/moderator/consignments' ||
+            (location.pathname.startsWith('/moderator/consignments/') &&
+              !location.pathname.includes('print-queue') &&
+              !onPath('/moderator/consignments/queue')),
         },
         {
           to: '/moderator/consignments/print-queue',

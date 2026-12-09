@@ -547,19 +547,29 @@ export default function ConsignmentListPage() {
                                     title: formTitle,
                                   });
                                 }}
-                                className="w-full h-full block cursor-zoom-in"
+                                className="w-full h-full block cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40"
+                                aria-label={`Phóng to ảnh ${formTitle}`}
                                 title="Phóng to ảnh"
                               >
-                                <img src={firstPhoto} alt="" className="w-full h-full object-cover" />
+                                <img
+                                  src={firstPhoto}
+                                  alt={formTitle}
+                                  loading="lazy"
+                                  decoding="async"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                  className="w-full h-full object-cover"
+                                />
                               </button>
                             ) : (
                               <span className="text-[10px] text-textSecondary">RH</span>
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-3">
+                        <td className="py-3 px-3 max-w-[240px]">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-bold text-text">
+                            <span className="font-bold text-text line-clamp-2 break-words">
                               {form.name || form.productName || '—'}
                             </span>
                             {isResubmitted && (
