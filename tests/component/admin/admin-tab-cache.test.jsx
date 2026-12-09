@@ -256,7 +256,7 @@ describe('Admin sidebar & dashboard tab caching (SWR)', () => {
     expect((await screen.findAllByText('120')).length).toBeGreaterThanOrEqual(1);
 
     // Switch inner tab: Địa điểm ký gửi
-    fireEvent.click(screen.getByRole('tab', { name: /Địa điểm ký gửi/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Điểm ký gửi/i }));
     expect((await screen.findAllByText('42 món')).length).toBeGreaterThanOrEqual(1);
 
     // Switch inner tab back to Người dùng -> instant render, no extra overview calls
@@ -277,7 +277,7 @@ describe('Admin sidebar & dashboard tab caching (SWR)', () => {
     // Also switch back to Địa điểm ký gửi -> instant render with 0 extra dashboard/warehouse calls
     const dashCallsBeforeWhReturn = adminApi.getDashboard.mock.calls.length;
     const whCallsBeforeWhReturn = adminApi.getWarehouses.mock.calls.length;
-    fireEvent.click(screen.getByRole('tab', { name: /Địa điểm ký gửi/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Điểm ký gửi/i }));
     expect(screen.getAllByText('42 món').length).toBeGreaterThanOrEqual(1);
     expect(adminApi.getDashboard).toHaveBeenCalledTimes(dashCallsBeforeWhReturn);
     expect(adminApi.getWarehouses).toHaveBeenCalledTimes(whCallsBeforeWhReturn);

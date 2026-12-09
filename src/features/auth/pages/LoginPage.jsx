@@ -153,6 +153,7 @@ export default function LoginPage() {
               <input
                 id="email-input"
                 type="email"
+                autoComplete="username"
                 required
                 disabled={isLoading}
                 value={email}
@@ -164,7 +165,7 @@ export default function LoginPage() {
                   if (errorMessage) setErrorMessage('');
                 }}
                 placeholder="name@example.com"
-                className={`w-full min-h-[44px] pl-3.5 pr-10 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none ${fieldErrors.email || errorMessage
+                className={`w-full min-h-[44px] pl-3.5 pr-10 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#fff] ${fieldErrors.email || errorMessage
                   ? 'border-[#D92D20] bg-[#FFF5F5] focus:ring-2 focus:ring-[#D92D20]/20'
                   : 'border-[#76857D] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
                   } text-[#1F2A37]`}
@@ -279,7 +280,7 @@ export default function LoginPage() {
       {/* Footer */}
       <footer className="mt-6 text-center text-xs text-[#5B6776] flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <span>Cổng Điều Hành & Vận Hành Tập Trung ReHome</span>
-        <span>•</span>
+        <span aria-hidden="true" className="hidden sm:inline">•</span>
         <span>Quản trị viên & Nhân viên Điểm ký gửi</span>
       </footer>
     </div>
