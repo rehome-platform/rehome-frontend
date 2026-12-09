@@ -54,7 +54,7 @@ describe('Luồng Hết hạn 3 kỳ (TK-02 & BG-01)', () => {
     expect(screen.getByText(/Khách đã chọn nhận lại cuối kỳ \(miễn phí\)/)).toBeInTheDocument();
     expect(screen.getByText(/30\/10\/2026/)).toBeInTheDocument();
 
-    const counterButton = screen.getByRole('button', { name: 'Quầy tiếp nhận →' });
+    const counterButton = screen.getByRole('button', { name: 'Quầy tiếp nhận' });
     const counterLink = counterButton.closest('a');
     expect(counterLink).toHaveAttribute('href', expect.stringContaining('/moderator/counter?memberCode=MB-004821&refId=PROD-301'));
   });
@@ -89,7 +89,7 @@ describe('Luồng Hết hạn 3 kỳ (TK-02 & BG-01)', () => {
     expect(await screen.findByRole('heading', { name: 'Váy dạ hội cao cấp' })).toBeInTheDocument();
     expect(await screen.findByText('ĐƯỢC YÊU CẦU KÝ GỬI LẠI')).toBeInTheDocument();
     expect(screen.getByText(/Ký gửi lại cuối kỳ \(Hết kỳ 3: 90 ngày\)/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Đàm phán giá →' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Đàm phán giá' })).toBeInTheDocument();
   });
 
   it('CounterPage: performs counter handover for end-of-term item (END_OF_TERM_TAKE_BACK)', async () => {

@@ -27,6 +27,16 @@ export function CounterHandoverDialog({
   const [skuInput, setSkuInput] = useState('');
   const [isIdentityConfirmed, setIsIdentityConfirmed] = useState(false);
 
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !handoverLoading) {
+        setConfirmHandover(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handoverLoading, setConfirmHandover]);
+
   const isFeePaid = Boolean(item.feePaid || item.feePaidAt);
   const requiresFeeConfirmation = Boolean(context === 'ITEM_WITHDRAWAL' && item.feeCharged > 0 && !isFeePaid);
   const isSkuMatched = Boolean(targetSku && skuInput.trim().toUpperCase() === targetSku.toUpperCase());
@@ -40,11 +50,18 @@ export function CounterHandoverDialog({
   };
 
   const dialog = (
-    <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+    <div
+      className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !handoverLoading) {
+          setConfirmHandover(null);
+        }
+      }}
+    >
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-surface p-6 shadow-card space-y-4 border border-neutral font-sans"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface p-6 shadow-card space-y-4 border border-neutral font-sans"
       >
         <div className="flex items-center justify-between border-b border-neutral pb-3">
           <div>

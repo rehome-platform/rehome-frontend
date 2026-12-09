@@ -185,7 +185,23 @@ export default function EndOfTermPage() {
   const page = Math.max(0, Number(search.get('page')) || 0);
   const sku = search.get('sku');
   const [keyword, setKeyword] = useState('');
-  const [statusTab, setStatusTab] = useState('ALL');
+  const rawTab = String(search.get('tab') || 'ALL').toUpperCase();
+  const validTabValues = new Set([...END_TERM_STATUS_TABS.map((t) => t.value), 'DONATED']);
+  const statusTab = validTabValues.has(rawTab) ? rawTab : 'ALL';
+  const setStatusTab = (nextTab) => {
+    setSearch(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (!nextTab || nextTab === 'ALL') {
+          next.delete('tab');
+        } else {
+          next.set('tab', nextTab);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const detailSectionRef = useRef(null);
 
   useEffect(() => {
@@ -297,8 +313,8 @@ export default function EndOfTermPage() {
       }
     >
       {/* Thanh tìm kiếm và bộ lọc */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral/80 bg-white px-4 py-3 shadow-card">
-        <div className="relative flex-1 min-w-[240px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral/80 bg-white px-4 py-3 shadow-card min-w-0">
+        <div className="relative flex-1 min-w-0 w-full sm:min-w-[240px]">
           <span
             aria-hidden="true"
             className="material-symbols-outlined text-textSecondary text-base absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -306,7 +322,10 @@ export default function EndOfTermPage() {
             search
           </span>
           <input
+            id="end-of-term-search"
+            name="endOfTermSearch"
             type="search"
+            aria-label="Tìm theo Mã hàng hóa hoặc tên sản phẩm"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Tìm theo Mã hàng hóa hoặc tên sản phẩm..."
@@ -323,7 +342,7 @@ export default function EndOfTermPage() {
             </button>
           )}
         </div>
-        <div className="text-xs text-textSecondary whitespace-nowrap">
+        <div className="text-xs text-textSecondary leading-relaxed break-words">
           {filteredPendingPricing.length > 0 ? (
             <>
               Chờ chốt giá: <span className="font-semibold text-text">{filteredPendingPricing.length}</span>
@@ -338,6 +357,20 @@ export default function EndOfTermPage() {
       </div>
 
       <ResourceState resource={list} empty={!filteredItems.length && !filteredPendingPricing.length} />
+
+      {pendingPricing.error && !list.error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-4 py-3 text-xs text-[#B42318] flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            Không tải được danh sách ký gửi lại chờ chốt giá: {pendingPricing.error.message || 'Vui lòng thử lại.'}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => pendingPricing.refresh()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
 
       {/* Danh sách ký gửi lại – chờ chốt giá mới (GET /end-of-term-decisions/pending-pricing) */}
       {filteredPendingPricing.length > 0 && (
@@ -354,7 +387,7 @@ export default function EndOfTermPage() {
               <thead>
                 <tr className="border-b border-neutral bg-background text-[11px] font-semibold text-textSecondary">
                   <th className="py-2.5 px-3 w-[32%] min-w-[180px]">Sản phẩm</th>
-                  <th className="py-2.5 px-3 w-[18%] text-right whitespace-nowrap">Giá hiện tại / Đề xuất</th>
+                  <th className="py-2.5 px-3 w-[18%] text-left whitespace-nowrap">Giá hiện tại / Đề xuất</th>
                   <th className="py-2.5 px-3 w-[16%] whitespace-nowrap">Trạng thái</th>
                   <th className="py-2.5 px-3 w-[20%]">Cập nhật / Hạn phản hồi</th>
                   <th className="py-2.5 px-3 w-[14%] text-right whitespace-nowrap">Thao tác</th>
@@ -377,10 +410,10 @@ export default function EndOfTermPage() {
                       }
                     >
                       <td className="py-2.5 px-3 align-middle">
-                        <p className="text-xs font-semibold text-text leading-snug break-words">{row.productName || '—'}</p>
+                        <p className="text-xs font-semibold text-text leading-snug break-words line-clamp-2">{row.productName || '—'}</p>
                         <p className="mt-0.5 font-mono text-[11px] text-textSecondary whitespace-nowrap">{row.productId}</p>
                       </td>
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap align-middle">
+                      <td className="py-2.5 px-3 text-left whitespace-nowrap align-middle">
                         <p className="text-xs font-semibold text-text tabular-nums">
                           {row.currentPrice != null ? money(row.currentPrice) : '—'}
                         </p>
@@ -448,10 +481,10 @@ export default function EndOfTermPage() {
                           })}
                         >
                           {status === RECONSIGN_STATUS.COUNTER_OFFERED
-                            ? 'Phản hồi trả giá →'
+                            ? 'Phản hồi trả giá'
                             : status === RECONSIGN_STATUS.AWAITING_PRICE
-                              ? 'Chốt giá mới →'
-                              : 'Theo dõi →'}
+                              ? 'Chốt giá mới'
+                              : 'Theo dõi'}
                         </Link>
                       </td>
                     </tr>

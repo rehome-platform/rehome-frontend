@@ -683,11 +683,11 @@ export default function ViolationReportsPage() {
                 <button
                   type="button"
                   onClick={handleRequestBackToQueue}
-                  className="w-9 h-9 flex items-center justify-center rounded-xl border border-neutral text-sm hover:bg-background text-text transition-colors cursor-pointer"
+                  className="inline-flex items-center px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold hover:bg-background text-text transition-colors whitespace-nowrap cursor-pointer"
                   aria-label="Quay lại danh sách hàng đợi"
                   title="Quay lại danh sách hàng đợi"
                 >
-                  ←
+                  Quay lại danh sách
                 </button>
                 <span className="text-base font-bold font-heading text-text">
                   Chi tiết báo cáo & quyết định

@@ -155,7 +155,7 @@ export default function AdminLayout({ children, title }) {
     <AdminCacheProvider>
       <div
         ref={containerRef}
-        className="moderator-api-colors min-h-screen flex bg-background text-text font-sans antialiased"
+        className="moderator-api-colors min-h-screen flex overflow-x-clip bg-background text-text font-sans antialiased"
       >
         {/* Sidebar đồng bộ thiết kế Moderator */}
         <AdminSidebar
@@ -179,8 +179,8 @@ export default function AdminLayout({ children, title }) {
           />
 
           {/* Dynamic Main Body Content */}
-          <main className="flex-1 p-4 sm:p-6 lg:p-8">
-            <div className="w-full max-w-7xl mx-auto space-y-6 animate-fadeIn">
+          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+            <div className="w-full min-w-0 max-w-7xl mx-auto space-y-6 animate-fadeIn">
               {children || <Outlet context={{ dynamicLogs, onLogAction: handleLogAction }} />}
             </div>
           </main>

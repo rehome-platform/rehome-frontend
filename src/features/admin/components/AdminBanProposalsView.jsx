@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import adminApi from '../services/adminApi.js';
-import { Badge, Button, ConfirmDialog, Spinner, TableActionButton } from '../../../components/common/index.js';
+import { Badge, Button, ConfirmDialog, Modal, Spinner, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { formatDateTime } from '../../../utils/formatters.js';
 import {
@@ -66,6 +66,17 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
   const [banPreview, setBanPreview] = useState(null);
   const [banPreviewLoading, setBanPreviewLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    if (!selectedProposal) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !banModalTarget && !dismissConfirmTarget) {
+        setSelectedProposal(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProposal, banModalTarget, dismissConfirmTarget]);
 
   const reqSeqRef = useRef(0);
   const banPreviewReqRef = useRef(0);
@@ -612,6 +623,8 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
           onClick={() => setSelectedProposal(null)}
         >
           <div
+            role="region"
+            aria-label="Chi tiết hồ sơ đề xuất khóa tài khoản"
             className="w-full max-w-xl bg-white h-full shadow-2xl border-l border-[#DDE5D9] flex flex-col justify-between overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
@@ -642,8 +655,9 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
                 </div>
                 <button
                   type="button"
+                  aria-label="Đóng"
                   onClick={() => setSelectedProposal(null)}
-                  className="w-8 h-8 rounded-xl border border-[#DDE5D9] flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4] cursor-pointer"
+                  className="w-8 h-8 rounded-xl border border-[#DDE5D9] flex items-center justify-center text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4] cursor-pointer shrink-0"
                 >
                   ✕
                 </button>
@@ -769,104 +783,99 @@ export default function AdminBanProposalsView({ onPendingCountChange }) {
       })()}
 
       {/* ================= MODAL XÁC NHẬN KHÓA TÀI KHOẢN ================= */}
-      {banModalTarget && (() => {
-        const previewEffects = Array.isArray(banPreview?.effects) ? banPreview.effects : [];
-        const previewMessage =
-          banPreview?.message || (banPreview?.canBan === false ? 'Không thể khóa tài khoản này.' : '');
-        const banModalNode = (
-        <div
-          className="fixed inset-0 !m-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={closeBanModal}
-        >
-          <div
-            className="bg-white rounded-2xl border border-[#DDE5D9] max-w-md w-full p-6 shadow-2xl space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined">lock</span>
-              </div>
-              <div>
-                <h3 className="text-base font-extrabold text-[#1F2A37] font-heading">
-                  Xác nhận khóa tài khoản tổ chức?
-                </h3>
+      <Modal
+        isOpen={Boolean(banModalTarget)}
+        onClose={closeBanModal}
+        title="Xác nhận khóa tài khoản tổ chức?"
+        size="sm"
+        preventClose={banSubmitting}
+      >
+        {banModalTarget && (() => {
+          const previewEffects = Array.isArray(banPreview?.effects) ? banPreview.effects : [];
+          const previewMessage =
+            banPreview?.message || (banPreview?.canBan === false ? 'Không thể khóa tài khoản này.' : '');
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#FEF3F2] text-[#D92D20] flex items-center justify-center shrink-0">
+                  <span aria-hidden="true" className="material-symbols-outlined">lock</span>
+                </div>
                 <p className="text-xs text-[#5B6776]">
                   Tổ chức: <strong className="text-[#1F2A37]">{banModalTarget.orgName}</strong>
                 </p>
               </div>
-            </div>
 
-            <div
-              className={`p-3 rounded-xl border text-[11px] leading-relaxed space-y-1 ${
-                banPreview?.canBan === false
-                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                  : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
-              }`}
-            >
-              <p>
-                Khi bị khóa, tài khoản sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức và không thể tiếp tục hoạt động trên nền tảng.
-              </p>
-              {banPreviewLoading ? (
-                <p className="font-semibold">Đang kiểm tra báo cáo và lượt quyên góp liên quan...</p>
-              ) : banPreview ? (
-                (previewMessage || previewEffects.length > 0) && (
-                  <div className="space-y-1">
-                    {previewMessage && <p className="font-semibold">{previewMessage}</p>}
-                    {previewEffects.length > 0 && (
-                      <ul className="list-disc pl-4 space-y-0.5">
-                        {previewEffects.map((effect) => (
-                          <li key={effect}>{effect}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )
-              ) : (
-                <p className="font-semibold">
-                  Các báo cáo đang chờ liên quan đến tổ chức sẽ được đóng tự động và các lượt quyên góp chờ lấy sẽ chuyển sang trạng thái tạm giữ.
+              <div
+                className={`p-3 rounded-xl border text-[11px] leading-relaxed space-y-1 ${
+                  banPreview?.canBan === false
+                    ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
+                    : 'bg-[#FFFBEB] border-[#FDE68A] text-[#92400E]'
+                }`}
+              >
+                <p>
+                  Khi bị khóa, tài khoản sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức và không thể tiếp tục hoạt động trên nền tảng.
                 </p>
-              )}
-            </div>
+                {banPreviewLoading ? (
+                  <p className="font-semibold">Đang kiểm tra báo cáo và lượt quyên góp liên quan...</p>
+                ) : banPreview ? (
+                  (previewMessage || previewEffects.length > 0) && (
+                    <div className="space-y-1">
+                      {previewMessage && <p className="font-semibold">{previewMessage}</p>}
+                      {previewEffects.length > 0 && (
+                        <ul className="list-disc pl-4 space-y-0.5">
+                          {previewEffects.map((effect) => (
+                            <li key={effect}>{effect}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  <p className="font-semibold">
+                    Các báo cáo đang chờ liên quan đến tổ chức sẽ được đóng tự động và các lượt quyên góp chờ lấy sẽ chuyển sang trạng thái tạm giữ.
+                  </p>
+                )}
+              </div>
 
-            <div>
-              <label className="block text-xs font-bold text-[#1F2A37] mb-1.5">
-                Lý do khóa tài khoản <span className="text-[#DC2626]">*</span>
-              </label>
-              <textarea
-                rows="3"
-                value={banReason}
-                onChange={(e) => setBanReason(e.target.value)}
-                placeholder="Nhập lý do khóa tài khoản..."
-                className="w-full p-3 text-base sm:text-sm rounded-xl border border-[#76857D] text-[#1F2A37] placeholder:text-[#5B6776] focus:outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20 resize-none"
-              />
-            </div>
+              <div>
+                <label htmlFor="ban-proposal-reason" className="block text-xs font-bold text-[#1F2A37] mb-1.5">
+                  Lý do khóa tài khoản <span className="text-[#D92D20]">*</span>
+                </label>
+                <textarea
+                  id="ban-proposal-reason"
+                  rows="3"
+                  value={banReason}
+                  onChange={(e) => setBanReason(e.target.value)}
+                  placeholder="Nhập lý do khóa tài khoản..."
+                  className="w-full p-3 text-base sm:text-sm rounded-xl border border-[#76857D] text-[#1F2A37] placeholder:text-[#5B6776] focus:outline-none focus:border-[#D92D20] focus:ring-2 focus:ring-[#D92D20]/20 resize-none"
+                />
+              </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={banSubmitting}
-                onClick={closeBanModal}
-              >
-                Hủy
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                size="sm"
-                loading={banSubmitting}
-                disabled={banSubmitting || banPreviewLoading || banPreview?.canBan === false || !banReason.trim()}
-                onClick={handleConfirmBan}
-              >
-                {banSubmitting ? 'Đang khóa...' : 'Xác nhận Khóa'}
-              </Button>
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={banSubmitting}
+                  onClick={closeBanModal}
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  loading={banSubmitting}
+                  disabled={banSubmitting || banPreviewLoading || banPreview?.canBan === false || !banReason.trim()}
+                  onClick={handleConfirmBan}
+                >
+                  {banSubmitting ? 'Đang khóa...' : 'Xác nhận Khóa'}
+                </Button>
+              </div>
             </div>
-          </div>
-        </div>
-        );
-        return typeof document !== 'undefined' ? createPortal(banModalNode, document.body) : banModalNode;
-      })()}
+          );
+        })()}
+      </Modal>
 
       <ConfirmDialog
         isOpen={Boolean(dismissConfirmTarget)}

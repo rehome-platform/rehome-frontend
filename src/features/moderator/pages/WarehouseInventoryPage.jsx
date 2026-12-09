@@ -392,7 +392,7 @@ export default function WarehouseInventoryPage() {
                   onClick={() => navigate(`/moderator/inventory/${encodeURIComponent(skuInput.trim())}`)}
                   className="text-[11px] text-[#006B2C] font-semibold hover:underline"
                 >
-                  Mở chi tiết Mã hàng hóa →
+                  Mở chi tiết Mã hàng hóa
                 </button>
               )}
             </div>

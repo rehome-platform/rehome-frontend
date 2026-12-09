@@ -16,6 +16,7 @@ export default function UserAccountDropdown({
   profilePath = '/profile',
 }) {
   const [showDropdown, setShowDropdown] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const dropdownRef = useRef(null);
 
   const resolvedRoleLabel = roleLabel || getRoleLabel(user?.role || user?.authorities);
@@ -23,6 +24,10 @@ export default function UserAccountDropdown({
   const displaySubtitle = subtitle || user?.email || resolvedRoleLabel;
   const displayEmail = user?.email || displaySubtitle;
   const avatarSrc = user?.avatarUrl || user?.avatar;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarSrc]);
   const initials =
     displayName
       .split(' ')
@@ -76,8 +81,15 @@ export default function UserAccountDropdown({
         aria-controls={dropdownId}
       >
         <div className="w-8 h-8 rounded-full bg-[#ECFDF3] text-[#006B2C] font-bold text-xs flex items-center justify-center shrink-0 border border-[#ABEFC6] overflow-hidden">
-          {avatarSrc ? (
-            <img src={avatarSrc} alt="Ảnh đại diện" className="w-full h-full object-cover" />
+          {avatarSrc && !avatarFailed ? (
+            <img
+              src={avatarSrc}
+              alt={`Ảnh đại diện ${displayName}`}
+              loading="lazy"
+              decoding="async"
+              onError={() => setAvatarFailed(true)}
+              className="w-full h-full object-cover"
+            />
           ) : (
             <span>{initials}</span>
           )}

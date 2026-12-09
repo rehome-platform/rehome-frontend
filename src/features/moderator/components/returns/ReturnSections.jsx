@@ -54,6 +54,7 @@ export function ReturnOutcomeDialog({
 }) {
   const [selectedOutcome, setSelectedOutcome] = React.useState(null);
   const [degradedNote, setDegradedNote] = React.useState('');
+  const [degradedNoteTouched, setDegradedNoteTouched] = React.useState(false);
   const [degradedPhotos, setDegradedPhotos] = React.useState([]);
   const [uploadingPhotos, setUploadingPhotos] = React.useState(false);
   const [uploadError, setUploadError] = React.useState('');
@@ -64,6 +65,7 @@ export function ReturnOutcomeDialog({
     if (isOutcomeModalOpen) {
       setSelectedOutcome(initialOutcome || null);
       setDegradedNote('');
+      setDegradedNoteTouched(false);
       setDegradedPhotos([]);
       setUploadingPhotos(false);
       setUploadError('');
@@ -350,10 +352,18 @@ export function ReturnOutcomeDialog({
                           rows={3}
                           value={degradedNote}
                           disabled={submitting}
+                          aria-invalid={Boolean(degradedNoteTouched && !degradedNote.trim())}
+                          aria-describedby={degradedNoteTouched && !degradedNote.trim() ? 'outcome-degraded-note-error' : undefined}
+                          onBlur={() => setDegradedNoteTouched(true)}
                           onChange={(e) => setDegradedNote(e.target.value)}
                           placeholder="Ví dụ: Phát hiện vết rách ở đường may, sờn vải hoặc hỏng khóa kéo sau khi kiểm tra lại..."
                           className="w-full p-2.5 rounded-xl border border-[#FECDCA] bg-white text-base sm:text-xs text-[#191C19] focus:outline-none focus:border-[#B42318] focus:ring-2 focus:ring-[#B42318]/20"
                         />
+                        {degradedNoteTouched && !degradedNote.trim() && (
+                          <p id="outcome-degraded-note-error" role="alert" className="text-[11px] font-medium text-[#D92D20]">
+                            Vui lòng mô tả hiện trạng hư hỏng.
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -822,6 +832,11 @@ export function DegradedCaseViewTH07({ selectedItem, onBackToQueue, onNavigateTo
 }
 
 export function ReturnRejectDialog({ isRejectModalOpen, setIsRejectModalOpen, rejectReason, setRejectReason, handleConfirmRejectRequest, rejectingReturn = false }) {
+  const [reasonTouched, setReasonTouched] = React.useState(false);
+  React.useEffect(() => {
+    if (isRejectModalOpen) setReasonTouched(false);
+  }, [isRejectModalOpen]);
+  const showReasonError = reasonTouched && !rejectReason.trim();
   const handleClose = () => {
     if (!rejectingReturn) setIsRejectModalOpen(false);
   };
@@ -842,10 +857,18 @@ export function ReturnRejectDialog({ isRejectModalOpen, setIsRejectModalOpen, re
             rows="3"
             value={rejectReason}
             disabled={rejectingReturn}
+            aria-invalid={showReasonError}
+            aria-describedby={showReasonError ? 'return-reject-reason-error' : undefined}
+            onBlur={() => setReasonTouched(true)}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="Ví dụ: Lỗi người mua tự gây ra, gửi yêu cầu sau khi đã quá thời hạn trả hàng cho phép..."
-            className="w-full p-2.5 border border-neutral rounded-xl text-text bg-surface focus:outline-none focus:border-error"
+            className={`w-full p-2.5 border rounded-xl text-text bg-surface focus:outline-none ${showReasonError ? 'border-[#D92D20] bg-[#FEF3F2]/40' : 'border-neutral focus:border-error'}`}
           />
+          {showReasonError && (
+            <p id="return-reject-reason-error" role="alert" className="mt-1 text-[11px] font-medium text-[#D92D20]">
+              Vui lòng nhập lý do từ chối.
+            </p>
+          )}
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-neutral">
           <Button size="sm" variant="outline" disabled={rejectingReturn} className="rounded-xl border-neutral" onClick={handleClose}>
@@ -914,6 +937,11 @@ export function ReturnVerdictForm({
   setInvalidReason,
   disabled = false,
 }) {
+  const [invalidTouched, setInvalidTouched] = React.useState(false);
+  React.useEffect(() => {
+    if (inspectionVerdict !== 'INVALID') setInvalidTouched(false);
+  }, [inspectionVerdict]);
+  const showInvalidError = inspectionVerdict === 'INVALID' && invalidTouched && !String(invalidReason || '').trim();
   return (
     <div className="border border-neutral rounded-2xl p-4 bg-surface space-y-3 text-xs font-sans shadow-sm">
       <div className="text-[10px] uppercase font-bold text-textSecondary tracking-wider">
@@ -948,17 +976,26 @@ export function ReturnVerdictForm({
 
       {inspectionVerdict === 'INVALID' && (
         <div className="pt-2 space-y-2">
-          <label className="block text-[11px] font-semibold text-error">
+          <label htmlFor="return-invalid-reason" className="block text-[11px] font-semibold text-error">
             Lý do không hợp lệ & ghi chú chụp ảnh điểm ký gửi (Bắt buộc):
           </label>
           <textarea
+            id="return-invalid-reason"
             rows="3"
             value={invalidReason}
             disabled={disabled}
+            aria-invalid={showInvalidError}
+            aria-describedby={showInvalidError ? 'return-invalid-reason-error' : undefined}
+            onBlur={() => setInvalidTouched(true)}
             onChange={(e) => setInvalidReason(e.target.value)}
             placeholder="Ví dụ: Rách tem mác, xuất hiện vết cào xước mới không có trong ảnh lưu trữ..."
             className="w-full text-xs p-2.5 border border-error bg-error-light/10 rounded-xl text-text focus:outline-none focus:ring-1 focus:ring-error"
           />
+          {showInvalidError && (
+            <p id="return-invalid-reason-error" role="alert" className="text-[11px] font-medium text-[#D92D20]">
+              Vui lòng nhập lý do kết luận không hợp lệ.
+            </p>
+          )}
         </div>
       )}
       <p className="text-[10px] text-textSecondary">
@@ -1023,7 +1060,7 @@ export function ReturnInspectionVerdict({
   }, [confirmVerdictOpen, onConfirmVerdictOpenChange]);
 
   return (
-    <div className="lg:col-span-6 space-y-4 font-sans">
+    <div className="lg:col-span-6 min-w-0 space-y-4 font-sans">
       {/* Cảnh báo kiểm định viên */}
       {selectedItem?.isInspectorSelf && (
         <div className="border border-neutral bg-surface p-4 rounded-2xl flex justify-between items-center gap-3 shadow-sm">
@@ -1178,7 +1215,7 @@ export function ReturnInspectionProduct({
   const hasPackingPhotos = packingPhotos.length > 0;
 
   return (
-    <div className="lg:col-span-6 space-y-4 border-r border-neutral pr-0 lg:pr-6 font-sans">
+    <div className="lg:col-span-6 min-w-0 space-y-4 lg:border-r lg:border-neutral pr-0 lg:pr-6 font-sans">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-text">
@@ -1417,7 +1454,7 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
                       to={`/moderator/returns/ship-back/${encodeURIComponent(selectedItem.id)}`}
                       className="font-bold text-[#006B2C] underline"
                     >
-                      Mở màn gửi lại →
+                      Mở màn gửi lại
                     </Link>
                   )}
                 </span>
@@ -1457,7 +1494,7 @@ export function InvalidReturnDispositionCard({ selectedItem, onNavigateToCounter
               </p>
               {onNavigateToCounter && (
                 <Button type="button" variant="outline" size="sm" onClick={onNavigateToCounter}>
-                  Mở Quầy tiếp nhận →
+                  Mở Quầy tiếp nhận
                 </Button>
               )}
             </div>
@@ -1545,7 +1582,7 @@ export function ReturnReviewDecision({
     }
   };
   return (
-    <div className="lg:col-span-5 space-y-4 font-sans">
+    <div className="lg:col-span-5 min-w-0 space-y-4 font-sans">
       <div>
         <h2 className="text-base font-bold text-text">Đơn và món liên quan</h2>
         <p className="text-xs text-textSecondary">
@@ -1731,7 +1768,7 @@ export function ReturnRequestDetails({ selectedItem, setIsCompareModalOpen }) {
     trimmedBuyerNote.toLowerCase() !== trimmedReason.toLowerCase();
 
   return (
-    <div className="lg:col-span-7 space-y-4 border-r border-neutral pr-0 lg:pr-6 font-sans">
+    <div className="lg:col-span-7 min-w-0 space-y-4 lg:border-r lg:border-neutral pr-0 lg:pr-6 font-sans">
       <div>
         <h2 className="text-base font-bold text-text">Người mua nói gì</h2>
       </div>

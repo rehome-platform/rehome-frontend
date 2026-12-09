@@ -72,7 +72,12 @@ export default function ConsignmentQueuePage() {
       />
       {model.focusedQueueId && model.resource.data != null && !model.resource.loading && !model.resource.error &&
         !model.filteredItems.some((item) => item.queueId === model.focusedQueueId) && (
-          <p role="status">Công việc không còn trong hàng đợi hiện tại</p>
+          <p
+            role="status"
+            className="rounded-xl border border-[#FEDF89] bg-[#FFFAEB] px-4 py-3 text-xs font-medium text-[#B54708]"
+          >
+            Công việc không còn trong hàng đợi hiện tại
+          </p>
         )}
 
       {/* 3. BẢNG HÀNG ĐỢI CÔNG VIỆC CHUẨN WIREFRAME (HQ-01) */}

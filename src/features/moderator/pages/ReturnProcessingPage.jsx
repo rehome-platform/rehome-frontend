@@ -20,7 +20,7 @@ import {
 import { ReturnGhnSimulatorPanels } from "../components/returns/ReturnGhnSimulatorPanels.jsx";
 import React from "react";
 import { Button, ConfirmDialog, Tooltip } from '../../../components/common/index.js';
-import ModeratorLayout from '../../../layouts/ModeratorLayout.jsx';
+import { Page } from '../components/WarehouseUi.jsx';
 
 /**
  * Trang Xử Lý Yêu Cầu Trả Hàng & Kiểm Tra Hàng Về Điểm Ký Gửi
@@ -122,46 +122,46 @@ export default function ReturnProcessingPage() {
   });
 
   return (
-    <ModeratorLayout>
-      <div className="space-y-6">
+    <Page
+      title="Yêu cầu trả hàng"
+      subtitle={
+        model.viewMode === 'QUEUE'
+          ? 'Sắp theo hạn xử lý, sắp quá hạn lên trước. Người mua đang chờ tiền — để lâu là một khiếu nại.'
+          : undefined
+      }
+      actions={
+        model.viewMode === 'QUEUE' ? (
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="text-xs text-textSecondary font-medium">
+              Hạn duyệt: 1 ngày làm việc kể từ khi nhận yêu cầu
+            </div>
+            <Button
+              variant="outline"
+              loading={model.loading}
+              onClick={() => model.fetchReturns?.({ force: true })}
+              className="whitespace-nowrap"
+            >
+              Tải lại
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
+      <div className="space-y-6 min-w-0">
         {/* VIEW 1: QUEUE (TH-01) */}
         {model.viewMode === 'QUEUE' && (
           <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-neutral pb-4">
-              <div>
-                <div className="flex items-center space-x-2">
-                  <h1 className="text-2xl font-bold font-heading text-text">
-                    Yêu cầu trả hàng
-                  </h1>
-                </div>
-                <p className="text-xs text-textSecondary mt-1">
-                  Sắp theo hạn xử lý, sắp quá hạn lên trước. Người mua đang chờ tiền — để lâu là một khiếu nại.
-                </p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="text-xs text-textSecondary font-medium">
-                  Hạn duyệt: 1 ngày làm việc kể từ khi nhận yêu cầu
-                </div>
-                <Button
-                  variant="outline"
-                  loading={model.loading}
-                  onClick={() => model.fetchReturns?.({ force: true })}
-                  className="whitespace-nowrap"
-                >
-                  Tải lại
-                </Button>
-              </div>
-            </div>
-
             {/* Work / History Tabs + Search Filter */}
             <WarehouseHistoryTabs
               tabListLabel="Công việc và lịch sử trả hàng"
               historyCount={model.historyRequests.length}
               tabBarExtra={
-                <div className="relative flex-1 max-w-md min-w-[240px]">
+                <div className="relative flex-1 max-w-md min-w-0 w-full sm:min-w-[240px]">
                   <input
-                    type="text"
+                    id="return-queue-search"
+                    name="returnQueueSearch"
+                    type="search"
+                    aria-label="Tìm theo mã đơn, Mã hàng hóa hoặc người mua"
                     value={model.searchQuery}
                     onChange={(e) => model.setSearchQuery(e.target.value)}
                     placeholder="Tìm theo mã đơn (OD-...), Mã hàng hóa hoặc người mua..."
@@ -211,33 +211,33 @@ export default function ReturnProcessingPage() {
 
         {/* VIEW 2: CHI TIẾT DUYỆT FORM (TH-02) */}
         {model.viewMode === 'REVIEW' && model.selectedItem && (
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             {/* Header TH-02 */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral pb-3">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral pb-3 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
                 <Tooltip content="Quay lại hàng đợi" shortcut="Esc">
                   <button
                     type="button"
                     aria-label="Quay lại hàng đợi"
                     title="Quay lại hàng đợi"
                     onClick={model.handleBackToQueue}
-                    className="w-8 h-8 flex items-center justify-center rounded-xl border border-neutral text-sm text-text hover:bg-background transition-colors"
+                    className="inline-flex items-center px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold text-text hover:bg-background transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    ←
+                    Quay lại hàng đợi
                   </button>
                 </Tooltip>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-textSecondary">Yêu cầu trả hàng · </span>
-                  <span className="text-sm font-bold text-text">{getReturnPrimaryLabel(model.selectedItem)}</span>
+                  <span className="text-sm font-bold text-text break-all">{getReturnPrimaryLabel(model.selectedItem)}</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                 {model.selectedItem.isOverdue && model.selectedItem.status === 'PENDING_APPROVAL' && (
                   <span className="text-[10px] font-bold px-2.5 py-1 bg-secondary text-text rounded-full shadow-sm">
                     QUÁ HẠN DUYỆT
                   </span>
                 )}
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-success-light text-primary">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-2xl sm:rounded-full bg-success-light text-primary max-w-full break-words leading-snug">
                   {model.selectedItem.carrierStatus || 'Chờ xử lý'}
                 </span>
               </div>
@@ -249,7 +249,7 @@ export default function ReturnProcessingPage() {
             <ReturnGhnSimulatorPanels item={model.selectedItem} onSimulated={model.reloadSelectedReturn} />
 
             {/* Bố cục 2 cột TH-02 */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
               {/* Cột trái (7 cols): Người mua nói gì & Ảnh */}
               <ReturnRequestDetails selectedItem={model.selectedItem} setIsCompareModalOpen={model.setIsCompareModalOpen} />
 
@@ -264,29 +264,29 @@ export default function ReturnProcessingPage() {
 
         {/* VIEW 3: KIỂM TRA HÀNG VỀ ĐIỂM KÝ GỬI (TH-03) */}
         {model.viewMode === 'INSPECT' && model.selectedItem && (
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             {/* Header TH-03 */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral pb-3">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral pb-3 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
                 <Tooltip content="Quay lại hàng đợi" shortcut="Esc">
                   <button
                     type="button"
                     aria-label="Quay lại hàng đợi"
                     title="Quay lại hàng đợi"
                     onClick={model.handleBackToQueue}
-                    className="w-8 h-8 flex items-center justify-center rounded-xl border border-neutral text-sm text-text hover:bg-background transition-colors"
+                    className="inline-flex items-center px-3 py-1.5 rounded-xl border border-neutral text-xs font-semibold text-text hover:bg-background transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    ←
+                    Quay lại hàng đợi
                   </button>
                 </Tooltip>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-textSecondary">Yêu cầu trả hàng · </span>
-                  <span className="text-sm font-bold text-text">
+                  <span className="text-sm font-bold text-text break-words">
                     {getReturnPrimaryLabel(model.selectedItem)} · kiểm tra hàng về điểm ký gửi
                   </span>
                 </div>
               </div>
-              <span className="text-xs font-bold px-3 py-1 border border-neutral rounded-full bg-surface text-text shadow-sm">
+              <span className="text-xs font-bold px-3 py-1 border border-neutral rounded-full bg-surface text-text shadow-sm self-start sm:self-auto">
                 HÀNG VỀ {model.selectedItem.stockInDate || 'Hôm nay'}
               </span>
             </div>
@@ -297,7 +297,7 @@ export default function ReturnProcessingPage() {
             <ReturnGhnSimulatorPanels item={model.selectedItem} onSimulated={model.reloadSelectedReturn} />
 
             {/* Bố cục 2 cột TH-03 */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
               {/* Cột trái (6 cols): Đối chiếu hàng về */}
               <ReturnInspectionProduct {...model.sections.ReturnInspectionProduct} />
 
@@ -370,6 +370,6 @@ export default function ReturnProcessingPage() {
           loading={Boolean(model.releasingReturn)}
         />
       </div>
-    </ModeratorLayout>
+    </Page>
   );
 }

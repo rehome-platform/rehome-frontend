@@ -11,6 +11,8 @@ import {
 const loadBaseApi = () => import('../services/baseApi.js');
 const loadAuthService = () => import('../features/auth/services/auth.service.js');
 
+const isWebPortalRole = (role) => role === 'admin' || role === 'moderator' || role === 'staff';
+
 export const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
@@ -38,7 +40,7 @@ export const AuthProvider = ({ children }) => {
       }
       const { default: authService } = await loadAuthService();
       const freshUser = await authService.getCurrentUser();
-      if (freshUser) {
+      if (freshUser && isWebPortalRole(freshUser.role)) {
         setUser(freshUser);
         setIsAuthenticated(true);
       } else {
@@ -64,9 +66,13 @@ export const AuthProvider = ({ children }) => {
     try {
       const { default: authService } = await loadAuthService();
       const data = await authService.login(credentials);
-      if (data?.user) {
+      if (data?.user && isWebPortalRole(data.user.role)) {
         setUser(data.user);
         setIsAuthenticated(true);
+      } else if (data?.user) {
+        removeTokens();
+        setUser(null);
+        setIsAuthenticated(false);
       }
       return data;
     } finally {
@@ -79,9 +85,13 @@ export const AuthProvider = ({ children }) => {
     try {
       const { default: authService } = await loadAuthService();
       const data = await authService.loginWithGoogle(googleToken);
-      if (data?.user) {
+      if (data?.user && isWebPortalRole(data.user.role)) {
         setUser(data.user);
         setIsAuthenticated(true);
+      } else if (data?.user) {
+        removeTokens();
+        setUser(null);
+        setIsAuthenticated(false);
       }
       return data;
     } finally {
@@ -150,6 +160,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
+    const activeToken = getToken();
     window.dispatchEvent(new CustomEvent('auth:logout'));
     // Phản hồi tức thì trên UI bằng cách xoá token & session state ngay trước khi chờ API logout
     removeTokens();
@@ -157,7 +168,7 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     try {
       const { default: authService } = await loadAuthService();
-      await authService.logout();
+      await authService.logout(activeToken);
     } catch {
       // Ignore logout network error since local session is already cleared
     } finally {

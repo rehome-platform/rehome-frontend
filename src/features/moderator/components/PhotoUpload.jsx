@@ -370,26 +370,26 @@ return (
               : 'Chưa tải thành công'}
         </span>
 
-        <div className="flex gap-1">
+        <div className="flex gap-1 shrink-0">
           <button
             type="button"
             aria-label={`Đưa lên ${item.file.name}`}
             disabled={disabled || index === 0}
             onClick={() => movePhoto(index, -1)}
-            className="p-1 text-xs text-[#717971] hover:text-[#191C19] disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-1.5 py-0.5 rounded border border-[#DDE5D9] text-[10px] font-medium text-[#717971] hover:text-[#191C19] disabled:opacity-30 disabled:cursor-not-allowed"
             title="Đưa lên trước"
           >
-            ◀
+            Trước
           </button>
           <button
             type="button"
             aria-label={`Đưa xuống ${item.file.name}`}
             disabled={disabled || index === files.length - 1}
             onClick={() => movePhoto(index, 1)}
-            className="p-1 text-xs text-[#717971] hover:text-[#191C19] disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-1.5 py-0.5 rounded border border-[#DDE5D9] text-[10px] font-medium text-[#717971] hover:text-[#191C19] disabled:opacity-30 disabled:cursor-not-allowed"
             title="Đưa về sau"
           >
-            ▶
+            Sau
           </button>
         </div>
       </div>

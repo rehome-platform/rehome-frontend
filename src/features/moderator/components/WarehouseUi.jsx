@@ -251,6 +251,7 @@ export function MemberSummary({ member }) {
 }
 export function Photos({ photos = [], title = 'Ảnh sản phẩm' }) {
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [failedSrcs, setFailedSrcs] = useState(() => new Set());
   const validPhotos = Array.isArray(photos)
     ? photos.filter((photo) => {
       if (!photo) return false;
@@ -283,26 +284,43 @@ export function Photos({ photos = [], title = 'Ảnh sản phẩm' }) {
         {validPhotos.map((photo, index) => {
           const src = typeof photo === 'string' ? photo : photo.url || photo.imageUrl;
           const statusLabel = statusLabelOf(photo);
+          const isFailed = failedSrcs.has(src);
           return (
             <figure key={(typeof photo === 'object' && photo.photoId) || src || index} className="space-y-1">
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(index)}
-                title="Bấm để xem & phóng to ảnh"
-                className="group relative block rounded-xl overflow-hidden border border-neutral cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-              >
-                <img
-                  className="h-32 w-28 object-cover transition-transform duration-200 group-hover:scale-105"
-                  src={src}
-                  alt={`Ảnh sản phẩm ${index + 1}`}
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity"
+              {isFailed ? (
+                <div className="h-32 w-28 rounded-xl border border-dashed border-neutral bg-background flex items-center justify-center text-[11px] text-textSecondary px-2 text-center">
+                  Không tải được ảnh
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(index)}
+                  aria-label={`Phóng to ảnh sản phẩm ${index + 1}`}
+                  title="Bấm để xem & phóng to ảnh"
+                  className="group relative block rounded-xl overflow-hidden border border-neutral cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
-                  Phóng to
-                </span>
-              </button>
+                  <img
+                    className="h-32 w-28 object-cover transition-transform duration-200 group-hover:scale-105"
+                    src={src}
+                    alt={`Ảnh sản phẩm ${index + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() =>
+                      setFailedSrcs((prev) => {
+                        const next = new Set(prev);
+                        next.add(src);
+                        return next;
+                      })
+                    }
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    Phóng to
+                  </span>
+                </button>
+              )}
               {statusLabel && <figcaption className="text-xs">{statusLabel}</figcaption>}
             </figure>
           );

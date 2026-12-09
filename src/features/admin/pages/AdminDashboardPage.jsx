@@ -53,7 +53,7 @@ const DEFAULT_DASHBOARD = {
 const TABS = [
   { id: 'revenue', label: 'Doanh thu', icon: 'payments' },
   { id: 'users', label: 'Người dùng', icon: 'group' },
-  { id: 'warehouse', label: 'Địa điểm ký gửi', icon: 'warehouse' },
+  { id: 'warehouse', label: 'Điểm ký gửi', icon: 'warehouse' },
 ];
 
 /**
@@ -89,9 +89,6 @@ export default function AdminDashboardPage() {
   const prevPlatformRevKey = previousRange
     ? `admin:dashboard:prev-platform-rev:${previousRange.apiFrom || ''}:${previousRange.apiTo || ''}`
     : null;
-  const prevMembershipRevKey = previousRange
-    ? `admin:dashboard:prev-membership-rev:${previousRange.apiFrom || ''}:${previousRange.apiTo || ''}`
-    : null;
 
   const fetchPreviousPlatformRevenue = useCallback(
     (range) => adminApi.getRevenueTrendTotal({ from: range.apiFrom, to: range.apiTo }),
@@ -103,16 +100,6 @@ export default function AdminDashboardPage() {
     [],
     prevPlatformRevKey
   );
-
-  const fetchPreviousMembershipRevenue = useCallback(
-    (range) =>
-      membershipAdminApi
-        .getMembershipStats({ from: range.apiFrom, to: range.apiTo })
-        .then((res) => Number(res?.totalRevenue ?? 0)),
-    []
-  );
-  const { previousTotal: previousMembershipRevenue, loadingPrevious: loadingPreviousMembershipRevenue } =
-    usePreviousTotal(fetchPreviousMembershipRevenue, previousRange, [], prevMembershipRevKey);
 
   const initialDash = cache?.read(dashSummaryKey)?.data || null;
   const initialMembershipStats = cache?.read(membershipStatsKey)?.data ?? null;
@@ -364,10 +351,12 @@ export default function AdminDashboardPage() {
         {activeTab === 'revenue' && (
           <AdminPeriodFilter filter={filter}>
             <Button
+              variant="accent"
+              size="sm"
               onClick={() => setExportModalOpen(true)}
-              className="bg-[#00685F] hover:bg-[#005049] text-white text-xs shrink-0 rounded-xl px-4 py-2 shadow-xs"
+              className="shrink-0"
             >
-              <span className="material-symbols-outlined text-[18px] mr-1.5">file_download</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-[18px] mr-1.5">file_download</span>
               Xuất báo cáo Excel
             </Button>
           </AdminPeriodFilter>
@@ -425,7 +414,14 @@ export default function AdminDashboardPage() {
                   </div>
                   <p className="text-xs font-semibold text-[#5B6776]">{m.label}</p>
                   <p className="text-2xl sm:text-3xl font-extrabold font-heading text-[#1F2A37] mt-1 tracking-tight">
-                    {loading ? '...' : formatCurrencyVND(m.value)}
+                    {loading ? (
+                      <span
+                        aria-label="Đang tải"
+                        className="inline-block h-7 w-28 animate-pulse rounded-lg bg-[#EBF1E8] align-middle"
+                      />
+                    ) : (
+                      formatCurrencyVND(m.value)
+                    )}
                   </p>
                   {m.comparison && !loading && (
                     <div className="mt-1.5">
@@ -451,95 +447,83 @@ export default function AdminDashboardPage() {
               <div className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] p-3">
                 <p className="text-[#5B6776] font-medium">Hoa hồng ký gửi</p>
                 <p className="text-base font-extrabold text-[#006B2C] mt-1">
-                  {loading ? '...' : formatCurrencyVND(dashboardData.commissionRevenue || 0)}
+                  {loading ? (
+                    <span aria-label="Đang tải" className="inline-block h-5 w-24 animate-pulse rounded-lg bg-[#EBF1E8] align-middle" />
+                  ) : (
+                    formatCurrencyVND(dashboardData.commissionRevenue || 0)
+                  )}
                 </p>
               </div>
               <div className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] p-3">
                 <p className="text-[#5B6776] font-medium">Phí rút hàng</p>
                 <p className="text-base font-extrabold text-[#673AB7] mt-1">
-                  {loading ? '...' : formatCurrencyVND(dashboardData.withdrawalFeeRevenue || 0)}
+                  {loading ? (
+                    <span aria-label="Đang tải" className="inline-block h-5 w-24 animate-pulse rounded-lg bg-[#EBF1E8] align-middle" />
+                  ) : (
+                    formatCurrencyVND(dashboardData.withdrawalFeeRevenue || 0)
+                  )}
                 </p>
               </div>
               <div className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] p-3">
                 <p className="text-[#5B6776] font-medium">Phí gửi lại hàng trả</p>
                 <p className="text-base font-extrabold text-[#0284C7] mt-1">
-                  {loading ? '...' : formatCurrencyVND(dashboardData.returnShipBackFeeRevenue || 0)}
+                  {loading ? (
+                    <span aria-label="Đang tải" className="inline-block h-5 w-24 animate-pulse rounded-lg bg-[#EBF1E8] align-middle" />
+                  ) : (
+                    formatCurrencyVND(dashboardData.returnShipBackFeeRevenue || 0)
+                  )}
                 </p>
               </div>
               <div className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] p-3">
                 <p className="text-[#5B6776] font-medium">Doanh thu gói thành viên</p>
-                <p className="text-base font-extrabold text-[#E3A712] mt-1">
-                  {loading ? '...' : formatCurrencyVND(dashboardData.membershipRevenue ?? membershipRevenue)}
+                <p className="text-base font-extrabold text-[#B54708] mt-1">
+                  {loading || membershipLoading ? (
+                    <span aria-label="Đang tải" className="inline-block h-5 w-24 animate-pulse rounded-lg bg-[#EBF1E8] align-middle" />
+                  ) : (
+                    formatCurrencyVND(dashboardData.membershipRevenue ?? membershipRevenue)
+                  )}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Tóm tắt gói thành viên: thẻ doanh thu nổi bật bên trái + biểu đồ tròn theo hạng bên phải */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className={`chart-fade-up ${DASHBOARD_CARD_CLASS} p-5 hover:-translate-y-0.5 flex flex-col justify-between`}>
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-[#F6F9F4] text-[#5B6776] border border-[#DDE5D9]">
-                    Theo khoảng thời gian đã chọn
-                  </span>
-                  <div className={`w-10 h-10 rounded-xl ${DASHBOARD_TONES.accent.iconBox} flex items-center justify-center shrink-0`}>
-                    <span className="material-symbols-outlined text-[21px]">card_membership</span>
+          {/* Biểu đồ thành viên theo hạng gói */}
+          <div className={`${DASHBOARD_CARD_CLASS} p-6 flex flex-col`}>
+            <h3 className="text-base font-bold text-[#1F2A37] font-heading">Gói thành viên</h3>
+
+            <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
+              <AdminDonutChart
+                segments={tierSegments}
+                centerValue={tierCountsLoading ? '...' : totalTierMembers}
+                centerLabel="Thành viên gói"
+                className="w-48 h-48 sm:w-52 sm:h-52 shrink-0"
+                ariaLabel="Biểu đồ thành viên theo hạng gói"
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-md">
+                {tierSegments.map((s) => (
+                  <div
+                    key={s.key}
+                    className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] px-2.5 py-2.5 text-center"
+                  >
+                    <span className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#5B6776]">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }}></span>
+                      <span>{s.label}</span>
+                    </span>
+                    <span className="block mt-1 text-lg font-extrabold text-[#1F2A37] font-heading tabular-nums leading-none">
+                      {tierCountsLoading ? (
+                        <span aria-label="Đang tải" className="inline-block h-5 w-10 animate-pulse rounded bg-[#EBF1E8] align-middle" />
+                      ) : (
+                        s.value
+                      )}
+                    </span>
+                    <span className="block mt-0.5 text-xs text-[#5B6776] tabular-nums">
+                      {tierCountsLoading
+                        ? '...'
+                        : `${Math.round((s.value / Math.max(1, totalTierMembers)) * 100)}%`}
+                    </span>
                   </div>
-                </div>
-                <p className="text-xs font-semibold text-[#5B6776]">Doanh thu gói thành viên</p>
-                <p className="text-2xl sm:text-3xl font-extrabold font-heading text-[#1F2A37] mt-1 tracking-tight">
-                  {membershipLoading ? '...' : formatCurrencyVND(membershipRevenue)}
-                </p>
-                {previousPeriodLabel && !membershipLoading && (
-                  <div className="mt-1.5">
-                    <ComparisonBadge
-                      current={membershipRevenue}
-                      previous={previousMembershipRevenue}
-                      loading={loadingPreviousMembershipRevenue}
-                      label={previousPeriodLabel}
-                    />
-                  </div>
-                )}
-              </div>
-              <p className="text-[11px] text-[#5B6776] mt-3 pt-2.5 border-t border-[#F6F9F4]">
-                Tổng tiền thu được từ bán gói thành viên trong khoảng thời gian đã chọn.
-              </p>
-            </div>
-
-            <div className={`${DASHBOARD_CARD_CLASS} p-6 flex flex-col`}>
-              <h3 className="text-base font-bold text-[#1F2A37] font-heading">Gói thành viên</h3>
-
-              <div className="flex-1 flex flex-col items-center justify-center gap-5 py-2">
-                <AdminDonutChart
-                  segments={tierSegments}
-                  centerValue={tierCountsLoading ? '...' : totalTierMembers}
-                  centerLabel="Thành viên gói"
-                  className="w-48 h-48 sm:w-52 sm:h-52"
-                  ariaLabel="Biểu đồ thành viên theo hạng gói"
-                />
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-sm">
-                  {tierSegments.map((s) => (
-                    <div
-                      key={s.key}
-                      className="rounded-xl border border-[#DDE5D9] bg-[#F6F9F4] px-2.5 py-2.5 text-center"
-                    >
-                      <span className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#5B6776]">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }}></span>
-                        <span>{s.label}</span>
-                      </span>
-                      <span className="block mt-1 text-lg font-extrabold text-[#1F2A37] font-heading tabular-nums leading-none">
-                        {tierCountsLoading ? '...' : s.value}
-                      </span>
-                      <span className="block mt-0.5 text-xs text-[#5B6776] tabular-nums">
-                        {tierCountsLoading
-                          ? '...'
-                          : `${Math.round((s.value / Math.max(1, totalTierMembers)) * 100)}%`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
           </div>

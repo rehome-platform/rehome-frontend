@@ -79,7 +79,7 @@ export function EndTermReconsignPanel({ sku, price, setPrice, resource, term, se
       <div className="pt-1">
         <Link to={`/moderator/inventory/${encodeURIComponent(sku)}/re-consign`}>
           <Button variant="primary" size="sm">
-            Mở màn hình đàm phán giá mới →
+            Mở màn hình đàm phán giá mới
           </Button>
         </Link>
       </div>

@@ -456,11 +456,15 @@ export const authService = {
    * F-006: Đăng xuất hệ thống, thu hồi token trên backend
    * POST /api/auth/logout
    */
-  logout: async () => {
+  logout: async (explicitToken = null) => {
     try {
-      const token = getToken();
+      const token = explicitToken || getToken();
       if (token) {
-        await baseApi.post(API_ENDPOINTS.AUTH.LOGOUT);
+        await baseApi.post(
+          API_ENDPOINTS.AUTH.LOGOUT,
+          null,
+          explicitToken ? { headers: { Authorization: `Bearer ${explicitToken}` } } : undefined,
+        );
       }
     } catch (err) {
       console.warn('[authService] Backend logout call warning:', err.message);

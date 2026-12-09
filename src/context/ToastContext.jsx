@@ -78,11 +78,12 @@ export function useToast() {
   const context = useContext(ToastContext);
   if (!context) {
     // Return a safe fallback if used outside ToastProvider
-    const fallback = (msg) => console.log('[Toast]', msg);
-    fallback.success = (msg) => console.log('[Toast:success]', msg);
-    fallback.error = (msg) => console.error('[Toast:error]', msg);
-    fallback.info = (msg) => console.info('[Toast:info]', msg);
-    fallback.warn = (msg) => console.warn('[Toast:warn]', msg);
+    const isDev = Boolean(import.meta.env?.DEV);
+    const fallback = (msg) => { if (isDev) console.log('[Toast]', msg); };
+    fallback.success = (msg) => { if (isDev) console.log('[Toast:success]', msg); };
+    fallback.error = (msg) => { if (isDev) console.error('[Toast:error]', msg); };
+    fallback.info = (msg) => { if (isDev) console.info('[Toast:info]', msg); };
+    fallback.warn = (msg) => { if (isDev) console.warn('[Toast:warn]', msg); };
     fallback.dismiss = () => {};
     return fallback;
   }

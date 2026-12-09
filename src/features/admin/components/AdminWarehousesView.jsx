@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { Button, Badge, ConfirmDialog, Modal, Input, Spinner, TableActionButton } from '../../../components/common/index.js';
 import adminApi from '../services/adminApi.js';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -492,7 +491,7 @@ export default function AdminWarehousesView({ onLogAction }) {
       } catch (err) {
         console.error('Lỗi mở lại kho:', err);
         const errMsg = err.response?.data?.message || err.message || 'Mở hoạt động điểm ký gửi thất bại.';
-        toast.error(`Mở địa điểm ký gửi thất bại: ${errMsg}`);
+        toast.error(`Mở điểm ký gửi thất bại: ${errMsg}`);
       } finally {
         setTogglingId(null);
       }
@@ -546,7 +545,7 @@ export default function AdminWarehousesView({ onLogAction }) {
           />
         </div>
         <select
-          aria-label="Lọc trạng thái địa điểm ký gửi"
+          aria-label="Lọc trạng thái điểm ký gửi"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="px-3.5 py-2.5 rounded-xl border border-[#DDE5D9] bg-white text-xs font-medium text-[#1F2A37] focus:outline-none focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15 shadow-xs"
@@ -897,38 +896,37 @@ export default function AdminWarehousesView({ onLogAction }) {
         </form>
       </Modal>
 
-      {/* Modal Cảnh Báo: Chặn ẩn kho khi còn tồn kho (Nghiệp vụ F-155 / L-11) */}
-      {stockBlockModal && (() => {
-        const blockModalNode = (
-        <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 space-y-4">
+      {/* Modal Cảnh Báo: Chặn ẩn điểm ký gửi khi còn tồn (Nghiệp vụ F-155 / L-11) */}
+      <Modal
+        isOpen={Boolean(stockBlockModal)}
+        onClose={() => setStockBlockModal(null)}
+        title="Chưa thể ẩn điểm ký gửi này!"
+        size="sm"
+      >
+        {stockBlockModal && (
+          <div className="space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-11 h-11 rounded-xl bg-[#FFF3E0] text-[#D97706] flex items-center justify-center shrink-0 border border-[#FFE0B2]">
-                <span className="material-symbols-outlined text-2xl">warning</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-2xl">warning</span>
               </div>
-              <div className="flex-1">
-                <h3 className="text-base font-bold text-[#1F2A37] font-heading">
-                  Chưa thể ẩn điểm ký gửi này!
-                </h3>
-                <p className="text-xs text-[#5B6776] mt-1 leading-relaxed">
-                  Theo quy định vận hành của ReHome, chỉ được phép ẩn điểm ký gửi khi{' '}
-                  <strong className="text-[#1F2A37]">hết toàn bộ hàng ký gửi</strong> đang lưu giữ.
-                </p>
-              </div>
+              <p className="text-xs text-[#5B6776] leading-relaxed">
+                Theo quy định vận hành của ReHome, chỉ được phép ẩn điểm ký gửi khi{' '}
+                <strong className="text-[#1F2A37]">hết toàn bộ hàng ký gửi</strong> đang lưu giữ.
+              </p>
             </div>
 
             <div className="p-3.5 bg-[#F6F9F4] rounded-xl border border-[#DDE5D9] text-xs space-y-2">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-[#5B6776]">Điểm ký gửi:</span>
-                <span className="font-bold text-[#1F2A37]">{stockBlockModal.name}</span>
+                <span className="font-bold text-[#1F2A37] text-right">{stockBlockModal.name}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-[#5B6776]">Số sản phẩm còn tồn:</span>
                 <span className="font-black text-[#D92D20]">
                   {stockBlockModal.inventoryCount} món
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-[#5B6776]">Đơn hàng đang xử lý:</span>
                 <span className="font-bold text-[#D97706]">
                   {stockBlockModal.activeOrders} đơn
@@ -938,7 +936,7 @@ export default function AdminWarehousesView({ onLogAction }) {
 
             <p className="text-[11px] text-[#5B6776] italic">
               Vui lòng điều chuyển sản phẩm sang điểm ký gửi khác hoặc hoàn tất thanh lý toàn bộ hàng hóa
-              trước khi tiến hành đóng hoặc ẩn địa điểm ký gửi.
+              trước khi tiến hành đóng hoặc ẩn điểm ký gửi.
             </p>
 
             <div className="flex justify-end pt-2">
@@ -950,10 +948,8 @@ export default function AdminWarehousesView({ onLogAction }) {
               </Button>
             </div>
           </div>
-        </div>
-        );
-        return typeof document !== 'undefined' ? createPortal(blockModalNode, document.body) : blockModalNode;
-      })()}
+        )}
+      </Modal>
 
       <ConfirmDialog
         isOpen={Boolean(toggleConfirmWarehouse)}

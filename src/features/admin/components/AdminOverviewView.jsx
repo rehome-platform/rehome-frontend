@@ -260,10 +260,9 @@ export default function AdminOverviewView({ onNavigateToAudit }) {
           <button
             type="button"
             onClick={onNavigateToAudit}
-            className="text-xs font-semibold text-[#006B2C] hover:text-[#005523] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 rounded-lg px-2 py-1 flex items-center gap-1"
+            className="text-xs font-semibold text-[#006B2C] hover:text-[#005523] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006B2C]/40 rounded-lg px-2 py-1"
           >
-            <span>Xem toàn bộ nhật ký</span>
-            <span className="material-symbols-outlined text-sm">arrow_forward</span>
+            Xem toàn bộ nhật ký
           </button>
         </div>
 

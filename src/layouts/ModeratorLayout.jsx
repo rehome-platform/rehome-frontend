@@ -159,14 +159,18 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
           to: '/moderator/queue',
           label: 'Hàng đợi công việc',
           icon: 'pending_actions',
-          active: onPath('/moderator/queue'),
+          active: onPath('/moderator/queue', '/moderator/consignments/queue'),
         },
         { to: '/moderator/counter', label: 'Quầy tiếp nhận', icon: 'storefront', active: onPath('/moderator/counter') },
         {
           to: '/moderator/consignments',
           label: 'Kiểm định & nhập điểm ký gửi',
           icon: 'fact_check',
-          active: location.pathname === '/moderator/consignments' || (location.pathname.startsWith('/moderator/consignments/') && !location.pathname.includes('print-queue')),
+          active:
+            location.pathname === '/moderator/consignments' ||
+            (location.pathname.startsWith('/moderator/consignments/') &&
+              !location.pathname.includes('print-queue') &&
+              !onPath('/moderator/consignments/queue')),
         },
         {
           to: '/moderator/consignments/print-queue',
@@ -214,7 +218,7 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
   };
 
   return (
-    <div ref={containerRef} className={`${apiColors ? 'moderator-api-colors ' : ''}min-h-screen flex bg-background text-text font-sans antialiased`}>
+    <div ref={containerRef} className={`${apiColors ? 'moderator-api-colors ' : ''}min-h-screen flex overflow-x-clip bg-background text-text font-sans antialiased`}>
       {/* Sidebar Desktop & Mobile Drawer */}
       {isMobileMenuOpen && (
         <button
@@ -380,12 +384,15 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
         <header className="h-16 bg-surface/95 backdrop-blur-sm border-b border-neutral/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-20 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
           <div className="flex items-center space-x-3 min-w-0">
             <button
-              className="lg:hidden p-2 rounded-xl border border-neutral hover:bg-[#F6F9F4] transition-colors"
+              type="button"
+              className="lg:hidden p-2 rounded-xl border border-neutral text-text hover:bg-[#F6F9F4] hover:text-[#006B2C] transition-colors"
               aria-label="Mở menu"
               aria-expanded={isMobileMenuOpen}
               onClick={() => setIsMobileMenuOpen((value) => !value)}
             >
-              ☰
+              <span aria-hidden="true" className="material-symbols-outlined text-xl leading-none block">
+                menu
+              </span>
             </button>
             <div className="min-w-0">
               <span className="text-sm font-semibold text-text truncate block">{warehouseName}</span>

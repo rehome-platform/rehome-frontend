@@ -106,7 +106,7 @@ export default function AppRouter() {
       <Route
         path="/profile"
         element={
-          <PrivateRoute>
+          <PrivateRoute roles={['admin', 'moderator', 'staff']}>
             <ProfilePage />
           </PrivateRoute>
         }

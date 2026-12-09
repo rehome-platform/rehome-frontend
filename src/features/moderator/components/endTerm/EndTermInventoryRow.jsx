@@ -58,7 +58,7 @@ export function EndTermInventoryRow({ item, sku, change }) {
       }`}
     >
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-text leading-snug break-words">{item.name}</p>
+        <p className="text-xs font-semibold text-text leading-snug break-words line-clamp-2">{item.name}</p>
         <p className="mt-0.5 font-mono text-[11px] text-textSecondary whitespace-nowrap">{item.sku}</p>
       </div>
 
@@ -101,7 +101,7 @@ export function EndTermInventoryRow({ item, sku, change }) {
             className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'whitespace-nowrap' })}
             to={`/moderator/inventory/${encodeURIComponent(item.sku)}/re-consign`}
           >
-            {isCountered ? 'Phản hồi trả giá →' : isProposed ? 'Theo dõi xác nhận →' : 'Đàm phán giá →'}
+            {isCountered ? 'Phản hồi trả giá' : isProposed ? 'Theo dõi xác nhận' : 'Đàm phán giá'}
           </Link>
         ) : (
           <Button

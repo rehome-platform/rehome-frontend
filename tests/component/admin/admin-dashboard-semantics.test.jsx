@@ -154,17 +154,17 @@ afterEach(() => {
 });
 
 describe('Admin dashboard structure', () => {
-  it('has three tabs - Doanh thu, Người dùng, Địa điểm ký gửi - and opens on Doanh thu', async () => {
+  it('has three tabs - Doanh thu, Người dùng, Điểm ký gửi - and opens on Doanh thu', async () => {
     mountDashboard();
 
     expect(screen.getAllByRole('tab').map((t) => t.textContent.trim())).toEqual([
       'payments' + 'Doanh thu',
       'group' + 'Người dùng',
-      'warehouse' + 'Địa điểm ký gửi',
+      'warehouse' + 'Điểm ký gửi',
     ]);
     expect(tab(/Doanh thu/)).toHaveAttribute('aria-selected', 'true');
     expect(tab(/Người dùng/)).toHaveAttribute('aria-selected', 'false');
-    expect(tab(/Địa điểm ký gửi/)).toHaveAttribute('aria-selected', 'false');
+    expect(tab(/Điểm ký gửi/)).toHaveAttribute('aria-selected', 'false');
     await screen.findByText('Tiền đang giữ hộ');
   });
 });
@@ -523,22 +523,22 @@ describe('Admin dashboard - tab Người dùng', () => {
     expect(screen.getByRole('combobox', { name: 'Khoảng thời gian' })).toHaveValue('MONTH');
   });
 
-  it('shows three account cards and leaves the warehouse count to the Địa điểm ký gửi tab', async () => {
+  it('shows three account cards and leaves the warehouse count to the Điểm ký gửi tab', async () => {
     mountDashboard();
     fireEvent.click(tab(/Người dùng/));
 
     expect(await screen.findByText('Tổng số thành viên')).toBeInTheDocument();
     expect(screen.getByText('Tổ chức đối tác')).toBeInTheDocument();
     expect(screen.getByText('Nhân viên điểm ký gửi', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.queryByText('Địa điểm ký gửi', { selector: 'p' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Điểm ký gửi', { selector: 'p' })).not.toBeInTheDocument();
     expect(adminApi.getWarehouses).not.toHaveBeenCalled();
   });
 });
 
-describe('Admin dashboard - tab Địa điểm ký gửi', () => {
+describe('Admin dashboard - tab Điểm ký gửi', () => {
   async function openWarehouseTab() {
     mountDashboard();
-    fireEvent.click(tab(/Địa điểm ký gửi/));
+    fireEvent.click(tab(/Điểm ký gửi/));
     await screen.findByText('Hàng ký gửi theo trạng thái');
   }
 
@@ -615,7 +615,7 @@ describe('Admin dashboard - tab Địa điểm ký gửi', () => {
   it('shows warehouse count, overdue tasks, service rating, and stock by term', async () => {
     await openWarehouseTab();
 
-    const warehouseTitle = await screen.findByText('Địa điểm ký gửi', { selector: 'p' });
+    const warehouseTitle = await screen.findByText('Điểm ký gửi', { selector: 'p' });
     const warehouseCard = warehouseTitle.closest('div.flex');
     await waitFor(() => expect(within(warehouseCard).getByText('2')).toBeInTheDocument());
     expect(screen.getByText('1 việc')).toBeInTheDocument();
@@ -644,7 +644,7 @@ describe('Admin dashboard - tab Địa điểm ký gửi', () => {
     const { stockByStatus: _omit, ...withoutStatus } = dashboard;
     adminApi.getDashboard.mockResolvedValue(withoutStatus);
     mountDashboard();
-    fireEvent.click(tab(/Địa điểm ký gửi/));
+    fireEvent.click(tab(/Điểm ký gửi/));
 
     expect(
       await screen.findByText('Máy chủ chưa trả số liệu hàng ký gửi theo trạng thái.')
@@ -661,7 +661,7 @@ describe('Admin dashboard - tab Địa điểm ký gửi', () => {
       term3StockCount: 0,
     });
     mountDashboard();
-    fireEvent.click(tab(/Địa điểm ký gửi/));
+    fireEvent.click(tab(/Điểm ký gửi/));
 
     expect(await screen.findByText('Hiện chưa có sản phẩm ký gửi')).toBeInTheDocument();
   });
@@ -673,7 +673,7 @@ describe('Admin dashboard - tab Địa điểm ký gửi', () => {
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce(dashboard);
     mountDashboard();
-    fireEvent.click(tab(/Địa điểm ký gửi/));
+    fireEvent.click(tab(/Điểm ký gửi/));
 
     expect(await screen.findByText('Không thể tải số liệu hàng ký gửi.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));

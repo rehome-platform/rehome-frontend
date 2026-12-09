@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { formatCurrencyVND } from '../../../utils/formatters.js';
-import aiTryonUrl from '../assets/ai-tryon-visual.jpg';
+import aiTryonUrl from '../assets/ai-tryon-visual.webp';
 import apkQrUrl from '../assets/apk-qr.svg';
-import heroEditorialUrl from '../assets/hero-editorial.jpg';
+import heroEditorialUrl from '../assets/hero-editorial.webp';
 import {
   APK_DOWNLOAD_URL,
   APP_METADATA,
@@ -12,7 +12,6 @@ import {
 import { isBrokenSeedAssetUrl } from '../services/landingApi.js';
 import {
   AndroidIcon,
-  ArrowRightIcon,
   CameraIcon,
   ShieldCheckIcon,
   SparklesIcon,
@@ -333,10 +332,9 @@ export default function HeroSection({ products = [], stats = {}, onOpenInfoModal
                 <button
                   type="button"
                   onClick={() => onOpenInfoModal?.('install')}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-[#006B2C] border border-[#071D12]/10 hover:border-[#006B2C] text-xs font-bold text-[#071D12] hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center px-3 py-1.5 rounded-xl bg-white hover:bg-[#006B2C] border border-[#071D12]/10 hover:border-[#006B2C] text-xs font-bold text-[#071D12] hover:text-white transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>Cài đặt</span>
-                  <ArrowRightIcon className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
             </div>

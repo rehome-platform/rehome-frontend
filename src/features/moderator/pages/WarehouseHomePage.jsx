@@ -63,14 +63,6 @@ function Stat({ label, value, tone, icon, to }) {
         <p className={`text-3xl font-extrabold font-heading tracking-tight ${isAlert ? 'text-[#B42318]' : 'text-[#1F2A37]'}`}>
           {value}
         </p>
-        {to && (
-          <span
-            aria-hidden="true"
-            className="material-symbols-outlined text-[16px] text-[#5B6776] opacity-0 group-hover:opacity-100 group-hover:text-[#006B2C] transition-all"
-          >
-            arrow_forward
-          </span>
-        )}
       </div>
     </div>
   );
@@ -251,7 +243,7 @@ export default function WarehouseHomePage() {
           title="Việc cần làm sớm nhất"
           actions={
             <Link className="text-xs font-semibold text-primary hover:underline" to="/moderator/queue">
-              Xem tất cả {pending} việc →
+              Xem tất cả {pending} việc
             </Link>
           }
         >

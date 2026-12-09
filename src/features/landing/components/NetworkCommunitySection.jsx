@@ -1,13 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { formatDate, formatWarehouseDisplayName } from '../../../utils/formatters.js';
-import heroEditorialUrl from '../assets/hero-editorial.jpg';
+import heroEditorialUrl from '../assets/hero-editorial.webp';
 import { CITY_COORDS_PRESETS } from '../constants/landingConstants.js';
 import { isBrokenSeedAssetUrl } from '../services/landingApi.js';
 import {
-  ArrowRightIcon,
   CheckCircleIcon,
   ClockIcon,
-  ExternalLinkIcon,
   HeartHandshakeIcon,
   MapPinIcon,
   ShieldCheckIcon,
@@ -259,10 +257,9 @@ export default function NetworkCommunitySection({
                         href={buildMapsUrl(wh)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-xs font-bold text-[#006B2C] hover:text-[#005523] transition-colors whitespace-nowrap"
+                        className="inline-flex items-center text-xs font-bold text-[#006B2C] hover:text-[#005523] transition-colors whitespace-nowrap"
                       >
                         <span>Chỉ đường Google Maps</span>
-                        <ExternalLinkIcon className="w-3.5 h-3.5 shrink-0" />
                       </a>
                     </div>
                   </article>
@@ -302,10 +299,9 @@ export default function NetworkCommunitySection({
               <button
                 type="button"
                 onClick={() => onOpenInfoModal('policy')}
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors"
+                className="inline-flex items-center text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors"
               >
                 <span>Xem chính sách xác minh</span>
-                <ArrowRightIcon className="w-4 h-4 shrink-0" />
               </button>
             )}
           </div>

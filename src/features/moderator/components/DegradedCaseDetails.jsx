@@ -81,7 +81,7 @@ export function DegradedCaseSummary({ item, onNavigateToCounter }) {
                   Hạn nhận hàng: {formatDeadlineWithCountdown(item.pickupDeadline)}
                 </p>
               )}
-              {onNavigateToCounter && <Button variant="outline" onClick={onNavigateToCounter}>Mở Quầy tiếp nhận →</Button>}
+              {onNavigateToCounter && <Button variant="outline" onClick={onNavigateToCounter}>Mở Quầy tiếp nhận</Button>}
             </>
           )}
         </div>

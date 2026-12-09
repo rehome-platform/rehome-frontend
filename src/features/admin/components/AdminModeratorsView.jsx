@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import adminApi from '../services/adminApi';
 import { Button, Spinner, Modal, TableActionButton } from '../../../components/common/index.js';
 import { useToast } from '../../../context/ToastContext.jsx';
@@ -174,7 +173,7 @@ export default function AdminModeratorsView({ onLogAction }) {
     }
 
     if (!formData.warehouseId) {
-      errors.warehouseId = 'Vui lòng chọn địa điểm ký gửi trực thuộc';
+      errors.warehouseId = 'Vui lòng chọn điểm ký gửi trực thuộc';
     }
 
     if (Object.keys(errors).length > 0) {
@@ -282,7 +281,7 @@ export default function AdminModeratorsView({ onLogAction }) {
 
       const targetWarehouse = warehouses.find((w) => w.id === selectedNewWarehouseId);
       const targetWarehouseName = formatWarehouseDisplayName(targetWarehouse?.name);
-      showNotification(`Đã điều chuyển ${changeWarehouseTarget.fullName || changeWarehouseTarget.name} sang địa điểm ký gửi ${targetWarehouseName || ''}`);
+      showNotification(`Đã điều chuyển ${changeWarehouseTarget.fullName || changeWarehouseTarget.name} sang điểm ký gửi ${targetWarehouseName || ''}`);
       setChangeWarehouseTarget(null);
       setSelectedNewWarehouseId('');
 
@@ -357,7 +356,7 @@ export default function AdminModeratorsView({ onLogAction }) {
             onChange={(e) => setWarehouseFilter(e.target.value)}
             className="px-3 py-2.5 text-xs rounded-xl border border-[#DDE5D9] bg-white text-[#5B6776] font-medium outline-none hover:border-[#006B2C]/50 transition-colors"
           >
-            <option value="ALL">Địa điểm ký gửi: Tất cả</option>
+            <option value="ALL">Điểm ký gửi: Tất cả</option>
             {warehouses.map((w) => (
               <option key={w.id} value={w.id}>
                 {formatWarehouseDisplayName(w.name)}
@@ -548,36 +547,28 @@ export default function AdminModeratorsView({ onLogAction }) {
           },
           { label: 'ID tài khoản', value: dId || '---', mono: true },
         ];
-        const detailModalNode = (
-          <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-            <div className="w-full max-w-2xl bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#DDE5D9] pb-3">
-                <h3 className="text-base font-bold text-[#1F2A37] font-heading">
-                  Chi tiết tài khoản nhân viên
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setDetailTarget(null)}
-                  className="p-1 rounded-lg text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4]"
-                >
-                  <span className="material-symbols-outlined text-xl">close</span>
-                </button>
-              </div>
-
+        return (
+          <Modal
+            isOpen={Boolean(detailTarget)}
+            onClose={() => setDetailTarget(null)}
+            title="Chi tiết tài khoản nhân viên"
+            size="lg"
+          >
+            <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-[#E0F2F1] text-[#00685F] flex items-center justify-center font-bold text-sm shrink-0">
                   {getInitials(dName)}
                 </div>
-                <div>
-                  <p className="font-bold text-[#1F2A37] text-sm">{dName}</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-[#1F2A37] text-sm truncate">{dName}</p>
                   {!dLocked ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F5E9] text-[#006B2C]">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#006B2C]"></span>
                       <span>Hoạt động</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEE2E2] text-[#DC2626]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3F2] text-[#D92D20]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#D92D20]"></span>
                       <span>Bị khóa</span>
                     </span>
                   )}
@@ -596,7 +587,7 @@ export default function AdminModeratorsView({ onLogAction }) {
               </dl>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#DDE5D9]">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -632,38 +623,31 @@ export default function AdminModeratorsView({ onLogAction }) {
                 </Button>
               </div>
             </div>
-          </div>
+          </Modal>
         );
-        return typeof document !== 'undefined' ? createPortal(detailModalNode, document.body) : detailModalNode;
       })()}
 
-      {/* Modal Chuyển kho công tác */}
-      {changeWarehouseTarget && (() => {
-        const changeModalNode = (
-        <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#DDE5D9] pb-3">
-              <h3 className="text-base font-bold text-[#1F2A37] font-heading">
-                Chuyển địa điểm công tác
-              </h3>
-              <button
-                onClick={() => setChangeWarehouseTarget(null)}
-                className="p-1 rounded-lg text-[#5B6776] hover:text-[#1F2A37]"
-              >
-                <span className="material-symbols-outlined text-xl">close</span>
-              </button>
-            </div>
-
+      {/* Modal Chuyển điểm ký gửi công tác */}
+      <Modal
+        isOpen={Boolean(changeWarehouseTarget)}
+        onClose={() => { if (!isSubmitting) setChangeWarehouseTarget(null); }}
+        title="Chuyển địa điểm công tác"
+        size="sm"
+        preventClose={isSubmitting}
+      >
+        {changeWarehouseTarget && (
+          <div className="space-y-4">
             <p className="text-xs text-[#5B6776]">
-              Điều chuyển nhân sự <strong className="text-[#1F2A37]">{changeWarehouseTarget.fullName || changeWarehouseTarget.name}</strong> sang địa điểm ký gửi mới.
+              Điều chuyển nhân sự <strong className="text-[#1F2A37]">{changeWarehouseTarget.fullName || changeWarehouseTarget.name}</strong> sang điểm ký gửi mới.
             </p>
 
             <form onSubmit={handleChangeWarehouseSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#1F2A37] mb-1">
-                  Chọn địa điểm ký gửi mới <span className="text-[#DC2626]">*</span>
+                <label htmlFor="mod-change-warehouse-select" className="block text-xs font-semibold text-[#1F2A37] mb-1">
+                  Chọn điểm ký gửi mới <span className="text-[#D92D20]">*</span>
                 </label>
                 <select
+                  id="mod-change-warehouse-select"
                   required
                   value={selectedNewWarehouseId}
                   onChange={(e) => setSelectedNewWarehouseId(e.target.value)}
@@ -699,32 +683,21 @@ export default function AdminModeratorsView({ onLogAction }) {
               </div>
             </form>
           </div>
-        </div>
-        );
-        return typeof document !== 'undefined' ? createPortal(changeModalNode, document.body) : changeModalNode;
-      })()}
+        )}
+      </Modal>
 
       {/* Modal Tạo tài khoản Moderator */}
-      {isCreateModalOpen && (() => {
-        const createModalNode = (
-        <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-[#DDE5D9] shadow-2xl p-6 sm:p-7 space-y-4">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[#DDE5D9] pb-3">
-              <h3 className="text-base font-bold text-[#1F2A37] font-heading">
-                Tạo tài khoản nhân viên
-              </h3>
-              <button
-                onClick={() => setIsCreateModalOpen(false)}
-                className="p-1 rounded-lg text-[#5B6776] hover:text-[#1F2A37] hover:bg-[#F6F9F4]"
-              >
-                <span className="material-symbols-outlined text-xl">close</span>
-              </button>
-            </div>
-
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => { if (!isSubmitting) setIsCreateModalOpen(false); }}
+        title="Tạo tài khoản nhân viên"
+        size="sm"
+        preventClose={isSubmitting}
+      >
+        <div className="space-y-4">
             {formErrors.general && (
-              <div className="p-3 bg-[#FFF5F5] border border-[#DC2626]/20 text-[#DC2626] rounded-xl text-xs flex items-center gap-2">
-                <span className="material-symbols-outlined text-base shrink-0">error</span>
+              <div className="p-3 bg-[#FFF5F5] border border-[#D92D20]/20 text-[#D92D20] rounded-xl text-xs flex items-center gap-2">
+                <span aria-hidden="true" className="material-symbols-outlined text-base shrink-0">error</span>
                 <span>{formErrors.general}</span>
               </div>
             )}
@@ -733,10 +706,11 @@ export default function AdminModeratorsView({ onLogAction }) {
             <form onSubmit={handleCreateSubmit} className="space-y-3.5">
               {/* Họ và tên */}
               <div>
-                <label className="block text-xs font-semibold text-[#1F2A37] mb-1">
-                  Họ và tên <span className="text-[#DC2626]">*</span>
+                <label htmlFor="mod-create-fullname" className="block text-xs font-semibold text-[#1F2A37] mb-1">
+                  Họ và tên <span className="text-[#D92D20]">*</span>
                 </label>
                 <input
+                  id="mod-create-fullname"
                   type="text"
                   required
                   value={formData.fullName}
@@ -747,13 +721,13 @@ export default function AdminModeratorsView({ onLogAction }) {
                   placeholder="Ví dụ: Đỗ Quang Huy"
                   className={`w-full px-3.5 py-2.5 text-xs rounded-xl border outline-none transition-all ${
                     formErrors.fullName
-                      ? 'border-[#DC2626] bg-[#FFF5F5]'
+                      ? 'border-[#D92D20] bg-[#FFF5F5]'
                       : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C]'
                   }`}
                 />
                 {formErrors.fullName && (
-                  <p className="text-[11px] text-[#DC2626] mt-1 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-xs">error</span>
+                  <p className="text-[11px] text-[#D92D20] mt-1 flex items-center gap-1">
+                    <span aria-hidden="true" className="material-symbols-outlined text-xs">error</span>
                     <span>{formErrors.fullName}</span>
                   </p>
                 )}
@@ -761,10 +735,11 @@ export default function AdminModeratorsView({ onLogAction }) {
 
               {/* Email */}
               <div>
-                <label className="block text-xs font-semibold text-[#1F2A37] mb-1">
-                  Email đăng nhập <span className="text-[#DC2626]">*</span>
+                <label htmlFor="mod-create-email" className="block text-xs font-semibold text-[#1F2A37] mb-1">
+                  Email đăng nhập <span className="text-[#D92D20]">*</span>
                 </label>
                 <input
+                  id="mod-create-email"
                   type="email"
                   required
                   value={formData.email}
@@ -775,7 +750,7 @@ export default function AdminModeratorsView({ onLogAction }) {
                   placeholder="huy.do@rehome.vn"
                   className={`w-full px-3.5 py-2.5 text-xs rounded-xl border outline-none transition-all ${
                     formErrors.email
-                      ? 'border-[#DC2626] bg-[#FFF5F5]'
+                      ? 'border-[#D92D20] bg-[#FFF5F5]'
                       : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C]'
                   }`}
                 />
@@ -783,8 +758,8 @@ export default function AdminModeratorsView({ onLogAction }) {
                   Email chính thức của kiểm duyệt viên để nhận thông báo và tài khoản.
                 </p>
                 {formErrors.email && (
-                  <p className="text-[11px] text-[#DC2626] mt-1 flex items-center gap-1 font-medium">
-                    <span className="material-symbols-outlined text-xs">error</span>
+                  <p className="text-[11px] text-[#D92D20] mt-1 flex items-center gap-1 font-medium">
+                    <span aria-hidden="true" className="material-symbols-outlined text-xs">error</span>
                     <span>{formErrors.email}</span>
                   </p>
                 )}
@@ -792,10 +767,11 @@ export default function AdminModeratorsView({ onLogAction }) {
 
               {/* Số điện thoại */}
               <div>
-                <label className="block text-xs font-semibold text-[#1F2A37] mb-1">
+                <label htmlFor="mod-create-phone" className="block text-xs font-semibold text-[#1F2A37] mb-1">
                   Số điện thoại
                 </label>
                 <input
+                  id="mod-create-phone"
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => {
@@ -805,24 +781,25 @@ export default function AdminModeratorsView({ onLogAction }) {
                   placeholder="0986 554 902"
                   className={`w-full px-3.5 py-2.5 text-xs rounded-xl border outline-none transition-all ${
                     formErrors.phone
-                      ? 'border-[#DC2626] bg-[#FFF5F5]'
+                      ? 'border-[#D92D20] bg-[#FFF5F5]'
                       : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C]'
                   }`}
                 />
                 {formErrors.phone && (
-                  <p className="text-[11px] text-[#DC2626] mt-1 flex items-center gap-1 font-medium">
-                    <span className="material-symbols-outlined text-xs">error</span>
+                  <p className="text-[11px] text-[#D92D20] mt-1 flex items-center gap-1 font-medium">
+                    <span aria-hidden="true" className="material-symbols-outlined text-xs">error</span>
                     <span>{formErrors.phone}</span>
                   </p>
                 )}
               </div>
 
-              {/* Điểm kho phụ trách */}
+              {/* Điểm ký gửi phụ trách */}
               <div>
-                <label className="block text-xs font-semibold text-[#1F2A37] mb-1">
-                  Địa điểm ký gửi phụ trách <span className="text-[#DC2626]">*</span>
+                <label htmlFor="mod-create-warehouse" className="block text-xs font-semibold text-[#1F2A37] mb-1">
+                  Điểm ký gửi phụ trách <span className="text-[#D92D20]">*</span>
                 </label>
                 <select
+                  id="mod-create-warehouse"
                   required
                   value={formData.warehouseId}
                   onChange={(e) => {
@@ -831,11 +808,11 @@ export default function AdminModeratorsView({ onLogAction }) {
                   }}
                   className={`w-full px-3.5 py-2.5 text-xs rounded-xl border outline-none transition-all ${
                     formErrors.warehouseId
-                      ? 'border-[#DC2626] bg-[#FFF5F5]'
+                      ? 'border-[#D92D20] bg-[#FFF5F5]'
                       : 'border-[#DDE5D9] bg-white hover:border-[#006B2C]/50 focus:border-[#006B2C]'
                   }`}
                 >
-                  <option value="">-- Chọn địa điểm ký gửi --</option>
+                  <option value="">-- Chọn điểm ký gửi --</option>
                   {warehouses.map((w) => (
                     <option key={w.id} value={w.id}>
                       {formatWarehouseDisplayName(w.name)} - {w.address}
@@ -843,8 +820,8 @@ export default function AdminModeratorsView({ onLogAction }) {
                   ))}
                 </select>
                 {formErrors.warehouseId && (
-                  <p className="text-[11px] text-[#DC2626] mt-1 flex items-center gap-1 font-medium">
-                    <span className="material-symbols-outlined text-xs">error</span>
+                  <p className="text-[11px] text-[#D92D20] mt-1 flex items-center gap-1 font-medium">
+                    <span aria-hidden="true" className="material-symbols-outlined text-xs">error</span>
                     <span>{formErrors.warehouseId}</span>
                   </p>
                 )}
@@ -852,7 +829,7 @@ export default function AdminModeratorsView({ onLogAction }) {
 
               {/* Info banner */}
               <div className="p-3 bg-[#E8F8F5] border border-[#B2DFDB] text-[#00685F] rounded-xl text-[11px] flex items-center gap-2">
-                <span className="material-symbols-outlined text-base shrink-0">
+                <span aria-hidden="true" className="material-symbols-outlined text-base shrink-0">
                   info
                 </span>
                 <span>
@@ -882,11 +859,8 @@ export default function AdminModeratorsView({ onLogAction }) {
                 </Button>
               </div>
             </form>
-          </div>
         </div>
-        );
-        return typeof document !== 'undefined' ? createPortal(createModalNode, document.body) : createModalNode;
-      })()}
+      </Modal>
 
       {/* Modal Xác nhận Khóa / Mở khóa Moderator */}
       <Modal

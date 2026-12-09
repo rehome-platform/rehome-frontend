@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { formatCurrencyVND } from '../../../utils/formatters.js';
-import aiTryonUrl from '../assets/ai-tryon-visual.jpg';
+import aiTryonUrl from '../assets/ai-tryon-visual.webp';
 import {
   AI_OUTFIT_COMBOS,
   APK_DOWNLOAD_URL,
@@ -12,7 +12,6 @@ import {
 import { updateSpotlightCoords } from '../utils/spotlight.js';
 import {
   AndroidIcon,
-  ArrowRightIcon,
   CameraIcon,
   CheckCircleIcon,
   ShieldCheckIcon,
@@ -135,8 +134,8 @@ export default function ValueBentoSection({ onOpenInfoModal }) {
 
                 <div className="sm:col-span-5 aspect-[3/4] sm:aspect-auto min-h-[210px] rounded-2xl overflow-hidden border border-white/15 relative bg-[#0B2618]">
                   <img
-                    src={aiTryonUrl}
-                    alt="Minh họa thử đồ AI trên ReHome"
+                    src={activeCombo.image || aiTryonUrl}
+                    alt={activeCombo.imageAlt || 'Minh họa thử đồ AI trên ReHome'}
                     loading="lazy"
                     className="w-full h-full object-cover object-top"
                   />
@@ -213,10 +212,9 @@ export default function ValueBentoSection({ onOpenInfoModal }) {
             <button
               type="button"
               onClick={() => onOpenInfoModal?.('inspection')}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
+              className="inline-flex items-center text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
             >
               <span>Xem quy chuẩn kiểm định</span>
-              <ArrowRightIcon className="w-4 h-4 shrink-0" />
             </button>
           </article>
 
@@ -264,10 +262,9 @@ export default function ValueBentoSection({ onOpenInfoModal }) {
             <button
               type="button"
               onClick={() => onOpenInfoModal?.('consignment')}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
+              className="inline-flex items-center text-xs sm:text-sm font-bold text-[#006B2C] hover:text-[#005523] transition-colors self-start"
             >
               <span>Xem quy chế ký gửi 30 ngày</span>
-              <ArrowRightIcon className="w-4 h-4 shrink-0" />
             </button>
           </article>
 

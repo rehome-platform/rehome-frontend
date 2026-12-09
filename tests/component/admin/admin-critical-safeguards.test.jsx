@@ -367,8 +367,8 @@ describe('P0.4a Admin critical safeguards', () => {
       // 1) ACTIVE with stock -> opens stock block modal, not ConfirmDialog
       const stockCard = screen.getByText('Kho Có Hàng').closest('.p-6');
       fireEvent.click(within(stockCard).getByRole('button', { name: /Ẩn điểm ký gửi/i }));
-      expect(await screen.findByText('Chưa thể ẩn điểm ký gửi này!')).toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: 'Chưa thể ẩn điểm ký gửi này!' })).toBeInTheDocument();
+      expect(screen.queryByText('Xác nhận ẩn điểm ký gửi?')).not.toBeInTheDocument();
       expect(adminApi.hideWarehouse).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'Đã hiểu' }));
 
