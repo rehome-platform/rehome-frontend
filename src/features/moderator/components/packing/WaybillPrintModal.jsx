@@ -57,6 +57,15 @@ export function WaybillPrintModal({ isOpen, onClose, order }) {
     };
   }, [isOpen, targetOrderId, scope?.userId, scope?.warehouseId]);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !busy) onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, busy, onClose]);
+
   if (!isOpen || !order) return null;
   const current = (realOrder?.orderId || realOrder?.id) === targetOrderId ? realOrder : order;
   const handlePrint = async () => {
@@ -97,8 +106,13 @@ export function WaybillPrintModal({ isOpen, onClose, order }) {
   const address = current.shippingAddress || [current.shippingAddressDetail,
   current.shippingWardName, current.shippingProvinceName].filter(Boolean).join(', ');
   const modalNode = (
-    <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div role="dialog" aria-modal="true" aria-labelledby="waybill-title" className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl space-y-5">
+    <div
+      className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose?.();
+      }}
+    >
+      <div role="dialog" aria-modal="true" aria-labelledby="waybill-title" className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl space-y-5">
         <div className="flex justify-between items-start gap-3">
           <h3 id="waybill-title" className="text-lg font-bold">Chi tiết phiếu giao hàng</h3>
           <button type="button" onClick={onClose} aria-label="Đóng">✕</button>

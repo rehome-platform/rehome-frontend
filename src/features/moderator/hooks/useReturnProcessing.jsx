@@ -45,7 +45,23 @@ export function useReturnProcessing() {
   const [returnRequests, setReturnRequests] = useState(() =>
     Array.isArray(initialCachedReturns) ? initialCachedReturns : []
   );
-  const [activeTab, setActiveTab] = useState('PENDING_APPROVAL');
+  const [activeTab, setActiveTabState] = useState(() => searchParams.get('tab') || 'PENDING_APPROVAL');
+  const setActiveTab = (nextTab) => {
+    setActiveTabState(nextTab);
+    setSearchParams(
+      (prev) => {
+        if (prev.get('tab') === nextTab) return prev;
+        const next = new URLSearchParams(prev);
+        if (nextTab && nextTab !== 'PENDING_APPROVAL') {
+          next.set('tab', nextTab);
+        } else {
+          next.delete('tab');
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const [loading, setLoading] = useState(() => !Array.isArray(initialCachedReturns));
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,6 +124,42 @@ export function useReturnProcessing() {
   const failedEvidence = useRef([]);
   const evidenceLock = useRef(false);
   const selectionEpoch = useRef(0);
+  const openedParamIdRef = useRef(null);
+
+  const syncReturnIdParam = (id) => {
+    openedParamIdRef.current = id ? String(id) : null;
+    setSearchParams(
+      (prev) => {
+        const current = prev.get('id');
+        if (id ? current === String(id) : !current) return prev;
+        const next = new URLSearchParams(prev);
+        if (id) {
+          next.set('id', String(id));
+        } else {
+          next.delete('id');
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const resetToQueue = ({ clearTab = false } = {}) => {
+    selectionEpoch.current += 1;
+    openedParamIdRef.current = null;
+    setViewMode('QUEUE');
+    setSelectedItem(null);
+    setSearchParams(
+      (prev) => {
+        if (!prev.has('id') && (!clearTab || !prev.has('tab'))) return prev;
+        const next = new URLSearchParams(prev);
+        next.delete('id');
+        if (clearTab) next.delete('tab');
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const uploadEvidence = async (files) => {
     if (evidenceLock.current || !files?.length) return;
     if (evidenceImageUrls.length + files.length > 5) {
@@ -226,7 +278,15 @@ export function useReturnProcessing() {
     const paramId = searchParams.get('id');
     const paramTab = searchParams.get('tab');
 
-    if (!loading && paramId) {
+    if (!paramId) {
+      openedParamIdRef.current = null;
+      if (paramTab) {
+        setActiveTabState(paramTab);
+      }
+      return;
+    }
+
+    if (!loading && paramId && openedParamIdRef.current !== String(paramId)) {
       const found = returnRequests.find(
         (r) =>
           String(r.id) === String(paramId) ||
@@ -234,32 +294,34 @@ export function useReturnProcessing() {
           String(r.code || '') === String(paramId)
       );
       if (found) {
+        openedParamIdRef.current = String(paramId);
         if (paramTab) {
-          setActiveTab(paramTab);
+          setActiveTabState(paramTab);
         } else if (isPendingDisposition(found)) {
-          setActiveTab('PENDING_DISPOSITION');
+          setActiveTabState('PENDING_DISPOSITION');
         } else if (found.status) {
-          setActiveTab(found.status);
+          setActiveTabState(found.status);
         }
 
         if (found.status === 'PENDING_APPROVAL') {
-          handleOpenReview(found);
+          handleOpenReview(found, { syncUrl: false });
         } else if (found.status === 'RECEIVED_INSPECT' || found.status === 'RETURNING') {
-          handleOpenInspect(found);
+          handleOpenInspect(found, { syncUrl: false });
         } else {
-          handleOpenReview(found);
+          handleOpenReview(found, { syncUrl: false });
         }
       } else {
+        openedParamIdRef.current = String(paramId);
         // Deep link outside first page: fetch authorized detail
         returnService.detail(paramId).then((item) => {
           if (item) {
             setSelectedItem(item);
             if (paramTab) {
-              setActiveTab(paramTab);
+              setActiveTabState(paramTab);
             } else if (isPendingDisposition(item)) {
-              setActiveTab('PENDING_DISPOSITION');
+              setActiveTabState('PENDING_DISPOSITION');
             } else if (item.status) {
-              setActiveTab(item.status);
+              setActiveTabState(item.status);
             }
 
             if (item.status === 'PENDING_APPROVAL') {
@@ -345,7 +407,7 @@ export function useReturnProcessing() {
     (item) => item?.resolvedAt || item?.createdAt,
   );
 
-  const handleOpenReview = async (item) => {
+  const handleOpenReview = async (item, { syncUrl = true } = {}) => {
     const epoch = ++selectionEpoch.current;
     setSelectedItem(null);
     try {
@@ -353,10 +415,11 @@ export function useReturnProcessing() {
       if (epoch !== selectionEpoch.current) return;
       setSelectedItem(detail);
       setViewMode('REVIEW');
+      if (syncUrl && item?.id) syncReturnIdParam(item.id);
     } catch (error) { notify('error', 'Không thể tải chi tiết yêu cầu trả hàng: ' + error.message); }
   };
 
-  const handleOpenInspect = async (item) => {
+  const handleOpenInspect = async (item, { syncUrl = true } = {}) => {
     const epoch = ++selectionEpoch.current;
     setSelectedItem(null);
     setEvidenceImageUrls([]);
@@ -380,6 +443,7 @@ export function useReturnProcessing() {
     setInspectionVerdict('');
     setInvalidReason('');
     setViewMode('INSPECT');
+    if (syncUrl && item?.id) syncReturnIdParam(item.id);
   };
 
   const handleApproveAndCreateWaybill = async () => {
@@ -403,8 +467,7 @@ export function useReturnProcessing() {
         const codeNotice = trackingCode ? ` Mã vận đơn: ${trackingCode}.` : '';
         notify('success', `Đã duyệt yêu cầu trả hàng ${returnLabel}! Vận đơn thu hồi GHN đã được tự động tạo và gửi tới người mua.${codeNotice}${handoverNotice}`);
       }
-      setViewMode('QUEUE');
-      setSelectedItem(null);
+      resetToQueue();
     } catch (err) {
       if (isQueueAlreadyClaimedError(err)) {
         await handleAlreadyClaimedConflict(selectedItem?.id);
@@ -430,8 +493,7 @@ export function useReturnProcessing() {
       await refreshAfterMutation();
       setIsRejectModalOpen(false);
       setRejectReason('');
-      setViewMode('QUEUE');
-      setSelectedItem(null);
+      resetToQueue();
       notify('success', `Đã từ chối yêu cầu trả hàng ${getReturnPrimaryLabel(selectedItem)}. Thông báo kèm lý do đã gửi tới người mua.`);
     } catch (err) {
       if (isQueueAlreadyClaimedError(err)) {
@@ -469,8 +531,7 @@ export function useReturnProcessing() {
           ? `Hạn người mua chọn phương thức hoặc đến điểm ký gửi nhận lại: ${formatDeadlineWithCountdown(resolved.pickupDeadline)}.`
           : 'Hàng được lưu tại điểm ký gửi theo thời hạn cấu hình để người mua tự đến nhận lại hoặc thanh toán phí ship.';
         notify('success', `Đã lưu kết luận: TRẢ HÀNG KHÔNG HỢP LỆ. ${pickupNotice}`);
-        setViewMode('QUEUE');
-        setSelectedItem(null);
+        resetToQueue();
       } else {
         // Hợp lệ -> lưu inspect (degraded: false) trước rồi chốt VALID và mở modal TH-04
         if (source.rawStatus !== 'VALID') {
@@ -578,8 +639,7 @@ export function useReturnProcessing() {
       }
       await refreshAfterMutation();
       setIsOutcomeModalOpen(false);
-      setViewMode('QUEUE');
-      setSelectedItem(null);
+      resetToQueue();
       const confirmedRefund = res?.refundAmount ?? res?.result?.refundAmount ?? selectedItem.refundAmount ?? selectedItem.amount ?? 0;
       const OUTCOME_LABELS = {
         RELIST: selectedItem.termExpired ? 'Chuyển xử lý cuối kỳ' : 'Đăng bán lại',
@@ -608,21 +668,9 @@ export function useReturnProcessing() {
 
   const handleBackToQueue = () => {
     if (isPendingDisposition(selectedItem)) {
-      setActiveTab('PENDING_DISPOSITION');
+      setActiveTabState('PENDING_DISPOSITION');
     }
-    setViewMode('QUEUE');
-    setSelectedItem(null);
-    if (searchParams.has('id') || searchParams.has('tab')) {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          next.delete('id');
-          next.delete('tab');
-          return next;
-        },
-        { replace: true },
-      );
-    }
+    resetToQueue({ clearTab: true });
   };
 
   const handleOpenDegradedCaseView = async (item) => {
@@ -659,8 +707,7 @@ export function useReturnProcessing() {
       await refreshAfterMutation();
       setMarkLostTarget(null);
       if (viewMode !== 'QUEUE') {
-        setViewMode('QUEUE');
-        setSelectedItem(null);
+        resetToQueue();
       }
       notify('success', `Đã ghi nhận bưu kiện ${getReturnPrimaryLabel(target)} thất lạc. Người mua đã được tự động hoàn tiền.`);
     } catch (err) {
@@ -716,8 +763,7 @@ export function useReturnProcessing() {
       await queueService.release(selectedItem.queueItemId);
       notifyWarehouseChanged(['returns:', 'queue:']);
       notify('success', 'Đã nhả yêu cầu trả hàng về hàng đợi cho Moderator khác.');
-      setViewMode('QUEUE');
-      setSelectedItem(null);
+      resetToQueue();
       await refreshAfterMutation();
     } catch (err) {
       notify('error', err?.message || 'Không thể nhả yêu cầu trả hàng. Vui lòng thử lại.');
@@ -875,8 +921,7 @@ export function useReturnProcessing() {
         selectedItem,
         degradedCaseState,
         onBackToQueue: () => {
-          setViewMode('QUEUE');
-          setSelectedItem(null);
+          resetToQueue();
         },
         onNavigateToCounter: () => navigate('/moderator/counter'),
       },

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -34,16 +34,32 @@ export function PackingWrongItemModal({ isOpen, onClose, wrongItem, currentOrder
     { dependencies: [isOpen, wrongItem], scope: dialogRef, revertOnUpdate: true }
   );
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !wrongItem) return null;
 
   const wrongSummary = [wrongItem.name, wrongItem.brand, wrongItem.size].filter(Boolean).join(' — ');
   const wrongSubtitle = [wrongItem.name, wrongItem.brand].filter(Boolean).join(' — ');
 
   const modalNode = (
-    <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div
+      className="fixed inset-0 !m-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
       <div
         ref={dialogRef}
-        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border-2 border-[#BA1A1A] space-y-5"
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border-2 border-[#BA1A1A] space-y-5"
       >
         {/* Tiêu đề lỗi */}
         <div className="flex items-start justify-between">

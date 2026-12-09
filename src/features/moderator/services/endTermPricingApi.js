@@ -3,6 +3,8 @@ import { isFixtureMode } from '../config/warehouseContract.js';
 import { getUser } from '../../../services/baseApi.js';
 import { callBackend } from './warehouseTransport.js';
 
+let inFlightPendingPricing = null;
+
 export async function pendingPricing(options = {}) {
   if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (isFixtureMode) {
@@ -13,8 +15,19 @@ export async function pendingPricing(options = {}) {
       scope: { userId: user.accountId || user.id || 'mod-qa', warehouseId: user.warehouseId || 'warehouse-a', ...options.scope },
     });
   }
-  const result = await callBackend({ method: 'get', url: API_ENDPOINTS.MODERATOR.PENDING_PRICING }, { signal: options.signal });
-  return Array.isArray(result) ? result : (result?.content || []);
+  if (!inFlightPendingPricing) {
+    inFlightPendingPricing = callBackend(
+      { method: 'get', url: API_ENDPOINTS.MODERATOR.PENDING_PRICING },
+      {},
+    )
+      .then((result) => (Array.isArray(result) ? result : (result?.content || [])))
+      .finally(() => {
+        inFlightPendingPricing = null;
+      });
+  }
+  const result = await inFlightPendingPricing;
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  return result;
 }
 
 export function pricingForProduct(rows, productId) {

@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({ email: '', password: '' });
   const authRequestPending = useRef(false);
 
   const { login, isAuthenticated, user, loading } = useAuth();
@@ -55,16 +56,14 @@ export default function LoginPage() {
     if (e) e.preventDefault();
     if (authRequestPending.current) return;
     setErrorMessage('');
+    setFieldErrors({ email: '', password: '' });
 
     // Validation
     const emailErr = validateEmail(email);
-    if (emailErr) {
-      setErrorMessage(emailErr);
-      return;
-    }
     const passErr = validatePassword(password);
-    if (passErr) {
-      setErrorMessage(passErr);
+    if (emailErr || passErr) {
+      setFieldErrors({ email: emailErr || '', password: passErr || '' });
+      setErrorMessage(emailErr || passErr);
       return;
     }
 
@@ -142,7 +141,7 @@ export default function LoginPage() {
         )}
 
         {/* Form Đăng nhập */}
-        <form onSubmit={handleLoginSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleLoginSubmit} noValidate className="mt-6 space-y-4">
           <div>
             <label
               htmlFor="email-input"
@@ -157,12 +156,15 @@ export default function LoginPage() {
                 required
                 disabled={isLoading}
                 value={email}
+                aria-invalid={Boolean(fieldErrors.email || errorMessage)}
+                aria-describedby={fieldErrors.email ? 'email-input-error' : undefined}
                 onChange={(e) => {
                   setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
                   if (errorMessage) setErrorMessage('');
                 }}
                 placeholder="name@example.com"
-                className={`w-full min-h-[44px] pl-3.5 pr-10 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none ${errorMessage
+                className={`w-full min-h-[44px] pl-3.5 pr-10 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none ${fieldErrors.email || errorMessage
                   ? 'border-[#D92D20] bg-[#FFF5F5] focus:ring-2 focus:ring-[#D92D20]/20'
                   : 'border-[#76857D] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
                   } text-[#1F2A37]`}
@@ -176,6 +178,11 @@ export default function LoginPage() {
                 <path d="M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm8-7 8-5V6l-8 5-8-5v2z" />
               </svg>
             </div>
+            {fieldErrors.email && (
+              <p id="email-input-error" className="mt-1 text-xs font-medium text-[#D92D20]">
+                {fieldErrors.email}
+              </p>
+            )}
           </div>
 
           <div>
@@ -201,12 +208,15 @@ export default function LoginPage() {
                 required
                 disabled={isLoading}
                 value={password}
+                aria-invalid={Boolean(fieldErrors.password || errorMessage)}
+                aria-describedby={fieldErrors.password ? 'password-input-error' : undefined}
                 onChange={(e) => {
                   setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
                   if (errorMessage) setErrorMessage('');
                 }}
                 placeholder="••••••••"
-                className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none ${errorMessage
+                className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm rounded-xl border transition-all outline-none ${fieldErrors.password || errorMessage
                   ? 'border-[#D92D20] bg-[#FFF5F5] focus:ring-2 focus:ring-[#D92D20]/20'
                   : 'border-[#76857D] bg-white hover:border-[#006B2C] focus:border-[#006B2C] focus:ring-2 focus:ring-[#006B2C]/15'
                   } text-[#1F2A37]`}
@@ -232,6 +242,11 @@ export default function LoginPage() {
                 )}
               </button>
             </div>
+            {fieldErrors.password && (
+              <p id="password-input-error" className="mt-1 text-xs font-medium text-[#D92D20]">
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           {/* Nút Đăng nhập chính */}

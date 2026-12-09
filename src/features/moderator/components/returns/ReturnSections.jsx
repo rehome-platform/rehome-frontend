@@ -1023,7 +1023,7 @@ export function ReturnInspectionVerdict({
   }, [confirmVerdictOpen, onConfirmVerdictOpenChange]);
 
   return (
-    <div className="lg:col-span-6 space-y-4 font-sans">
+    <div className="lg:col-span-6 min-w-0 space-y-4 font-sans">
       {/* Cảnh báo kiểm định viên */}
       {selectedItem?.isInspectorSelf && (
         <div className="border border-neutral bg-surface p-4 rounded-2xl flex justify-between items-center gap-3 shadow-sm">
@@ -1178,7 +1178,7 @@ export function ReturnInspectionProduct({
   const hasPackingPhotos = packingPhotos.length > 0;
 
   return (
-    <div className="lg:col-span-6 space-y-4 border-r border-neutral pr-0 lg:pr-6 font-sans">
+    <div className="lg:col-span-6 min-w-0 space-y-4 lg:border-r lg:border-neutral pr-0 lg:pr-6 font-sans">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-text">
@@ -1545,7 +1545,7 @@ export function ReturnReviewDecision({
     }
   };
   return (
-    <div className="lg:col-span-5 space-y-4 font-sans">
+    <div className="lg:col-span-5 min-w-0 space-y-4 font-sans">
       <div>
         <h2 className="text-base font-bold text-text">Đơn và món liên quan</h2>
         <p className="text-xs text-textSecondary">
@@ -1731,7 +1731,7 @@ export function ReturnRequestDetails({ selectedItem, setIsCompareModalOpen }) {
     trimmedBuyerNote.toLowerCase() !== trimmedReason.toLowerCase();
 
   return (
-    <div className="lg:col-span-7 space-y-4 border-r border-neutral pr-0 lg:pr-6 font-sans">
+    <div className="lg:col-span-7 min-w-0 space-y-4 lg:border-r lg:border-neutral pr-0 lg:pr-6 font-sans">
       <div>
         <h2 className="text-base font-bold text-text">Người mua nói gì</h2>
       </div>

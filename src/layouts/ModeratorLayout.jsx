@@ -214,7 +214,7 @@ export default function ModeratorLayout({ children, apiColors = true, fullWidth 
   };
 
   return (
-    <div ref={containerRef} className={`${apiColors ? 'moderator-api-colors ' : ''}min-h-screen flex bg-background text-text font-sans antialiased`}>
+    <div ref={containerRef} className={`${apiColors ? 'moderator-api-colors ' : ''}min-h-screen flex overflow-x-clip bg-background text-text font-sans antialiased`}>
       {/* Sidebar Desktop & Mobile Drawer */}
       {isMobileMenuOpen && (
         <button
