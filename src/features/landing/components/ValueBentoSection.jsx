@@ -134,8 +134,8 @@ export default function ValueBentoSection({ onOpenInfoModal }) {
 
                 <div className="sm:col-span-5 aspect-[3/4] sm:aspect-auto min-h-[210px] rounded-2xl overflow-hidden border border-white/15 relative bg-[#0B2618]">
                   <img
-                    src={aiTryonUrl}
-                    alt="Minh họa thử đồ AI trên ReHome"
+                    src={activeCombo.image || aiTryonUrl}
+                    alt={activeCombo.imageAlt || 'Minh họa thử đồ AI trên ReHome'}
                     loading="lazy"
                     className="w-full h-full object-cover object-top"
                   />

@@ -1,3 +1,7 @@
+import aiTryonOfficeUrl from '../assets/ai-tryon-office.webp';
+import aiTryonWeekendUrl from '../assets/ai-tryon-weekend.webp';
+import aiTryonMinimalUrl from '../assets/ai-tryon-minimal.webp';
+
 /**
  * Hằng số & Nội dung cho Trang Tiếp thị / Trang đích ReHome
  */
@@ -60,6 +64,8 @@ export const AI_OUTFIT_COMBOS = [
     label: 'Thanh lịch',
     modelType: 'Nữ',
     matchScore: '96%',
+    image: aiTryonOfficeUrl,
+    imageAlt: 'Minh họa thử đồ AI dáng mẫu Nữ phong cách Thanh lịch: áo sơ mi trắng tay dài và quần kaki be ống đứng',
     top: { name: 'Áo sơ mi Zara trắng tay dài', tag: 'Slot Áo', price: 220000 },
     bottom: { name: 'Quần kaki Uniqlo be ống đứng', tag: 'AI gợi ý', price: 245000 },
     styleNote:
@@ -70,6 +76,8 @@ export const AI_OUTFIT_COMBOS = [
     label: 'Năng động',
     modelType: 'Nam',
     matchScore: '94%',
+    image: aiTryonWeekendUrl,
+    imageAlt: 'Minh họa thử đồ AI dáng mẫu Nam phong cách Năng động: áo khoác gió xanh đen và quần jeans ống đứng',
     top: { name: 'Áo khoác gió Nike xanh đen', tag: 'Slot Áo', price: 380000 },
     bottom: { name: 'Quần jeans Levi’s 501 ống đứng', tag: 'AI gợi ý', price: 420000 },
     styleNote:
@@ -80,6 +88,8 @@ export const AI_OUTFIT_COMBOS = [
     label: 'Tối giản',
     modelType: 'Nữ',
     matchScore: '97%',
+    image: aiTryonMinimalUrl,
+    imageAlt: 'Minh họa thử đồ AI dáng mẫu Nữ phong cách Tối giản: áo thun cotton trắng trơn và chân váy midi linen',
     top: { name: 'Áo thun Uniqlo cotton trắng trơn', tag: 'Slot Áo', price: 165000 },
     bottom: { name: 'Đầm / Chân váy midi linen', tag: 'AI gợi ý đồng bộ', price: 260000 },
     styleNote:
