@@ -210,7 +210,7 @@ export function CounterHandoverTask({ item, context, setConfirmHandover, activeR
                                       <>
                     {' '}
                                         · Phí rút:{' '}
-                                        {item.feeCharged ? (
+                                        {Number(item.feeCharged) > 0 ? (
                                           <>
                                             <span className="font-bold text-[#191C19]">{money(item.feeCharged)}</span>
                                             {item.feePaid || item.feePaidAt ? (

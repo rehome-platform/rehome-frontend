@@ -38,7 +38,7 @@ export function CounterHandoverDialog({
   }, [handoverLoading, setConfirmHandover]);
 
   const isFeePaid = Boolean(item.feePaid || item.feePaidAt);
-  const requiresFeeConfirmation = Boolean(context === 'ITEM_WITHDRAWAL' && item.feeCharged > 0 && !isFeePaid);
+  const requiresFeeConfirmation = Boolean(context === 'ITEM_WITHDRAWAL' && Number(item.feeCharged) > 0 && !isFeePaid);
   const isSkuMatched = Boolean(targetSku && skuInput.trim().toUpperCase() === targetSku.toUpperCase());
   const canHandover = Boolean(isSkuMatched && isIdentityConfirmed && !requiresFeeConfirmation);
 
@@ -109,7 +109,7 @@ export function CounterHandoverDialog({
             <div className="flex justify-between items-center pt-1 border-t border-dashed border-neutral">
               <span className="text-[#5B6776]">Phí rút hàng:</span>
               <span>
-                {item.feeCharged ? (
+                {Number(item.feeCharged) > 0 ? (
                   <>
                     <strong className="text-[#191C19] mr-1.5">{money(item.feeCharged)}</strong>
                     {isFeePaid ? (
