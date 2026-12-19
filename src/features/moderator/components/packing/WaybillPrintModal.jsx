@@ -14,9 +14,14 @@ function ghnA5Url(value) {
   } catch {
     throw new Error('Đường dẫn phiếu A5 từ GHN không hợp lệ.');
   }
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.ghn.vn')
-    || !url.pathname.endsWith('/printA5') || !url.searchParams.get('token')
-    || url.username || url.password) {
+  const hasToken = Boolean(url.searchParams.get('token'));
+  const noCredentials = !url.username && !url.password;
+  const isOfficialGhn = url.protocol === 'https:' && url.hostname.endsWith('.ghn.vn')
+    && url.pathname.endsWith('/printA5');
+  const isLocalHost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  const isDemoWaybill = (url.protocol === 'https:' || (url.protocol === 'http:' && isLocalHost))
+    && /\/demo\/ghn-simulator\/orders\/[^/]+\/printA5$/.test(url.pathname);
+  if ((!isOfficialGhn && !isDemoWaybill) || !hasToken || !noCredentials) {
     throw new Error('Đường dẫn phiếu A5 từ GHN không hợp lệ.');
   }
   return url.href;
