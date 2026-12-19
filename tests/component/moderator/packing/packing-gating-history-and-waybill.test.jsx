@@ -213,4 +213,32 @@ describe('Requirement R3: Warehouse Activity History & GHN A5 Printing Alignment
 
     expect(popup.close).toHaveBeenCalled();
   });
+
+  it('accepts signed A5 waybill URL from backend when GHN is unavailable', async () => {
+    const order = { id: 'ord-a5-url', ghnTrackingCode: 'L9A4K7M', items: [] };
+    const waybillUrl = 'https://rehomeplat.azurewebsites.net/demo/ghn-simulator/orders/ord-a5-url/printA5?token=abc123';
+
+    vi.spyOn(packingService, 'read').mockResolvedValue(order);
+    vi.spyOn(packingService, 'label').mockResolvedValue({
+      size: 'A5',
+      printUrl: waybillUrl,
+    });
+
+    const popup = { opener: {}, location: { href: '' }, close: vi.fn(), closed: false };
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+
+    render(
+      <Phase2Provider>
+        <WaybillPrintModal isOpen order={order} onClose={() => {}} />
+      </Phase2Provider>
+    );
+
+    const printButton = await screen.findByRole('button', { name: 'In vận đơn A5' });
+    fireEvent.click(printButton);
+
+    const link = await screen.findByRole('link', { name: 'Mở phiếu A5' });
+    expect(link).toHaveAttribute('href', waybillUrl);
+    expect(popup.location.href).toBe(waybillUrl);
+    expect(popup.close).not.toHaveBeenCalled();
+  });
 });
