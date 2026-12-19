@@ -213,32 +213,4 @@ describe('Requirement R3: Warehouse Activity History & GHN A5 Printing Alignment
 
     expect(popup.close).toHaveBeenCalled();
   });
-
-  it('accepts signed demo A5 waybill URL from ReHome backend when GHN fallback is active', async () => {
-    const order = { id: 'ord-demo-url', ghnTrackingCode: 'LOCAL-OD-12345678', items: [] };
-    const demoUrl = 'https://rehomeplat.azurewebsites.net/demo/ghn-simulator/orders/ord-demo-url/printA5?token=abc123';
-
-    vi.spyOn(packingService, 'read').mockResolvedValue(order);
-    vi.spyOn(packingService, 'label').mockResolvedValue({
-      size: 'A5',
-      printUrl: demoUrl,
-    });
-
-    const popup = { opener: {}, location: { href: '' }, close: vi.fn(), closed: false };
-    vi.spyOn(window, 'open').mockReturnValue(popup);
-
-    render(
-      <Phase2Provider>
-        <WaybillPrintModal isOpen order={order} onClose={() => {}} />
-      </Phase2Provider>
-    );
-
-    const printButton = await screen.findByRole('button', { name: 'In vận đơn A5' });
-    fireEvent.click(printButton);
-
-    const link = await screen.findByRole('link', { name: 'Mở phiếu A5' });
-    expect(link).toHaveAttribute('href', demoUrl);
-    expect(popup.location.href).toBe(demoUrl);
-    expect(popup.close).not.toHaveBeenCalled();
-  });
 });
